@@ -2,9 +2,10 @@
 
 ### Added
 
-| Issue | Comment                 |
-| ----- | ----------------------- |
-|       | Support for Wazuh 5.0.1 |
+| Issue                                                               | Comment                                                        |
+| ------------------------------------------------------------------- | -------------------------------------------------------------- |
+|                                                                     | Support for Wazuh 5.0.1                                        |
+| [#9717](https://github.com/wazuh/wazuh-dashboard-plugins/pull/9717) | Added on Server status what keeps each daemon from being ready |
 
 ## Prior versions
 
