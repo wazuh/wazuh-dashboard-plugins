@@ -2,6 +2,7 @@ import { renderHook, act } from '@testing-library/react';
 import { CTI_FOCUS_REFRESH_MIN_MS, useCtiStatus } from './useCtiStatus';
 import { ctiFlowState } from '../../../services/cti-flow-state';
 import { fetchCtiRegistrationStatus } from '../../../services/cti-registration-status';
+import { sessionExpiry } from '../../../services/session-expiry';
 
 jest.mock('../../../services/cti-registration-status', () => ({
   fetchCtiRegistrationStatus: jest.fn(),
@@ -34,8 +35,19 @@ function mockRegisteredResolution() {
   });
 }
 
+/** A poll rejected because the session expired, as the interceptor sees it. */
+function mockSessionExpiredOnNextPoll() {
+  mockedFetchCtiRegistrationStatus.mockImplementationOnce(() => {
+    sessionExpiry.markExpired();
+    return Promise.reject(
+      Object.assign(new Error('Unauthorized'), { statusCode: 401 }),
+    );
+  });
+}
+
 describe('useCtiStatus — post-registration steady-state re-poll', () => {
   beforeEach(() => {
+    sessionExpiry.reset();
     jest.useFakeTimers();
     ctiFlowState.reset();
     mockedFetchCtiRegistrationStatus.mockReset();
@@ -94,6 +106,29 @@ describe('useCtiStatus — post-registration steady-state re-poll', () => {
     expect(mockedFetchCtiRegistrationStatus).toHaveBeenCalledWith({
       asSystemRequest: true,
     });
+  });
+
+  it('stops polling once the session expired', async () => {
+    mockRegisteredResolution();
+
+    renderHook(() => useCtiStatus(0, 30));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    mockSessionExpiredOnNextPoll();
+    mockedFetchCtiRegistrationStatus.mockClear();
+
+    await act(async () => {
+      jest.advanceTimersByTime(30000);
+      await Promise.resolve();
+    });
+    expect(mockedFetchCtiRegistrationStatus).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      jest.advanceTimersByTime(90000);
+      await Promise.resolve();
+    });
+    expect(mockedFetchCtiRegistrationStatus).toHaveBeenCalledTimes(1);
   });
 
   it('clamps the interval to a minimum of 5 seconds', async () => {
@@ -191,6 +226,7 @@ describe('useCtiStatus — post-registration steady-state re-poll', () => {
 
 describe('useCtiStatus — device-flow polling', () => {
   beforeEach(() => {
+    sessionExpiry.reset();
     jest.useFakeTimers();
     ctiFlowState.reset();
     mockedFetchCtiRegistrationStatus.mockReset();
@@ -224,6 +260,29 @@ describe('useCtiStatus — device-flow polling', () => {
     mockedFetchCtiRegistrationStatus.mock.calls.forEach(([options]) =>
       expect(options).toEqual({ asSystemRequest: true }),
     );
+  });
+  it('stops polling the activation once the session expired', async () => {
+    ctiFlowState.setDeviceCode('device-code');
+    ctiFlowState.setPollIntervalSec(5);
+
+    renderHook(() => useCtiStatus(0, 30));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    mockSessionExpiredOnNextPoll();
+    mockedFetchCtiRegistrationStatus.mockClear();
+
+    await act(async () => {
+      jest.advanceTimersByTime(5000);
+      await Promise.resolve();
+    });
+    expect(mockedFetchCtiRegistrationStatus).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      jest.advanceTimersByTime(60000);
+      await Promise.resolve();
+    });
+    expect(mockedFetchCtiRegistrationStatus).toHaveBeenCalledTimes(1);
   });
 });
 

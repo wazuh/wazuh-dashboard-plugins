@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
 import { fetchCtiRegistrationStatus } from '../../../services/cti-registration-status';
 import { ctiFlowState } from '../../../services/cti-flow-state';
+import { sessionExpiry } from '../../../services/session-expiry';
 import { ISubscriptionResponse } from '../../../services/types';
 import {
   statusCodes,
@@ -186,7 +187,8 @@ export const useCtiStatus = (
         // Polls the activation (status read and device-code exchange) with no
         // user input, so it must not extend the session: sent as a system request.
         await fetchStatus({ silent: true, asSystemRequest: true });
-        if (cancelled) {
+        // An expired session rejects every poll: stop until the login page.
+        if (cancelled || sessionExpiry.isExpired()) {
           return;
         }
         if (
@@ -236,7 +238,7 @@ export const useCtiStatus = (
         // session: it is sent as a system request.
         if (typeof document === 'undefined' || !document.hidden) {
           await fetchStatus({ silent: true, asSystemRequest: true });
-          if (cancelled) {
+          if (cancelled || sessionExpiry.isExpired()) {
             return;
           }
         }
