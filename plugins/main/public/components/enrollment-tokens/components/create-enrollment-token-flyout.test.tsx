@@ -15,6 +15,8 @@ let mockAppConfig: Record<string, string> = {};
 let mockAddressError: (value: string) => string | undefined = () => undefined;
 
 const mockSetSetting = jest.fn();
+/* The settings forced through `uiSettings.overrides`. */
+let mockOverridden: string[] = [];
 
 jest.mock('react-redux', () => ({
   useSelector: (selector: (state: AppConfigState) => unknown) =>
@@ -28,7 +30,10 @@ jest.mock(
 );
 
 jest.mock('../../../kibana-services', () => ({
-  getUiSettings: () => ({ set: mockSetSetting }),
+  getUiSettings: () => ({
+    set: mockSetSetting,
+    isOverridden: (key: string) => mockOverridden.includes(key),
+  }),
   getWazuhCorePlugin: () => ({
     SettingsValidator: {
       serverEndpointAddress: (value: string) => mockAddressError(value),
@@ -113,6 +118,7 @@ beforeEach(() => {
   mockSetSetting.mockReset();
   mockSetSetting.mockResolvedValue(true);
   mockAppConfig = {};
+  mockOverridden = [];
   mockAddressError = () => undefined;
   createToken.mockReset();
   getNames.mockReset();
@@ -387,6 +393,69 @@ describe('CreateEnrollmentTokenFlyout', () => {
       renderFlyout();
 
       expect(rememberSwitch()).toBeDisabled();
+    });
+  });
+
+  describe('settings forced in the configuration file', () => {
+    const portInput = () => screen.getByPlaceholderText('1517');
+    const prefixInput = () => screen.getByPlaceholderText('/wazuh-manager/');
+    const rememberSwitch = () =>
+      document.querySelector(
+        '[data-test-subj="rememberServerEndpoint"]',
+      ) as HTMLElement;
+
+    it('locks the forced inputs to their values and leaves the others editable', async () => {
+      mockAppConfig = {
+        'enrollment.dns': 'manager.example.com',
+        'enrollment.port': '443',
+        'enrollment.path': '',
+      };
+      mockOverridden = ['enrollment.dns', 'enrollment.port'];
+      renderFlyout();
+
+      expect(addressValue()).toBe('manager.example.com');
+      expect(addressInput()).toBeDisabled();
+      expect(portInput()).toHaveValue('443');
+      expect(portInput()).toBeDisabled();
+      expect(prefixInput()).not.toBeDisabled();
+      expect(rememberSwitch()).toHaveAttribute('aria-checked', 'true');
+      expect(rememberSwitch()).toBeDisabled();
+
+      fireEvent.click(
+        screen.getByText('Create').closest('button') as HTMLElement,
+      );
+      await waitFor(() => expect(createToken).toHaveBeenCalled());
+      expect(createToken.mock.calls[0][0]).toEqual(
+        expect.objectContaining({
+          address: 'manager.example.com',
+          port: '443',
+        }),
+      );
+    });
+
+    it('explains why a forced input is locked', async () => {
+      mockAppConfig = { 'enrollment.port': '443' };
+      mockOverridden = ['enrollment.port'];
+      renderFlyout();
+
+      fireEvent.mouseOver(portInput());
+
+      expect(
+        await screen.findByText(
+          'This value is set in the dashboard configuration file and cannot be changed here.',
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it('keeps a forced address outside the certificate', async () => {
+      mockAppConfig = { 'enrollment.dns': 'wazuh.acme.example' };
+      mockOverridden = ['enrollment.dns'];
+      getNames.mockResolvedValue(['manager.example.com']);
+      renderFlyout();
+
+      await waitFor(() => expect(getNames).toHaveBeenCalled());
+      await screen.findByText('Create');
+      expect(addressValue()).toBe('wazuh.acme.example');
     });
   });
 
