@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import moment from 'moment';
 import { i18n } from '@osd/i18n';
 import {
@@ -6,9 +6,12 @@ import {
   EuiFlexItem,
   EuiHealth,
   EuiIcon,
+  EuiLink,
   EuiLoadingSpinner,
+  EuiPopover,
   EuiSpacer,
   EuiText,
+  EuiTextColor,
   EuiTitle,
 } from '@elastic/eui';
 import {
@@ -25,7 +28,9 @@ import {
 } from './readiness';
 import './daemon-readiness.scss';
 
-const HEALTH_COLORS: Record<DaemonState, string> = {
+type HealthColor = 'success' | 'warning' | 'danger';
+
+const HEALTH_COLORS: Record<DaemonState, HealthColor> = {
   ready: 'success',
   updating: 'warning',
   notReady: 'warning',
@@ -34,6 +39,60 @@ const HEALTH_COLORS: Record<DaemonState, string> = {
   unreachable: 'danger',
   stopped: 'danger',
 };
+
+const DAEMONS: Record<string, { icon: string; role: () => string }> = {
+  'wazuh-manager-analysisd': {
+    icon: 'inspect',
+    role: () =>
+      i18n.translate('wazuh.serverReadiness.role.analysisd', {
+        defaultMessage: 'Analysis engine',
+      }),
+  },
+  'wazuh-manager-apid': {
+    icon: 'console',
+    role: () =>
+      i18n.translate('wazuh.serverReadiness.role.apid', {
+        defaultMessage: 'Server API',
+      }),
+  },
+  'wazuh-manager-authd': {
+    icon: 'lock',
+    role: () =>
+      i18n.translate('wazuh.serverReadiness.role.authd', {
+        defaultMessage: 'Agent enrollment',
+      }),
+  },
+  'wazuh-manager-clusterd': {
+    icon: 'node',
+    role: () =>
+      i18n.translate('wazuh.serverReadiness.role.clusterd', {
+        defaultMessage: 'Cluster',
+      }),
+  },
+  'wazuh-manager-db': {
+    icon: 'database',
+    role: () =>
+      i18n.translate('wazuh.serverReadiness.role.db', {
+        defaultMessage: 'Database',
+      }),
+  },
+  'wazuh-manager-modulesd': {
+    icon: 'package',
+    role: () =>
+      i18n.translate('wazuh.serverReadiness.role.modulesd', {
+        defaultMessage: 'Modules',
+      }),
+  },
+  'wazuh-manager-remoted': {
+    icon: 'online',
+    role: () =>
+      i18n.translate('wazuh.serverReadiness.role.remoted', {
+        defaultMessage: 'Agent connections',
+      }),
+  },
+};
+
+const shortName = (name: string) => name.replace(/^wazuh-manager-/, '');
 
 const adviceText = (advice: 'wait' | 'act', delaysFindings: boolean) => {
   if (advice === 'wait') {
@@ -81,75 +140,130 @@ const summaryText = (ready: boolean, advice: 'wait' | 'act' | null) => {
 const lastSyncText = (lastSync: number) =>
   lastSync > 0
     ? i18n.translate('wazuh.serverReadiness.lastSync', {
-        defaultMessage: 'last synced {time}',
+        defaultMessage: 'Last synced {time}',
         values: { time: moment.unix(lastSync).fromNow() },
       })
     : i18n.translate('wazuh.serverReadiness.neverSynced', {
-        defaultMessage: 'never synced',
+        defaultMessage: 'Never synced',
       });
 
-const BlockerRow: React.FC<{ blocker: ReadinessBlocker }> = ({ blocker }) => (
-  <EuiFlexGroup
-    gutterSize='s'
-    alignItems='center'
-    responsive={false}
-    className='wzDaemonReadiness__blocker'
-    data-test-subj='server-readiness-blocker'
-  >
-    <EuiFlexItem className='wzDaemonReadiness__shrink'>
-      <EuiText size='xs'>
-        <span title={blocker.detail}>{blocker.resource}</span>
-        {blocker.state === 'updating' && (
-          <EuiLoadingSpinner size='s' className='wzDaemonReadiness__spinner' />
-        )}
-      </EuiText>
-    </EuiFlexItem>
-    <EuiFlexItem grow={false}>
-      <EuiText size='xs' color='subdued'>
-        <span>{getStateLabel(blocker.state)}</span>
-        {blocker.lastSync !== undefined && (
-          <>
-            <span aria-hidden> · </span>
-            <span>{lastSyncText(blocker.lastSync)}</span>
-          </>
-        )}
-      </EuiText>
-    </EuiFlexItem>
-  </EuiFlexGroup>
+const StateText: React.FC<{ state: DaemonState }> = ({ state }) => (
+  <>
+    {state === 'updating' && (
+      <EuiLoadingSpinner size='s' className='wzDaemonReadiness__spinner' />
+    )}
+    {getStateLabel(state)}
+  </>
 );
 
-const DaemonRow: React.FC<{ name: string; daemon: DaemonStatus }> = ({
+const BlockerRow: React.FC<{
+  blocker: ReadinessBlocker;
+  daemonState: DaemonState;
+}> = ({ blocker, daemonState }) => (
+  <div data-test-subj='server-readiness-blocker'>
+    <EuiFlexGroup gutterSize='m' alignItems='center' responsive={false}>
+      <EuiFlexItem>
+        <EuiText size='xs'>{blocker.resource}</EuiText>
+      </EuiFlexItem>
+      {/* The link that opened the popover already says the daemon's state. */}
+      {blocker.state !== daemonState && (
+        <EuiFlexItem grow={false}>
+          <EuiHealth color={HEALTH_COLORS[blocker.state]}>
+            <EuiText size='xs'>
+              <StateText state={blocker.state} />
+            </EuiText>
+          </EuiHealth>
+        </EuiFlexItem>
+      )}
+    </EuiFlexGroup>
+    {blocker.lastSync !== undefined && (
+      <EuiText size='xs' color='subdued'>
+        {lastSyncText(blocker.lastSync)}
+      </EuiText>
+    )}
+    {blocker.detail && (
+      <EuiText size='xs' color='subdued'>
+        {blocker.detail}
+      </EuiText>
+    )}
+  </div>
+);
+
+const BlockerPopover: React.FC<{
+  state: DaemonState;
+  blockers: ReadinessBlocker[];
+}> = ({ state, blockers }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <EuiPopover
+      isOpen={isOpen}
+      closePopover={() => setIsOpen(false)}
+      panelPaddingSize='s'
+      anchorPosition='downLeft'
+      button={
+        <EuiLink
+          color={HEALTH_COLORS[state]}
+          onClick={() => setIsOpen(open => !open)}
+          data-test-subj='server-readiness-state-link'
+        >
+          <StateText state={state} />
+        </EuiLink>
+      }
+    >
+      <div className='wzDaemonReadiness__popover'>
+        {blockers.map((blocker, index) => (
+          <BlockerRow key={index} blocker={blocker} daemonState={state} />
+        ))}
+      </div>
+    </EuiPopover>
+  );
+};
+
+const DaemonTile: React.FC<{ name: string; daemon: DaemonStatus }> = ({
   name,
   daemon,
 }) => {
   const state = getDaemonState(daemon, name);
+  const color = HEALTH_COLORS[state];
   // A stopped daemon has nothing more to say than its state.
   const blockers = getDaemonBlockers(daemon, name).filter(
     ({ resource }) => resource,
   );
+  const meta = DAEMONS[name];
   return (
     <div
-      className='wzDaemonReadiness__row'
+      className='wzDaemonReadiness__tile'
       data-test-subj='server-readiness-daemon'
     >
-      <EuiFlexGroup gutterSize='s' alignItems='center' responsive={false}>
-        <EuiFlexItem className='wzDaemonReadiness__shrink'>
-          <EuiHealth color={HEALTH_COLORS[state]}>{name}</EuiHealth>
-        </EuiFlexItem>
-        <EuiFlexItem grow={false}>
-          <EuiText size='xs' color={state === 'ready' ? 'subdued' : 'default'}>
-            {getStateLabel(state)}
-          </EuiText>
-        </EuiFlexItem>
-      </EuiFlexGroup>
-      {blockers.map((blocker, index) => (
-        <BlockerRow key={index} blocker={blocker} />
-      ))}
+      <span
+        className={`wzDaemonReadiness__bubble wzDaemonReadiness__bubble--${color}`}
+      >
+        <EuiIcon
+          type={meta?.icon ?? 'compute'}
+          color={color === 'success' ? 'subdued' : color}
+        />
+      </span>
+      <div className='wzDaemonReadiness__shrink'>
+        <EuiText size='s' className='wzDaemonReadiness__oneLine'>
+          <strong title={name}>{shortName(name)}</strong>
+        </EuiText>
+        <EuiText size='xs' className='wzDaemonReadiness__oneLine'>
+          {state === 'ready' ? (
+            <EuiTextColor color='subdued'>{meta?.role()}</EuiTextColor>
+          ) : blockers.length ? (
+            <BlockerPopover state={state} blockers={blockers} />
+          ) : (
+            <EuiTextColor color={color}>
+              <StateText state={state} />
+            </EuiTextColor>
+          )}
+        </EuiText>
+      </div>
     </div>
   );
 };
 
-/** The daemons of a node, with what keeps each from being ready. */
+/** The daemons of a node; a daemon that is not ready links to what keeps it so. */
 export const DaemonReadiness: React.FC<{ node: NodeStatus }> = ({ node }) => {
   const daemons = Object.entries(node ?? {})
     .filter(([key, value]) => key !== 'ready' && typeof value === 'object')
@@ -161,8 +275,8 @@ export const DaemonReadiness: React.FC<{ node: NodeStatus }> = ({ node }) => {
   const summaryColor = ready
     ? 'success'
     : advice === 'act'
-      ? 'danger'
-      : 'warning';
+    ? 'danger'
+    : 'warning';
 
   return (
     <>
@@ -186,9 +300,9 @@ export const DaemonReadiness: React.FC<{ node: NodeStatus }> = ({ node }) => {
         </EuiFlexItem>
       </EuiFlexGroup>
       <EuiSpacer size='m' />
-      <div>
+      <div className='wzDaemonReadiness__grid'>
         {daemons.map(([name, daemon]) => (
-          <DaemonRow key={name} name={name} daemon={daemon} />
+          <DaemonTile key={name} name={name} daemon={daemon} />
         ))}
       </div>
       {advice && (
@@ -200,7 +314,10 @@ export const DaemonReadiness: React.FC<{ node: NodeStatus }> = ({ node }) => {
             data-test-subj='server-readiness-advice'
           >
             <EuiFlexItem grow={false}>
-              <EuiIcon type='iInCircle' color='subdued' aria-hidden />
+              {/* Inside text of the same size, the icon centres on the first line. */}
+              <EuiText size='xs'>
+                <EuiIcon type='iInCircle' color='subdued' aria-hidden />
+              </EuiText>
             </EuiFlexItem>
             <EuiFlexItem>
               <EuiText size='xs' color='subdued'>
