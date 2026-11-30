@@ -9,8 +9,8 @@ A case is not a separate document. It is a set of `wazuh.case.*` fields that the
 finding in the `wazuh-findings-v5*` indices. The module shows only the findings that have case
 data (the findings where the `wazuh.case.status` field exists).
 
-The module appears in the left navigation as **Case Management**, in the **Threat Intelligence**
-category.
+The module appears in the left navigation as **Case Management**, in the **Security operations**
+category, after **Incident Response**.
 
 This module exposes the following views:
 
