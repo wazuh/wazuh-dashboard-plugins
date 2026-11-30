@@ -35,6 +35,11 @@ export type SettingTypes =
 
 interface FieldConfiguration {
   initialValue: any;
+  /* Passed to the input, which then shows the value without letting it be
+  edited. */
+  disabled?: boolean;
+  /* Shown in a tooltip over the input while it is disabled. */
+  disabledReason?: string;
   validate?: (value: any) => string | undefined;
   transformChangedInputValue?: (value: any) => any;
 }
@@ -66,6 +71,8 @@ export interface FormConfiguration {
 interface EnhancedField {
   currentValue: any;
   initialValue: any;
+  disabled?: boolean;
+  disabledReason?: string;
   value: any;
   changed: boolean;
   error: string | null | undefined;
