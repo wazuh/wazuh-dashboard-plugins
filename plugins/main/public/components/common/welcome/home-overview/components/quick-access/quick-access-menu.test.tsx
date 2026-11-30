@@ -134,6 +134,21 @@ describe('QuickAccessMenu', () => {
     expect(getCtiFeedUrl).toHaveBeenCalled();
   });
 
+  it('lists Case Management in the Security operations group, not in Threat intelligence', () => {
+    openMenu();
+    const link = screen.getByText('Case Management').closest('a');
+    expect(
+      document.querySelector(
+        '[data-test-subj="quick-access-group-wz-category-security-operations"]',
+      ),
+    ).toContainElement(link);
+    expect(
+      document.querySelector(
+        '[data-test-subj="quick-access-group-wz-category-threat-intelligence"]',
+      ),
+    ).not.toContainElement(link);
+  });
+
   it('keeps the AI Assistant shortcut hidden until the trigger is clicked', () => {
     render(<QuickAccessMenu />);
     expect(screen.queryByText('AI Assistant')).not.toBeInTheDocument();
@@ -142,7 +157,7 @@ describe('QuickAccessMenu', () => {
   it('picks up every app the registry marks for the overview', () => {
     openMenu();
     // One per category, including the one an id allow-list would have to be
-    // edited for (Case management, registered under Threat intelligence).
+    // edited for (Case management, registered under Security operations).
     expect(screen.getByText('Configuration Assessment')).toBeInTheDocument();
     expect(screen.getByText('Case Management')).toBeInTheDocument();
     expect(screen.getByText('IT Hygiene')).toBeInTheDocument();
