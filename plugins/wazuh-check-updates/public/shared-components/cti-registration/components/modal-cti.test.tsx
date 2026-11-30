@@ -320,7 +320,11 @@ describe('ModalCti component', () => {
 
     const expected = 'https://example.test/register?user_code=WZH-999';
     await waitFor(() => {
-      expect(window.open).toHaveBeenCalledWith(expected, 'wazuh_cti');
+      expect(window.open).toHaveBeenCalledWith(
+        expected,
+        '_blank',
+        'noopener,noreferrer',
+      );
     });
     const link = document.querySelector(
       '[data-test-subj="ctiDeviceVerificationLink"]',
