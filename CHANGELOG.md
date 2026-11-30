@@ -10,7 +10,7 @@
 
 | Issue                                                                 | Comment                                                                                 |
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| [#9594](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9594) | Renamed the Dev Tools browser tab title from "Server API console" to "Server dev tools" |
+| [#9594](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9594) | Renamed the Dev Tools browser tab title from "Server API console" to "Server Dev Tools" |
 
 ## Prior versions
 
