@@ -29,6 +29,10 @@ import {
 } from '../lib/fields';
 import { SeverityBand, TopItem } from '../interfaces/types';
 import { CTI_EXPLORER_IOC_TYPE_PARAM } from '../../../../../../common/cti-explorer/constants';
+import {
+  agentDisconnectionReasonQuery,
+  TDisconnectionReason,
+} from '../../../../../../common/services/wz_agent_status';
 
 /** Shared `_g` query state: last 24h, no pinned filters, refresh paused. */
 const DISCOVER_G_STATE =
@@ -44,10 +48,19 @@ const navigate = (appId: string, options?: Record<string, unknown>) =>
 
 export const getAgentsUrl = () => getUrlForApp(endpointSummary.id);
 
-export const goToAgentsByStatus = (status: string): void => {
+/** Opens the Agents summary filtered by a status, and by a disconnection reason if given. */
+export const goToAgentsByStatus = (
+  status: string,
+  reason?: TDisconnectionReason,
+): void => {
   sessionStorage.setItem(
     'wz-agents-overview-table-filter',
-    JSON.stringify({ q: `status=${status}` }),
+    JSON.stringify({
+      q:
+        reason === undefined
+          ? `status=${status}`
+          : agentDisconnectionReasonQuery(reason),
+    }),
   );
   navigate(endpointSummary.id, { path: `#${endpointSummary.redirectTo()}` });
 };

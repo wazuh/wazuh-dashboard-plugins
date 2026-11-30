@@ -417,9 +417,12 @@ whole body as the query, so the `bool` sits at the top level (not under `query`)
 
 Not an index query. `WzRequest.apiReq('GET', '/agents/summary/status')` returns
 the connection summary (`active` / `disconnected` / `pending` / `never_connected`
-/ `total`), mapped by `mapAgentStatus`. Clicking a count opens Agents management ›
-Summary pre-filtered via the `wz-agents-overview-table-filter` sessionStorage key
-(`q: "status=<api-token>"`).
+/ `total`), mapped by `mapAgentStatus`. When there are disconnected agents, a second request,
+`GET /agents/stats/distinct?fields=status_code&q=status=disconnected`, splits them by reason
+(`status_code`); if it fails, the panel keeps a single Disconnected count. Clicking a count
+opens Agents management › Summary pre-filtered via the `wz-agents-overview-table-filter`
+sessionStorage key (`q: "status=<api-token>"`, or
+`q: "status=disconnected;status_code=<code>"` for a disconnection reason).
 
 ---
 

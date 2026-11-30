@@ -10,6 +10,7 @@ import {
 import { COMPLIANCE_FRAMEWORK_FIELDS, FINDING_SEVERITY_BANDS } from './fields';
 import { AGG, SCA_RESULT_BUCKET } from './constants';
 import { CheckResult } from '../../../../overview/sca/utils/constants';
+import { DisconnectionReasonCount } from '../../../../../../common/services/wz_agent_status';
 
 interface FiltersAggBucket {
   doc_count?: number;
@@ -163,6 +164,7 @@ export function mapTopBuckets(
 
 export function mapAgentStatus(
   connection: AgentConnectionSummary | undefined,
+  disconnectedByReason?: DisconnectionReasonCount[] | null,
 ): AgentStatus {
   return {
     active: connection?.active,
@@ -170,5 +172,6 @@ export function mapAgentStatus(
     pending: connection?.pending,
     neverConnected: connection?.never_connected,
     total: connection?.total,
+    ...(disconnectedByReason?.length ? { disconnectedByReason } : {}),
   };
 }

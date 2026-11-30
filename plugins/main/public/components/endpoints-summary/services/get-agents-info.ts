@@ -1,5 +1,6 @@
 /* eslint-disable */
 import {
+  API_NAME_AGENT_STATUS,
   UI_LOGGER_LEVELS,
   UI_ORDER_AGENT_STATUS,
 } from '../../../../common/constants';
@@ -9,10 +10,17 @@ import { i18n } from '@osd/i18n';
 import { WzRequest } from '../../../react-services/wz-request';
 import { getColorPaletteByIndex } from './get-color-palette-by-index';
 import {
+  agentDisconnectionReasonDescription,
+  agentDisconnectionReasonLabel,
   agentStatusDescriptionByAgentStatus,
   agentStatusLabelByAgentStatus,
+  TDisconnectionReason,
 } from '../../../../common/services/wz_agent_status';
-import { HOME_OVERVIEW_AGENT_STATUS_COLOR } from '../../common/welcome/home-overview/lib/theme-colors';
+import {
+  HOME_OVERVIEW_AGENT_STATUS_COLOR,
+  HOME_OVERVIEW_DISCONNECTION_REASON_COLOR,
+} from '../../common/welcome/home-overview/lib/theme-colors';
+import { getDisconnectedAgentsByReason } from './get-disconnected-agents-by-reason';
 
 /* eslint-enable */
 export interface IAgentsSummaryResponse {
@@ -35,6 +43,8 @@ interface AgentDataItem {
   value: number;
   color: string;
   status?: string;
+  /** Disconnection reason of a disconnected agents entry */
+  reason?: TDisconnectionReason;
   description?: string;
 }
 
@@ -90,10 +100,32 @@ export const getAgentsInfo = async (): Promise<AgentsInfoResult> => {
       },
     );
 
-    const statusData = AGENT_STATUS.map(item => ({
+    const statusData: AgentDataItem[] = AGENT_STATUS.map(item => ({
       ...item,
       value: agentSummaryData.status?.[item.status] ?? 0,
     }));
+
+    // Split the disconnected agents by reason; keep a single entry if the counts can't be got
+    const disconnectedIndex = statusData.findIndex(
+      item => item.status === API_NAME_AGENT_STATUS.DISCONNECTED,
+    );
+    if (statusData[disconnectedIndex]?.value) {
+      const reasons = await getDisconnectedAgentsByReason();
+      if (reasons?.length) {
+        statusData.splice(
+          disconnectedIndex,
+          1,
+          ...reasons.map(({ reason, count }) => ({
+            status: API_NAME_AGENT_STATUS.DISCONNECTED,
+            reason,
+            label: agentDisconnectionReasonLabel(reason),
+            description: agentDisconnectionReasonDescription(reason),
+            color: HOME_OVERVIEW_DISCONNECTION_REASON_COLOR[reason],
+            value: count,
+          })),
+        );
+      }
+    }
 
     return {
       osData: osData.sort((a, b) => b.value - a.value).slice(0, 5),

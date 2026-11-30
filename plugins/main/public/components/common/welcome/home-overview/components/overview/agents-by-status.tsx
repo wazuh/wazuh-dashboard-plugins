@@ -17,12 +17,26 @@ import {
 import { WzButtonPermissions } from '../../../../permissions/button';
 import { TUserPermissions } from '../../../../permissions/element';
 import { WzEmptyPromptNoPermissions } from '../../../../permissions/prompt';
-import { HOME_OVERVIEW_AGENT_STATUS_COLOR } from '../../lib/theme-colors';
+import {
+  HOME_OVERVIEW_AGENT_STATUS_COLOR,
+  HOME_OVERVIEW_DISCONNECTION_REASON_COLOR,
+} from '../../lib/theme-colors';
+import {
+  agentDisconnectionReasonDescription,
+  agentDisconnectionReasonLabel,
+  TDisconnectionReason,
+} from '../../../../../../../common/services/wz_agent_status';
 
 type AgentStatusName =
   (typeof API_NAME_AGENT_STATUS)[keyof typeof API_NAME_AGENT_STATUS];
 
-const COUNT_BY_STATUS: Record<AgentStatusName, keyof AgentStatus> = {
+/** Count fields of `AgentStatus`. */
+type AgentStatusCountKey = Exclude<
+  keyof AgentStatus,
+  'total' | 'disconnectedByReason'
+>;
+
+const COUNT_BY_STATUS: Record<AgentStatusName, AgentStatusCountKey> = {
   [API_NAME_AGENT_STATUS.ACTIVE]: 'active',
   [API_NAME_AGENT_STATUS.DISCONNECTED]: 'disconnected',
   [API_NAME_AGENT_STATUS.PENDING]: 'pending',
@@ -33,7 +47,8 @@ export interface AgentsByStatusProps {
   data: AgentStatus;
   /** Deploy-agent CTA href; passed in so this stays a pure presentational widget. */
   deployAgentUrl: string;
-  onStatusSelect?: (status: string) => void;
+  /** `reason` is set when a disconnection reason of the disconnected agents is selected. */
+  onStatusSelect?: (status: string, reason?: TDisconnectionReason) => void;
   /** agent:read requirements the user lacks; the API then filters every agent out. */
   missingPermissions?: TUserPermissions | false;
 }
@@ -57,7 +72,9 @@ export const AgentsByStatus: React.FC<AgentsByStatusProps> = ({
           <p>
             {i18n.translate(
               'wazuh.common.homeOverviewAgentsByStatus.noAgents',
-              { defaultMessage: 'This instance has no agents registered.' },
+              {
+                defaultMessage: 'This instance has no agents registered.',
+              },
             )}
             <br />
             {i18n.translate(
@@ -80,7 +97,9 @@ export const AgentsByStatus: React.FC<AgentsByStatusProps> = ({
           >
             {i18n.translate(
               'wazuh.common.homeOverviewAgentsByStatus.deployAgentButton',
-              { defaultMessage: 'Deploy new agent' },
+              {
+                defaultMessage: 'Deploy new agent',
+              },
             )}
           </WzButtonPermissions>
         }
@@ -88,15 +107,35 @@ export const AgentsByStatus: React.FC<AgentsByStatusProps> = ({
     );
   }
 
-  const segments: DistributionBarSegment[] = UI_ORDER_AGENT_STATUS.map(
-    status => ({
-      key: status,
-      label: UI_LABEL_NAME_AGENT_STATUS[status],
-      description: UI_DESCRIPTION_AGENT_STATUS[status],
-      count: data[COUNT_BY_STATUS[status]] ?? 0,
-      color: HOME_OVERVIEW_AGENT_STATUS_COLOR[status],
-      onClick: onStatusSelect ? () => onStatusSelect(status) : undefined,
-    }),
+  const segments: DistributionBarSegment[] = UI_ORDER_AGENT_STATUS.flatMap(
+    (status): DistributionBarSegment[] => {
+      // The disconnected agents get one segment per reason when the breakdown is known
+      if (
+        status === API_NAME_AGENT_STATUS.DISCONNECTED &&
+        data.disconnectedByReason?.length
+      ) {
+        return data.disconnectedByReason.map(({ reason, count }) => ({
+          key: `${status}:${reason}`,
+          label: agentDisconnectionReasonLabel(reason),
+          description: agentDisconnectionReasonDescription(reason),
+          count,
+          color: HOME_OVERVIEW_DISCONNECTION_REASON_COLOR[reason],
+          onClick: onStatusSelect
+            ? () => onStatusSelect(status, reason)
+            : undefined,
+        }));
+      }
+      return [
+        {
+          key: status,
+          label: UI_LABEL_NAME_AGENT_STATUS[status],
+          description: UI_DESCRIPTION_AGENT_STATUS[status],
+          count: data[COUNT_BY_STATUS[status]] ?? 0,
+          color: HOME_OVERVIEW_AGENT_STATUS_COLOR[status],
+          onClick: onStatusSelect ? () => onStatusSelect(status) : undefined,
+        },
+      ];
+    },
   );
 
   return (

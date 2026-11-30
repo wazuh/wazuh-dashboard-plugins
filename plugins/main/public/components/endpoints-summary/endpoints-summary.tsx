@@ -23,6 +23,7 @@ import { compose } from 'redux';
 import { endpointSummary } from '../../utils/applications';
 import './endpoints-summary.scss';
 import { EndpointsSummaryDashboard } from './dashboard/endpoints-summary-dashboard';
+import { agentDisconnectionReasonQuery } from '../../../common/services/wz_agent_status';
 
 export const EndpointsSummary = compose(
   withErrorBoundary,
@@ -72,7 +73,12 @@ export const EndpointsSummary = compose(
     filterAgentByStatus(item: any) {
       this._isMount &&
         this.setState({
-          agentTableFilters: { q: `status=${item.status}` },
+          agentTableFilters: {
+            q:
+              item.reason === undefined
+                ? `status=${item.status}`
+                : agentDisconnectionReasonQuery(item.reason),
+          },
         });
     }
 

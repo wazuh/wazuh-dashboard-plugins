@@ -52,3 +52,18 @@ export const HOME_OVERVIEW_AGENT_STATUS_COLOR = {
   [API_NAME_AGENT_STATUS.PENDING]: HOME_OVERVIEW_COLOR.warning,
   [API_NAME_AGENT_STATUS.NEVER_CONNECTED]: HOME_OVERVIEW_COLOR.disabled,
 } as const;
+
+/**
+ * Colors of the disconnected agents split by reason, keyed by status code (`other` groups the
+ * unknown or missing codes). Shades of the disconnected color, see `theme-colors.scss`.
+ */
+export const HOME_OVERVIEW_DISCONNECTION_REASON_COLOR: Record<string, string> =
+  {
+    1: 'var(--wz-ho-disconnected-1)',
+    2: 'var(--wz-ho-disconnected-2)',
+    3: 'var(--wz-ho-disconnected-3)',
+    4: 'var(--wz-ho-disconnected-4)',
+    5: 'var(--wz-ho-disconnected-5)',
+    6: 'var(--wz-ho-disconnected-6)',
+    other: 'var(--wz-ho-disconnected-other)',
+  };

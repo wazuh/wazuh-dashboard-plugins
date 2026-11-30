@@ -28,6 +28,7 @@ import {
   tParsedIndexPattern,
 } from '../../../data-source';
 import { WzRequest } from '../../../../../react-services';
+import { getDisconnectedAgentsByReason } from '../../../../endpoints-summary/services/get-disconnected-agents-by-reason';
 import { PinnedAgentManager } from '../../../../wz-agent-selector/wz-agent-selector-service';
 import {
   buildCloudSecurityByModuleAgg,
@@ -299,7 +300,9 @@ export function useFindingsBreakdowns(
     enabled,
     label: i18n.translate(
       'wazuh.common.homeOverviewDataGroup.findingsBreakdowns',
-      { defaultMessage: 'Findings breakdowns' },
+      {
+        defaultMessage: 'Findings breakdowns',
+      },
     ),
     fetch: async fetchData => {
       const response = await fetchData({
@@ -330,7 +333,9 @@ export function useTopOperatingSystems(
     enabled,
     label: i18n.translate(
       'wazuh.common.homeOverviewDataGroup.topOperatingSystems',
-      { defaultMessage: 'Top operating systems' },
+      {
+        defaultMessage: 'Top operating systems',
+      },
     ),
     fetch: async fetchData => {
       const response = await fetchData({
@@ -361,7 +366,9 @@ export function useTopNetworkServices(
     enabled,
     label: i18n.translate(
       'wazuh.common.homeOverviewDataGroup.topNetworkServices',
-      { defaultMessage: 'Top network services' },
+      {
+        defaultMessage: 'Top network services',
+      },
     ),
     fetch: async fetchData => {
       const response = await fetchData({
@@ -385,7 +392,12 @@ export function useAgentStatus(): DataGroupResult<AgentStatus> {
         '/agents/summary/status',
         {},
       );
-      return mapAgentStatus(response?.data?.data?.connection);
+      const connection = response?.data?.data?.connection;
+      // Split the disconnected agents by reason only when there are any
+      const disconnectedByReason = connection?.disconnected
+        ? await getDisconnectedAgentsByReason()
+        : null;
+      return mapAgentStatus(connection, disconnectedByReason);
     },
     deps: [],
     label: i18n.translate('wazuh.common.homeOverviewDataGroup.agentsStatus', {
@@ -403,7 +415,9 @@ export function useSCAOverview(
     enabled,
     label: i18n.translate(
       'wazuh.common.homeOverviewDataGroup.configurationAssessment',
-      { defaultMessage: 'Configuration Assessment' },
+      {
+        defaultMessage: 'Configuration Assessment',
+      },
     ),
     fetch: async fetchData => {
       const response = await fetchData({
@@ -432,7 +446,9 @@ export function useFIMOverview(enabled: boolean): DataGroupResult<FimOverview> {
     enabled,
     label: i18n.translate(
       'wazuh.common.homeOverviewDataGroup.fileIntegrityMonitoring',
-      { defaultMessage: 'File Integrity Monitoring' },
+      {
+        defaultMessage: 'File Integrity Monitoring',
+      },
     ),
     fetch: async fetchData => {
       const response = await fetchData({
@@ -536,7 +552,9 @@ export function useVulnerabilityOverview(
     enabled,
     label: i18n.translate(
       'wazuh.common.homeOverviewDataGroup.vulnerabilities',
-      { defaultMessage: 'Vulnerabilities' },
+      {
+        defaultMessage: 'Vulnerabilities',
+      },
     ),
     fetch: async fetchData => {
       const response = await fetchData({
@@ -583,7 +601,9 @@ export function useThreatIntelEnrichments(
     enabled,
     label: i18n.translate(
       'wazuh.common.homeOverviewDataGroup.threatIntelligence',
-      { defaultMessage: 'Threat intelligence' },
+      {
+        defaultMessage: 'Threat intelligence',
+      },
     ),
     fetch: async fetchData => {
       const response = await fetchData({
@@ -654,7 +674,9 @@ export function useItHygienePlatformsCount(
     enabled,
     label: i18n.translate(
       'wazuh.common.homeOverviewDataGroup.itHygienePlatforms',
-      { defaultMessage: 'IT Hygiene: platforms' },
+      {
+        defaultMessage: 'IT Hygiene: platforms',
+      },
     ),
     fetch: async fetchData => {
       const response = await fetchData({

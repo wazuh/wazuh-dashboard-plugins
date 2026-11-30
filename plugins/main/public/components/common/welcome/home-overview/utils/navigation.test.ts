@@ -8,8 +8,11 @@ import {
   getMitreIntelligenceResourceUrl,
   getMitreFrameworkTacticUrl,
   getVulnerabilityDetectionBySeverityUrl,
+  goToAgentsByStatus,
   isAiAssistantRegistered,
 } from './navigation';
+
+const mockNavigateToApp = jest.fn();
 
 jest.mock('../../../../../react-services/navigation-service', () => ({
   __esModule: true,
@@ -17,6 +20,7 @@ jest.mock('../../../../../react-services/navigation-service', () => ({
     getInstance: () => ({
       getUrlForApp: (appId: string, options?: { path?: string }) =>
         `/app/${appId}${options?.path ?? ''}`,
+      navigateToApp: mockNavigateToApp,
     }),
   },
 }));
@@ -249,6 +253,43 @@ describe('getCtiExplorerIocsUrl', () => {
   it('filters the IOC list to one type', () => {
     expect(getCtiExplorerIocsUrl('hash_sha256')).toBe(
       '/app/cti-explorer#/cti-explorer/?tab=iocs&iocType=hash_sha256',
+    );
+  });
+});
+
+describe('goToAgentsByStatus', () => {
+  const storedFilter = () =>
+    JSON.parse(
+      sessionStorage.getItem('wz-agents-overview-table-filter') ?? '{}',
+    );
+
+  beforeEach(() => {
+    sessionStorage.clear();
+    mockNavigateToApp.mockClear();
+  });
+
+  it('filters the agents by status', () => {
+    goToAgentsByStatus('active');
+
+    expect(storedFilter()).toEqual({ q: 'status=active' });
+    expect(mockNavigateToApp).toHaveBeenCalledWith('endpoint-summary', {
+      path: '#',
+    });
+  });
+
+  it('filters the disconnected agents by reason', () => {
+    goToAgentsByStatus('disconnected', 6);
+
+    expect(storedFilter()).toEqual({
+      q: 'status=disconnected;status_code=6',
+    });
+  });
+
+  it('filters the disconnected agents without a known reason', () => {
+    goToAgentsByStatus('disconnected', 'other');
+
+    expect(storedFilter().q).toMatch(
+      /^status=disconnected;status_code!=1;.*;status_code!=6$/,
     );
   });
 });

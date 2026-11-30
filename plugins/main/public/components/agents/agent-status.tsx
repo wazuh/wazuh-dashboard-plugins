@@ -3,6 +3,8 @@ import moment from 'moment-timezone';
 import { i18n } from '@osd/i18n';
 import { FormattedMessage } from '@osd/i18n/react';
 import {
+  agentDisconnectionReasonByStatusCode,
+  agentDisconnectionReasonLabel,
   agentStatusColorByAgentStatus,
   agentStatusDescriptionByAgentStatus,
   agentStatusLabelByAgentStatus,
@@ -40,6 +42,13 @@ export const AgentStatus = ({
   );
   const label = agentStatusLabelByAgentStatus(status);
   const description = agentStatusDescriptionByAgentStatus(status);
+  // A disconnected agent shows why it disconnected, when the status code is known
+  const statusText =
+    status === API_NAME_AGENT_STATUS.DISCONNECTED && agent
+      ? agentDisconnectionReasonLabel(
+          agentDisconnectionReasonByStatusCode(agent.status_code),
+        )
+      : label;
   // The manager reports no keep alive for agents that never connected
   const lastKeepAlive =
     showLastKeepAlive &&
@@ -53,7 +62,7 @@ export const AgentStatus = ({
       style={style}
     >
       <ColumnWithStatusIcon
-        text={children || label.toLowerCase()}
+        text={children || statusText.toLowerCase()}
         color={agentStatusColorByAgentStatus(status)}
         tooltip={
           showLastKeepAlive ? (
@@ -94,7 +103,9 @@ export const AgentStatus = ({
         anchorClassName='wz-agent-icon-tip'
         aria-label={i18n.translate(
           'wazuh.endpointsSummary.agentStatus.descriptionAriaLabel',
-          { defaultMessage: 'Description' },
+          {
+            defaultMessage: 'Description',
+          },
         )}
         size='m'
         type='iInCircle'
@@ -114,7 +125,9 @@ export const AgentStatus = ({
                         statusCodeAgent?.STATUS_DESCRIPTION ??
                         i18n.translate(
                           'wazuh.endpointsSummary.agentStatus.withoutInformation',
-                          { defaultMessage: 'Without information' },
+                          {
+                            defaultMessage: 'Without information',
+                          },
                         ),
                     },
                   },

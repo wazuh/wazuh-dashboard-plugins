@@ -46,7 +46,7 @@ exports[`AgentStatus component Renders status indicator with the its color and t
 </div>
 `;
 
-exports[`AgentStatus component Renders status indicator with the its color and the label in lower case - {"status":"disconnected","color":"#BD271E","label":"Disconnected","agent":{"status_code":1}} 1`] = `
+exports[`AgentStatus component Renders status indicator with the its color and the label in lower case - {"status":"disconnected","color":"#BD271E","label":"Invalid version","agent":{"status_code":1}} 1`] = `
 <div
   class="euiFlexGroup euiFlexGroup--gutterExtraSmall euiFlexGroup--alignItemsCenter euiFlexGroup--directionRow"
 >
@@ -73,7 +73,7 @@ exports[`AgentStatus component Renders status indicator with the its color and t
           <span
             class="hide-agent-status"
           >
-            disconnected
+            invalid version
           </span>
         </div>
       </div>

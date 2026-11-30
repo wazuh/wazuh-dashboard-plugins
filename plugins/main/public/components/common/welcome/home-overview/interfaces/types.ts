@@ -1,3 +1,4 @@
+import { DisconnectionReasonCount } from '../../../../../../common/services/wz_agent_status';
 export type SeverityBand =
   | 'critical'
   | 'high'
@@ -29,6 +30,8 @@ export interface AgentStatus {
   pending?: number;
   neverConnected?: number;
   total?: number;
+  /** Disconnected agents split by reason; missing when the breakdown can't be got. */
+  disconnectedByReason?: DisconnectionReasonCount[];
 }
 
 export interface FindingsOverview {

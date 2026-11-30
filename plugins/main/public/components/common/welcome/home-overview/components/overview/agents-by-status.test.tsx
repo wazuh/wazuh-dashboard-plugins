@@ -77,6 +77,74 @@ describe('AgentsByStatus', () => {
     expect(onStatusSelect).toHaveBeenCalledWith('disconnected');
   });
 
+  describe('disconnected agents by reason', () => {
+    const data = {
+      active: 2,
+      disconnected: 3,
+      pending: 0,
+      neverConnected: 0,
+      total: 5,
+      disconnectedByReason: [
+        { reason: 3, count: 1 },
+        { reason: 6, count: 1 },
+        { reason: 'other', count: 1 },
+      ],
+    } as const;
+
+    it('shows one entry per reason instead of disconnected', () => {
+      render(
+        <AgentsByStatus
+          data={{
+            ...data,
+            disconnectedByReason: [...data.disconnectedByReason],
+          }}
+          deployAgentUrl='https://example.test/deploy'
+        />,
+      );
+      expect(screen.getByText('Stopped')).toBeInTheDocument();
+      expect(screen.getByText('Connection closed')).toBeInTheDocument();
+      // Agents without a known reason keep the disconnected label
+      expect(screen.getByText('Disconnected')).toBeInTheDocument();
+      expect(screen.getByText('Active')).toBeInTheDocument();
+    });
+
+    it('selects the status and the reason', () => {
+      const onStatusSelect = jest.fn();
+      render(
+        <AgentsByStatus
+          data={{
+            ...data,
+            disconnectedByReason: [...data.disconnectedByReason],
+          }}
+          deployAgentUrl='https://example.test/deploy'
+          onStatusSelect={onStatusSelect}
+        />,
+      );
+      fireEvent.click(screen.getByText('Connection closed').closest('button')!);
+      expect(onStatusSelect).toHaveBeenCalledWith('disconnected', 6);
+      fireEvent.click(screen.getByText('Disconnected').closest('button')!);
+      expect(onStatusSelect).toHaveBeenCalledWith('disconnected', 'other');
+    });
+
+    it('explains the reason in a tooltip on its legend entry', async () => {
+      render(
+        <AgentsByStatus
+          data={{
+            ...data,
+            disconnectedByReason: [...data.disconnectedByReason],
+          }}
+          deployAgentUrl='https://example.test/deploy'
+        />,
+      );
+
+      fireEvent.mouseOver(screen.getByText('Connection closed'));
+
+      expect(
+        await screen.findByRole('tooltip', { hidden: true }),
+      ).toHaveTextContent('Connection closed without a shutdown message');
+    });
+  });
+
   it('explains each status in a tooltip on its legend entry', async () => {
     render(
       <AgentsByStatus

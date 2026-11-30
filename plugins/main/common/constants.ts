@@ -818,15 +818,21 @@ export const UI_COLOR_AGENT_STATUS = {
 export const UI_LABEL_NAME_AGENT_STATUS = {
   [API_NAME_AGENT_STATUS.ACTIVE]: i18n.translate(
     'wazuh.common.agentStatus.active',
-    { defaultMessage: 'Active' },
+    {
+      defaultMessage: 'Active',
+    },
   ),
   [API_NAME_AGENT_STATUS.DISCONNECTED]: i18n.translate(
     'wazuh.common.agentStatus.disconnected',
-    { defaultMessage: 'Disconnected' },
+    {
+      defaultMessage: 'Disconnected',
+    },
   ),
   [API_NAME_AGENT_STATUS.PENDING]: i18n.translate(
     'wazuh.common.agentStatus.pending',
-    { defaultMessage: 'Pending' },
+    {
+      defaultMessage: 'Pending',
+    },
   ),
   [API_NAME_AGENT_STATUS.NEVER_CONNECTED]: i18n.translate(
     'wazuh.common.agentStatus.neverConnected',
@@ -875,49 +881,117 @@ export const UI_ORDER_AGENT_STATUS = [
   API_NAME_AGENT_STATUS.NEVER_CONNECTED,
 ];
 
-// The status code can be seen here https://github.com/wazuh/wazuh/blob/686068a1f05d806b2e3b3d633a765320ae7ae114/src/wazuh_db/wdb.h#L55-L61
+// Agent status codes (`status_code`) as the server defines them in the
+// `agent_status_code_t` enum of `src/shared/include/wazuhdb_op.h`. Code 5 is the
+// `RESET_BY_MANAGER` code of 4.x servers, kept because their databases may still hold
+// it. Code 6 (`CONNECTION_CLOSED`) is set when a 4.x agent connected over TCP closes
+// its connection without a shutdown message.
+// STATUS_LABEL is the short reason shown for disconnected agents.
 
 export const AGENT_STATUS_CODE = [
   {
     STATUS_CODE: 0,
+    STATUS_LABEL: i18n.translate(
+      'wazuh.common.agentStatusCode.connectedLabel',
+      {
+        defaultMessage: 'Connected',
+      },
+    ),
     STATUS_DESCRIPTION: i18n.translate(
       'wazuh.common.agentStatusCode.connected',
-      { defaultMessage: 'Agent is connected' },
+      {
+        defaultMessage: 'Agent is connected',
+      },
     ),
   },
   {
     STATUS_CODE: 1,
+    STATUS_LABEL: i18n.translate(
+      'wazuh.common.agentStatusCode.invalidVersionLabel',
+      {
+        defaultMessage: 'Invalid version',
+      },
+    ),
     STATUS_DESCRIPTION: i18n.translate(
       'wazuh.common.agentStatusCode.invalidVersion',
-      { defaultMessage: 'Invalid agent version' },
+      {
+        defaultMessage: 'Invalid agent version',
+      },
     ),
   },
   {
     STATUS_CODE: 2,
+    STATUS_LABEL: i18n.translate(
+      'wazuh.common.agentStatusCode.versionErrorLabel',
+      {
+        defaultMessage: 'Version error',
+      },
+    ),
     STATUS_DESCRIPTION: i18n.translate(
       'wazuh.common.agentStatusCode.versionError',
-      { defaultMessage: 'Error retrieving version' },
+      {
+        defaultMessage: 'Error retrieving version',
+      },
     ),
   },
   {
     STATUS_CODE: 3,
+    STATUS_LABEL: i18n.translate(
+      'wazuh.common.agentStatusCode.shutdownReceivedLabel',
+      {
+        defaultMessage: 'Stopped',
+      },
+    ),
     STATUS_DESCRIPTION: i18n.translate(
       'wazuh.common.agentStatusCode.shutdownReceived',
-      { defaultMessage: 'Shutdown message received' },
+      {
+        defaultMessage: 'Shutdown message received',
+      },
     ),
   },
   {
     STATUS_CODE: 4,
+    STATUS_LABEL: i18n.translate(
+      'wazuh.common.agentStatusCode.noKeepAliveLabel',
+      {
+        defaultMessage: 'No keepalive',
+      },
+    ),
     STATUS_DESCRIPTION: i18n.translate(
       'wazuh.common.agentStatusCode.noKeepAlive',
-      { defaultMessage: 'Disconnected because no keepalive received' },
+      {
+        defaultMessage: 'Disconnected because no keepalive received',
+      },
     ),
   },
   {
     STATUS_CODE: 5,
+    STATUS_LABEL: i18n.translate(
+      'wazuh.common.agentStatusCode.connectionResetLabel',
+      {
+        defaultMessage: 'Manager reset',
+      },
+    ),
     STATUS_DESCRIPTION: i18n.translate(
       'wazuh.common.agentStatusCode.connectionReset',
-      { defaultMessage: 'Connection reset by manager' },
+      {
+        defaultMessage: 'Connection reset by manager',
+      },
+    ),
+  },
+  {
+    STATUS_CODE: 6,
+    STATUS_LABEL: i18n.translate(
+      'wazuh.common.agentStatusCode.connectionClosedLabel',
+      {
+        defaultMessage: 'Connection closed',
+      },
+    ),
+    STATUS_DESCRIPTION: i18n.translate(
+      'wazuh.common.agentStatusCode.connectionClosed',
+      {
+        defaultMessage: 'Connection closed without a shutdown message',
+      },
     ),
   },
 ];
@@ -1327,17 +1401,23 @@ export const VULNERABILITIES_INVENTORY_AGENT_DASHBOARD_ID =
 export const TAB_VIEW_ID_EVENTS = 'findings';
 export const TAB_VIEW_NAME_EVENTS = i18n.translate(
   'wazuh.common.moduleTabs.findings',
-  { defaultMessage: 'Findings' },
+  {
+    defaultMessage: 'Findings',
+  },
 );
 export const TAB_VIEW_ID_DASHBOARD = 'dashboard';
 export const TAB_VIEW_NAME_DASHBOARD = i18n.translate(
   'wazuh.common.moduleTabs.dashboard',
-  { defaultMessage: 'Dashboard' },
+  {
+    defaultMessage: 'Dashboard',
+  },
 );
 export const TAB_VIEW_ID_RESPONSES = 'responses';
 export const TAB_VIEW_NAME_RESPONSES = i18n.translate(
   'wazuh.common.moduleTabs.responses',
-  { defaultMessage: 'Responses' },
+  {
+    defaultMessage: 'Responses',
+  },
 );
 
 export const TAB_NAMES = {

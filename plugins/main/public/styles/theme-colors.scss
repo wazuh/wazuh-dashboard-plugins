@@ -41,6 +41,16 @@
   --wz-ho-warning-tint: #{rgba($ouiColorWarning, 0.18)};
   --wz-ho-success-tint: #{rgba($ouiColorSuccess, 0.18)};
 
+  /* Disconnected agents split by reason (status code): shades of the danger color, so every
+     reason still reads as disconnected while staying distinguishable. */
+  --wz-ho-disconnected-1: #{tint($ouiColorDanger, 60%)};
+  --wz-ho-disconnected-2: #{tint($ouiColorDanger, 45%)};
+  --wz-ho-disconnected-3: #{tint($ouiColorDanger, 30%)};
+  --wz-ho-disconnected-4: #{$ouiColorDanger};
+  --wz-ho-disconnected-5: #{shade($ouiColorDanger, 20%)};
+  --wz-ho-disconnected-6: #{shade($ouiColorDanger, 40%)};
+  --wz-ho-disconnected-other: #{tint($ouiColorDanger, 75%)};
+
   /* Neutral chrome: unfilled bar track and list hairlines. */
   --wz-ho-track-background: #{rgba($ouiColorDarkShade, 0.15)};
   --wz-ho-hairline: #{rgba($ouiColorDarkShade, 0.2)};

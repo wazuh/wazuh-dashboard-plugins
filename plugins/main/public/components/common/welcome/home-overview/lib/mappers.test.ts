@@ -246,5 +246,30 @@ describe('mappers', () => {
         total: 8,
       });
     });
+
+    it('adds the disconnected agents by reason when given', () => {
+      const disconnectedByReason = [
+        { reason: 3, count: 1 },
+        { reason: 'other', count: 1 },
+      ] as const;
+      expect(
+        mapAgentStatus({ disconnected: 2, total: 2 }, [
+          ...disconnectedByReason,
+        ]),
+      ).toEqual({
+        disconnected: 2,
+        total: 2,
+        disconnectedByReason,
+      });
+    });
+
+    it.each([null, []])(
+      'leaves the breakdown out when it is %p',
+      disconnectedByReason => {
+        expect(
+          mapAgentStatus({ disconnected: 2 }, disconnectedByReason),
+        ).not.toHaveProperty('disconnectedByReason');
+      },
+    );
   });
 });

@@ -6,6 +6,12 @@
 | ----- | ----------------------- |
 |       | Support for Wazuh 5.0.1 |
 
+### Changed
+
+| Issue                                                                 | Comment                                                                                                                                            |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [#9707](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9707) | Split the disconnected agents by reason in the agents table and the Agents by status charts, and added the agent status code 6 (connection closed) |
+
 ## Prior versions
 
 - [v4.14.8](https://github.com/wazuh/wazuh-dashboard-plugins/blob/v4.14.8/CHANGELOG.md)

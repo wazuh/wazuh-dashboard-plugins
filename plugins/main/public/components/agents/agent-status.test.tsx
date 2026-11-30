@@ -26,7 +26,11 @@ describe('AgentStatus component', () => {
     UI_ORDER_AGENT_STATUS.map((status, index) => ({
       status,
       color: UI_COLOR_AGENT_STATUS[status],
-      label: UI_LABEL_NAME_AGENT_STATUS[status],
+      // A disconnected agent shows its reason, code 1 here
+      label:
+        status === 'disconnected'
+          ? 'Invalid version'
+          : UI_LABEL_NAME_AGENT_STATUS[status],
       agent: { status_code: index },
     })),
   )(
@@ -66,6 +70,68 @@ describe('AgentStatus component', () => {
       }
     },
   );
+
+  describe('Disconnection reason', () => {
+    test.each([
+      [3, 'stopped', 'Shutdown message received'],
+      [4, 'no keepalive', 'Disconnected because no keepalive received'],
+      [6, 'connection closed', 'Connection closed without a shutdown message'],
+    ])(
+      'shows the reason of the status code %s',
+      async (statusCode, text, description) => {
+        rtlRender(
+          <AgentStatus
+            status='disconnected'
+            // eslint-disable-next-line camelcase
+            agent={{ status_code: statusCode } as unknown as Agent}
+          />,
+        );
+
+        expect(screen.getByText(text)).toBeInTheDocument();
+        fireEvent.focus(screen.getByLabelText('Description'));
+        expect(
+          await screen.findByText(`Last change: ${description}`),
+        ).toBeInTheDocument();
+      },
+    );
+
+    test.each([7, undefined])(
+      'falls back to disconnected for the status code %s',
+      async statusCode => {
+        rtlRender(
+          <AgentStatus
+            status='disconnected'
+            // eslint-disable-next-line camelcase
+            agent={{ status_code: statusCode } as unknown as Agent}
+          />,
+        );
+
+        expect(screen.getByText('disconnected')).toBeInTheDocument();
+        fireEvent.focus(screen.getByLabelText('Description'));
+        expect(
+          await screen.findByText('Last change: Without information'),
+        ).toBeInTheDocument();
+      },
+    );
+
+    test('keeps the status of other connection statuses', () => {
+      rtlRender(
+        <AgentStatus
+          status='active'
+          // eslint-disable-next-line camelcase
+          agent={{ status_code: 0 } as unknown as Agent}
+        />,
+      );
+
+      expect(screen.getByText('active')).toBeInTheDocument();
+    });
+
+    test('shows the status without the agent data', () => {
+      rtlRender(<AgentStatus status='disconnected' />);
+
+      expect(screen.getByText('disconnected')).toBeInTheDocument();
+    });
+  });
 
   describe('Last seen in the info tip', () => {
     const lastKeepAlive = new Date(Date.now() - 12 * 60 * 1000).toISOString();
@@ -124,7 +190,10 @@ describe('AgentStatus component', () => {
       );
 
       const label = UI_LABEL_NAME_AGENT_STATUS[status].toLowerCase();
-      fireEvent.mouseOver(screen.getByText(label));
+      // The cell of a disconnected agent shows its reason (code 3)
+      fireEvent.mouseOver(
+        screen.getByText(status === 'disconnected' ? 'stopped' : label),
+      );
       await screen.findByText(label, { selector: 'strong' });
       expect(getTooltipLine(label)).toBe(`Connection status: ${label}`);
       if (shown) {
