@@ -48,6 +48,10 @@ import {
 import { EnrollmentToken } from '../../interfaces/types';
 import { AddressComboBox } from '../../../../enrollment-tokens/components/address-combo-box';
 import { useClearPrefilledAddressOutsideCertificate } from '../../../../enrollment-tokens/components/address-outside-certificate-warning';
+import {
+  getOverriddenFieldProps,
+  getServerEndpointOverrides,
+} from '../../../../common/remember-server-endpoint';
 import { compose } from 'redux';
 import { endpointSummary } from '../../../../../utils/applications';
 import { getWazuhCorePlugin } from '../../../../../kibana-services';
@@ -81,6 +85,8 @@ export const RegisterAgent = compose(
   /* Reported by the address input, to warn about an address the manager would
   refuse. */
   const [certificateNames, setCertificateNames] = useState<string[]>([]);
+  /* The settings forced in the configuration file prefill locked inputs. */
+  const [serverEndpointOverrides] = useState(getServerEndpointOverrides);
   const [wazuhVersion, setWazuhVersion] = useState('');
   const [loading, setLoading] = useState(false);
   const [wazuhPassword, setWazuhPassword] = useState('');
@@ -148,6 +154,7 @@ export const RegisterAgent = compose(
     serverAddress: {
       type: 'custom',
       initialValue: configuration['enrollment.dns'] || '',
+      ...getOverriddenFieldProps(serverEndpointOverrides.address),
       validate: getWazuhCorePlugin().SettingsValidator.serverEndpointAddress,
       component: props => (
         <AddressComboBox
@@ -174,11 +181,13 @@ export const RegisterAgent = compose(
     serverPort: {
       type: 'text',
       initialValue: configuration['enrollment.port'] || '',
+      ...getOverriddenFieldProps(serverEndpointOverrides.port),
       validate: getWazuhCorePlugin().SettingsValidator.serverEndpointPort,
     },
     serverPath: {
       type: 'text',
       initialValue: configuration['enrollment.path'] || '',
+      ...getOverriddenFieldProps(serverEndpointOverrides.path),
       validate: getWazuhCorePlugin().SettingsValidator.serverEndpointPathPrefix,
     },
     /* A token the operator kept from an earlier mint. Filling it deploys with
