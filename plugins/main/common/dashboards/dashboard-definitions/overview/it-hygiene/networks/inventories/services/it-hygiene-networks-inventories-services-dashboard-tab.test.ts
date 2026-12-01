@@ -40,6 +40,8 @@ describe('IT Hygiene listeners dashboard', () => {
     );
 
     expect(visualization.attributes.title).toBe('Listening address scope');
+    // Stacked in one bar, as the transport protocols chart
+    expect(visState.params.seriesParams[0].mode).toBe('stacked');
     expect(scopeAggregation.params.filters).toEqual([
       {
         input: { query: ANY_NETWORK, language: 'kuery' },
