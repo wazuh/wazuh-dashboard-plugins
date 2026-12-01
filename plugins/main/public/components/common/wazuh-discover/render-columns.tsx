@@ -12,6 +12,26 @@ const renderRequirementsSecurityOperations = (value: []) => {
   return <span>{Array.isArray(value) ? value.join(', ') : value}</span>;
 };
 
+/** Severity the scanner stores for a CVE with no severity yet. */
+export const MISSING_VULNERABILITY_SEVERITY = '-';
+
+const renderVulnerabilitySeverity = (value: string) =>
+  value === MISSING_VULNERABILITY_SEVERITY ? (
+    <EuiToolTip
+      position='top'
+      content={i18n.translate(
+        'wazuh.common.wazuhDiscover.vulnerabilitySeverity.missingTooltip',
+        {
+          defaultMessage: 'No severity yet: this CVE is under evaluation',
+        },
+      )}
+    >
+      <span tabIndex={0}>{value}</span>
+    </EuiToolTip>
+  ) : (
+    value
+  );
+
 const renderLinksReference = (value: string) => {
   if (!value) {
     return '-';
@@ -245,6 +265,10 @@ export const wzDiscoverRenderColumns: tDataGridRenderColumn[] = [
   {
     id: 'wazuh.rule.compliance.nis2',
     render: renderRequirementsSecurityOperations,
+  },
+  {
+    id: 'vulnerability.severity',
+    render: renderVulnerabilitySeverity,
   },
   {
     id: 'vulnerability.id',
