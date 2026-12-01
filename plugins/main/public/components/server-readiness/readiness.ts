@@ -9,7 +9,11 @@ import { i18n } from '@osd/i18n';
  * daemon, `unavailable` covers the rest.
  */
 export type BlockerState =
-  'updating' | 'failed' | 'unavailable' | 'unreachable' | 'stopped';
+  | 'updating'
+  | 'failed'
+  | 'unavailable'
+  | 'unreachable'
+  | 'stopped';
 
 export interface ReadinessBlocker {
   /** What is not ready, e.g. `Content space "standard"`. Absent for the daemon itself. */
