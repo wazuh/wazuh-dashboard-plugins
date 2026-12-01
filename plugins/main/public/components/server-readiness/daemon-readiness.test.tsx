@@ -28,7 +28,30 @@ const openPopover = () =>
     ) as Element,
   );
 
+const processLabels = () =>
+  Array.from(
+    document.querySelectorAll('[data-test-subj="server-readiness-process"]'),
+  ).map(bubble => bubble.getAttribute('aria-label'));
+
 describe('DaemonReadiness', () => {
+  it('says on each icon whether the daemon runs and is ready', () => {
+    render(
+      <DaemonReadiness
+        node={{
+          'wazuh-manager-analysisd': analysisd({ standard: space('failed') }),
+          'wazuh-manager-authd': { ready: true, running: true },
+          'wazuh-manager-remoted': { ready: false, running: false },
+          ready: false,
+        }}
+      />,
+    );
+    expect(processLabels()).toEqual([
+      'Running · Not ready',
+      'Running · Ready',
+      'Not running',
+    ]);
+  });
+
   it('shows each ready daemon with its role, and no advice', () => {
     render(
       <DaemonReadiness

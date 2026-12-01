@@ -13,6 +13,7 @@ import {
   EuiText,
   EuiTextColor,
   EuiTitle,
+  EuiToolTip,
 } from '@elastic/eui';
 import {
   DaemonState,
@@ -219,6 +220,22 @@ const BlockerPopover: React.FC<{
   );
 };
 
+/** Running and ready, as the old status dot said on hover. */
+const processText = (daemon: DaemonStatus) => {
+  if (daemon?.running === false) {
+    return i18n.translate('wazuh.serverReadiness.process.stopped', {
+      defaultMessage: 'Not running',
+    });
+  }
+  return daemon?.ready === true
+    ? i18n.translate('wazuh.serverReadiness.process.ready', {
+        defaultMessage: 'Running · Ready',
+      })
+    : i18n.translate('wazuh.serverReadiness.process.notReady', {
+        defaultMessage: 'Running · Not ready',
+      });
+};
+
 const DaemonTile: React.FC<{ name: string; daemon: DaemonStatus }> = ({
   name,
   daemon,
@@ -235,14 +252,20 @@ const DaemonTile: React.FC<{ name: string; daemon: DaemonStatus }> = ({
       className='wzDaemonReadiness__tile'
       data-test-subj='server-readiness-daemon'
     >
-      <span
-        className={`wzDaemonReadiness__bubble wzDaemonReadiness__bubble--${color}`}
-      >
-        <EuiIcon
-          type={meta?.icon ?? 'compute'}
-          color={color === 'success' ? 'subdued' : color}
-        />
-      </span>
+      <EuiToolTip content={processText(daemon)}>
+        <span
+          className={`wzDaemonReadiness__bubble wzDaemonReadiness__bubble--${color}`}
+          data-test-subj='server-readiness-process'
+          aria-label={processText(daemon)}
+          role='img'
+          tabIndex={0}
+        >
+          <EuiIcon
+            type={meta?.icon ?? 'compute'}
+            color={color === 'success' ? 'subdued' : color}
+          />
+        </span>
+      </EuiToolTip>
       <div className='wzDaemonReadiness__shrink'>
         <EuiText size='s' className='wzDaemonReadiness__oneLine'>
           <strong title={name}>{shortName(name)}</strong>
