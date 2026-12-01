@@ -26,6 +26,13 @@ import { I18nProvider } from '@osd/i18n/react';
 import { tUseSearchBarProps } from '../search-bar/use-search-bar';
 import { WzSearchBar } from '../search-bar/search-bar';
 import { MultiSelectInput } from './components/multi-select-input';
+import {
+  buildFilterInputClause,
+  FilterInputPreset,
+  getFilterInputAlias,
+  getFilterInputOption,
+  getFilterInputParam,
+} from './filter-input-presets';
 
 interface FilterInput {
   type: string;
@@ -33,6 +40,8 @@ interface FilterInput {
   placeholder: string;
   filterByKey?: boolean;
   options?: string[];
+  /** Predefined options, always listed, that add their own query. */
+  presets?: FilterInputPreset[];
 }
 
 export type CustomSearchBarProps = {
@@ -105,22 +114,23 @@ export const CustomSearchBar = ({
   };
 
   const buildCustomFilter = (values?: FilterInput[]): Filter => {
-    const newFilters = values?.map(element => ({
-      match_phrase: {
-        [element.value]: {
-          query: element.filterByKey ? element.key : element.label,
-        },
-      },
-    }));
-    const params = values.map(item =>
-      item.filterByKey ? item.key.toString() : item.label,
+    const filterInput = filterInputs.find(
+      input => input.key === values[0].value,
     );
+    const presets = filterInput?.presets;
+    const newFilters = values?.map(element =>
+      buildFilterInputClause(element, presets),
+    );
+    const params = values.map(getFilterInputParam);
     const meta: FilterMeta = {
       disabled: false,
       negate: false,
       key: values[0].value,
       params: params,
-      alias: null,
+      // The pill shows the preset labels instead of the preset ids stored in the params
+      alias: presets?.length
+        ? getFilterInputAlias(filterInput.placeholder, values, presets)
+        : null,
       type: 'phrases',
       value: params.join(','),
       index: indexPattern.id,
@@ -165,6 +175,15 @@ export const CustomSearchBar = ({
         })) || [];
 
     const getFilterCustom = item => {
+      const presets = filterInputs.find(
+        input => input.key === item.key,
+      )?.presets;
+      if (presets?.length) {
+        return item.params.map(element => ({
+          ...getFilterInputOption(element, item.key, presets),
+          checked: 'on',
+        }));
+      }
       // ToDo: Make this generic, without office 365 hardcode
       return item.params.map(element => ({
         checked: 'on',

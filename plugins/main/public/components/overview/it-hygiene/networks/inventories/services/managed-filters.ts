@@ -1,6 +1,26 @@
 import { i18n } from '@osd/i18n';
+import { LISTENING_ADDRESS_PRESETS } from './listening-address-presets';
+
+// IPv4 and IPv6 addresses only have digits, hexadecimal letters, dots and colons
+const IP_ADDRESS_CHARACTERS = /^[\da-f.:]+$/i;
 
 export default [
+  {
+    type: 'multiSelectInput',
+    key: 'source.ip',
+    placeholder: i18n.translate(
+      'wazuh.itHygiene.listenersFilters.sourceIp.placeholder',
+      { defaultMessage: 'Source IP' },
+    ),
+    presets: LISTENING_ADDRESS_PRESETS,
+    validate: (value: string) =>
+      !value || IP_ADDRESS_CHARACTERS.test(value)
+        ? undefined
+        : i18n.translate(
+            'wazuh.itHygiene.listenersFilters.sourceIp.validationError',
+            { defaultMessage: 'Enter an IPv4 or IPv6 address' },
+          ),
+  },
   {
     type: 'multiSelectInput',
     key: 'source.port',
