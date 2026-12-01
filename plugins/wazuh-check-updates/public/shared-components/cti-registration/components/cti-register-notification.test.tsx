@@ -132,6 +132,17 @@ describe('CtiRegisterNotification', () => {
     appWrapper.remove();
   });
 
+  test('keeps the bar out of PDF reports', async () => {
+    mockResponses(NOT_REGISTERED_STATUS);
+
+    render(<CtiRegisterNotification />);
+
+    const bar = await screen.findByRole('region', {
+      name: 'Wazuh Cyber Threat Intelligence registration',
+    });
+    expect(bar).toHaveClass('hide-for-sharing');
+  });
+
   test('does not show the upsell bar when the user dismissed it before', async () => {
     mockResponses(NOT_REGISTERED_STATUS, { hide_cti_upsell: true });
 
