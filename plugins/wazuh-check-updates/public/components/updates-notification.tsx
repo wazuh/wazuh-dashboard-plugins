@@ -91,12 +91,13 @@ export const UpdatesNotification = () => {
 
   // Sticky in the app wrapper, as OSD does: the bar takes its own space instead
   // of padding the body, so views that fit in the viewport do not scroll.
+  // Reporting drops `hide-for-sharing` elements, keeping it out of PDF reports.
   return mustNotifyUser
     ? createPortal(
         <I18nProvider>
           <EuiBottomBar
             position='sticky'
-            className='wz-check-updates-bar'
+            className='wz-check-updates-bar hide-for-sharing'
             landmarkHeading={i18n.translate(
               'wazuhCheckUpdates.updatesNotification.landmarkHeading',
               { defaultMessage: 'New release notification' },
