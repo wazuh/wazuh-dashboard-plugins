@@ -720,7 +720,7 @@ export const devTools = {
     defaultMessage: 'Dev Tools',
   }),
   tabTitle: i18n.translate('wazuh.devTools.app.tabTitle', {
-    defaultMessage: 'Server API console',
+    defaultMessage: 'Server Dev Tools',
   }),
   breadcrumbLabel: i18n.translate('wazuh.devTools.app.breadcrumbLabel', {
     defaultMessage: 'Dev Tools',
