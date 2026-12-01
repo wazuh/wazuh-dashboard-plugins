@@ -41,9 +41,9 @@ const Switch = {
 type SwitchType = (typeof Switch)[keyof typeof Switch];
 
 interface Item {
-  key: any;
+  key: string | number;
   label: string;
-  value: any;
+  value: string;
   checked: SwitchType;
   presetId?: string;
 }
@@ -75,8 +75,6 @@ export const MultiSelectInput: React.FC<MultiSelectProps> = ({
   selectedOptions,
   onRemove,
   isDisabled,
-  filterDrillDownValue,
-  indexPattern,
 }) => {
   const [isPopoverOpen, setIsPopoverOpen] = useState<boolean>(false);
   const form = useForm({
@@ -97,22 +95,24 @@ export const MultiSelectInput: React.FC<MultiSelectProps> = ({
     return _.orderBy(items, 'checked', 'desc');
   };
 
-  const buildQueryItem = query => ({
+  const setSelectedKey = (
+    item: Pick<Item, 'label'> & Partial<Pick<Item, 'key'>>,
+  ) => {
+    const label = item.label.match(/\[.+?\]/g);
+    if (label) {
+      return parseInt(label[0].substring(1, label[0].length - 1));
+    } else {
+      return parseInt(String(item.key));
+    }
+  };
+
+  const buildQueryItem = (query: string) => ({
     key: setSelectedKey({ label: query }),
     label: query,
     value: item.key,
     filterByKey: item.filterByKey,
     checked: Switch.ON,
   });
-
-  const setSelectedKey = (item: Item) => {
-    const label = item.label.match(/\[.+?\]/g);
-    if (label) {
-      return parseInt(label[0].substring(1, label[0].length - 1));
-    } else {
-      return parseInt(item.key);
-    }
-  };
 
   const buildSelectedOptions = options => {
     const result = options.map(item => ({
@@ -131,13 +131,6 @@ export const MultiSelectInput: React.FC<MultiSelectProps> = ({
     setActiveFilters(selectedOptions.length);
   }, [selectedOptions]);
 
-  const toggleFilter = (item: Item) => {
-    items.map(item => (item.key = setSelectedKey(item)));
-    item.checked = item.checked === Switch.ON ? Switch.OFF : Switch.ON;
-    item.key = setSelectedKey(item);
-    updateFilters(item.value);
-  };
-
   const updateFilters = (id: string) => {
     const selectedItems = items.filter(item => item.checked === Switch.ON);
     setActiveFilters(selectedItems.length);
@@ -146,6 +139,13 @@ export const MultiSelectInput: React.FC<MultiSelectProps> = ({
     } else {
       onRemove(item.key);
     }
+  };
+
+  const toggleFilter = (item: Item) => {
+    items.map(item => (item.key = setSelectedKey(item)));
+    item.checked = item.checked === Switch.ON ? Switch.OFF : Switch.ON;
+    item.key = setSelectedKey(item);
+    updateFilters(item.value);
   };
 
   /* Presets are exclusive: one preset at a time, and it replaces the typed values. Typed values
