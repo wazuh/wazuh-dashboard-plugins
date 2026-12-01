@@ -198,6 +198,9 @@ declare module 'opensearch_dashboards/server' {
   }
 }
 
+// Order of the plugin's health check tasks. See the registration of the tasks.
+const HEALTH_CHECK_TASKS_ORDER = 1;
+
 // All 45 index-pattern definitions processed in batches during startup to limit
 // peak concurrent connections to the indexer (see issue #8641).
 const INDEX_PATTERN_HEALTH_CHECK_DEFINITIONS: IndexPatternTaskDefinition[] = [
@@ -766,11 +769,21 @@ export class WazuhPlugin implements Plugin<WazuhPluginSetup, WazuhPluginStart> {
     }));
 
     // Register health check tasks
+    // The health check runs the tasks by ascending `order`, the ones without it last. The
+    // plugin's tasks share an order and run together; the scan of the saved objects has none,
+    // so it runs once the tasks that create those saved objects have finished.
+    const registerHealthCheckTask = (
+      task: Parameters<typeof core.healthCheck.register>[0],
+    ) =>
+      core.healthCheck.register({
+        ...task,
+        order: HEALTH_CHECK_TASKS_ORDER,
+      });
 
     const notificationClient: ILegacyClusterClient = notificationSetup(core);
     // Detect Notifications plugin availability to conditionally register tasks
     if (this.isNotificationsDashboardsAvailable(plugins)) {
-      core.healthCheck.register(
+      registerHealthCheckTask(
         initializeDefaultNotificationChannel(notificationClient),
       );
     } else {
@@ -785,7 +798,7 @@ export class WazuhPlugin implements Plugin<WazuhPluginSetup, WazuhPluginStart> {
     });
 
     // server API connection-compatibility
-    core.healthCheck.register(
+    registerHealthCheckTask(
       initializationTaskCreatorServerAPIConnectionCompatibility({
         taskName: HEALTH_CHECK_TASK_SERVER_API_CONNECTION,
         services: plugins.wazuhCore,
@@ -794,7 +807,7 @@ export class WazuhPlugin implements Plugin<WazuhPluginSetup, WazuhPluginStart> {
     );
 
     // server API run_as (allow_run_as)
-    core.healthCheck.register(
+    registerHealthCheckTask(
       initializationTaskCreatorServerAPIRunAs({
         taskName: HEALTH_CHECK_TASK_SERVER_API_RUN_AS,
         services: plugins.wazuhCore,
@@ -803,7 +816,7 @@ export class WazuhPlugin implements Plugin<WazuhPluginSetup, WazuhPluginStart> {
     );
 
     // server API certificate validity
-    core.healthCheck.register(
+    registerHealthCheckTask(
       initializationTaskCreatorCertificateValidity({
         taskName: HEALTH_CHECK_TASK_CERTIFICATE_VALIDITY,
         services: plugins.wazuhCore as CertificateValidityServices,
@@ -811,10 +824,12 @@ export class WazuhPlugin implements Plugin<WazuhPluginSetup, WazuhPluginStart> {
       }),
     );
 
-    core.healthCheck.register(
+    registerHealthCheckTask(
       initializationTaskCreatorSavedObjectsForDashboardsAndVisualizations(),
     );
 
+    // Without an order: it runs after the tasks that create the visualizations and the index
+    // patterns it compares.
     core.healthCheck.register(
       initializationTaskCreatorSavedObjectsMissingFields({
         taskName: HEALTH_CHECK_TASK_SAVED_OBJECTS_MISSING_FIELDS,
@@ -823,7 +838,7 @@ export class WazuhPlugin implements Plugin<WazuhPluginSetup, WazuhPluginStart> {
 
     // Register all index-pattern tasks as a single batched health-check task,
     // processing up to 5 patterns concurrently to limit peak indexer connections.
-    core.healthCheck.register(
+    registerHealthCheckTask(
       initializationTaskCreatorIndexPatternBatch({
         taskName: HEALTH_CHECK_TASK_INDEX_PATTERNS,
         batchSize: 5,
