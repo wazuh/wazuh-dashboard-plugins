@@ -159,6 +159,7 @@ const linuxDefinition: IOSDefinition<ILinuxOSTypes, tOptionalParameters> = {
       installCommand: props =>
         getRPMAMD64InstallCommand({ ...props, gpgKeyUrl: getGpgKeyUrl() }),
       localInstallCommand: props => getRPMLocalInstallCommand(props),
+      localPackageKeyUrl: getGpgKeyUrl,
       startCommand: props => getLinuxStartCommand(props),
     },
     {
@@ -190,6 +191,7 @@ const linuxDefinition: IOSDefinition<ILinuxOSTypes, tOptionalParameters> = {
       installCommand: props =>
         getRPMARM64InstallCommand({ ...props, gpgKeyUrl: getGpgKeyUrl() }),
       localInstallCommand: props => getRPMLocalInstallCommand(props),
+      localPackageKeyUrl: getGpgKeyUrl,
       startCommand: props => getLinuxStartCommand(props),
     },
   ],

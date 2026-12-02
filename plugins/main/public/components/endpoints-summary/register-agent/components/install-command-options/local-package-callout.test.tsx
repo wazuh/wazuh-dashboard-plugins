@@ -21,5 +21,24 @@ describe('LocalPackageCallout', () => {
     expect(
       screen.getByRole('link', { name: /packages\.example\.com/ }),
     ).toHaveAttribute('href', URL_PACKAGE);
+    expect(container).not.toHaveTextContent('GPG-KEY-WAZUH');
+  });
+
+  it('also names the signing key and links it when the command imports one', () => {
+    const keyUrl = 'https://packages.example.com/key/GPG-KEY-WAZUH';
+    const { container } = render(
+      <LocalPackageCallout
+        packageName={PACKAGE_NAME}
+        urlPackage={URL_PACKAGE}
+        keyUrl={keyUrl}
+      />,
+    );
+
+    expect(container).toHaveTextContent(
+      `Copy ${PACKAGE_NAME} and its signing key GPG-KEY-WAZUH to the endpoint and run the command in the folder that holds them.`,
+    );
+    expect(
+      screen.getByRole('link', { name: /key\/GPG-KEY-WAZUH/ }),
+    ).toHaveAttribute('href', keyUrl);
   });
 });

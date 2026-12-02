@@ -110,19 +110,24 @@ export const getDEBARM64InstallCommand = (props: tDEBInstallCommand) =>
 
 /******* RPM *******/
 
-export const getRPMLocalInstallCommand = (
-  props: tOSEntryLocalInstallCommand<tOptionalParameters>,
-) => {
-  const { optionals, packageName } = props;
-  return `sudo ${
-    optionals && getAllOptionals(optionals)
-  }rpm -ihv ./${packageName}`;
-};
-
 /* rpm 4.14.2+ refuses unsigned packages with _pkgverify_level; older rpm ignores it, so
 there the grep must find a verified signature. Runs in sh, so any login shell can paste it. */
 const getRPMVerifyCommand = (packagePath: string) =>
   `sh -c 'rpm -K --define "_pkgverify_level all" "$1" && case "$(LC_ALL=C rpm --version)" in *" 4."[0-9].*|*" 4.1"[0-3].*|*" 4.14."[01]|*" 4.14."[01].*) LC_ALL=C rpm -Kv "$1" | grep -q "Signature, key ID [0-9a-f]*: OK";; esac' _ ${packagePath}`;
+
+/* Name of the key file copied next to the package, as its URL serves it. */
+export const RPM_LOCAL_KEY_FILE = 'GPG-KEY-WAZUH';
+
+export const getRPMLocalInstallCommand = (
+  props: tOSEntryLocalInstallCommand<tOptionalParameters>,
+) => {
+  const { optionals, packageName } = props;
+  return `sudo rpm --import ./${RPM_LOCAL_KEY_FILE} && ${getRPMVerifyCommand(
+    `./${packageName}`,
+  )} && sudo ${
+    optionals && getAllOptionals(optionals)
+  }rpm -ihv --define '_pkgverify_level all' ./${packageName}`;
+};
 
 const getRPMInstallCommand = (props: tLinuxInstallCommand) => {
   const { optionals, urlPackage, packageName, gpgKeyUrl } = props;

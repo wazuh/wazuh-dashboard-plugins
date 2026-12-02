@@ -458,10 +458,13 @@ describe('local package install commands', () => {
     ).toBe(true);
   });
 
+  // The key file is copied with the package; the package is installed only if verified.
   it('installs an RPM package from the current folder', () => {
     test.packageName = 'wazuh-agent-5.0.0.x86_64.rpm';
     expect(getRPMLocalInstallCommand(test)).toBe(
-      "sudo WAZUH_ENROLLMENT_TOKEN='token' WAZUH_AGENT_NAME='test' rpm -ihv ./wazuh-agent-5.0.0.x86_64.rpm",
+      `sudo rpm --import ./GPG-KEY-WAZUH && ${rpmVerify(
+        './wazuh-agent-5.0.0.x86_64.rpm',
+      )} && sudo WAZUH_ENROLLMENT_TOKEN='token' WAZUH_AGENT_NAME='test' rpm -ihv --define '_pkgverify_level all' ./wazuh-agent-5.0.0.x86_64.rpm`,
     );
   });
 

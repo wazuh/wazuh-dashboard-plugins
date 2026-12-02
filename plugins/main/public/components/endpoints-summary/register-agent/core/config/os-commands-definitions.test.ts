@@ -189,3 +189,59 @@ describe('Linux install commands - GPG key', () => {
     );
   });
 });
+
+describe('local package signing key', () => {
+  afterEach(() => {
+    mockPreRelease = false;
+  });
+
+  it.each([
+    [false, 'https://packages.wazuh.com/key/GPG-KEY-WAZUH'],
+    [true, 'https://packages-staging.xdrsiem.wazuh.info/key/GPG-KEY-WAZUH'],
+  ])(
+    'RPM options link the key of the build (pre-release: %p)',
+    (preRelease, keyUrl) => {
+      mockPreRelease = preRelease;
+      const keyUrls = Object.fromEntries(
+        osCommandsDefinitions.flatMap(({ options }) =>
+          options.map(option => [
+            option.architecture,
+            option.localPackageKeyUrl?.(),
+          ]),
+        ),
+      );
+      expect(keyUrls['RPM amd64']).toBe(keyUrl);
+      expect(keyUrls['RPM aarch64']).toBe(keyUrl);
+      expect(keyUrls['DEB amd64']).toBeUndefined();
+      expect(keyUrls['MSI 32/64 bits']).toBeUndefined();
+    },
+  );
+});
+
+describe('local package install commands', () => {
+  it.each(
+    osCommandsDefinitions.flatMap(({ name, options }) =>
+      options.map(option => [name, option.architecture, option] as const),
+    ),
+  )('%s %s installs the package from the current folder', (name, _, option) => {
+    const packageName = option.packageName({
+      name,
+      architecture: option.architecture,
+      wazuhVersion: '5.0.0',
+    } as never);
+    const command = option.localInstallCommand!({
+      name,
+      architecture: option.architecture,
+      wazuhVersion: '5.0.0',
+      packageName,
+      optionals: {
+        enrollmentToken: "WAZUH_ENROLLMENT_TOKEN='token'",
+      } as IOptionalParameters<tOptionalParameters>,
+    } as never);
+
+    const localPaths = [`./${packageName}`, `.\\${packageName}`];
+    expect(localPaths.some(path => command.includes(path))).toBe(true);
+    expect(command).toContain("WAZUH_ENROLLMENT_TOKEN='token'");
+    expect(command).not.toMatch(/https?:\/\//);
+  });
+});
