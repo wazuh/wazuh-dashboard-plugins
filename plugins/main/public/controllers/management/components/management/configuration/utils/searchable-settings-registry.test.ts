@@ -169,16 +169,34 @@ describe('searchableSettingsRegistry', () => {
     expect(get(content, batchSize.agentPath!)).toBe(1000);
   });
 
-  it('extracts client.endpoint whether manager arrives as an object or a one-element array', () => {
-    const field = findField('client.endpoint');
-    const asObject = {
-      agent: { agent: { manager: { endpoint: 'manager.example.com:1514' } } },
-    };
-    const asArray = {
-      agent: { agent: { manager: [{ endpoint: 'manager.example.com:1514' }] } },
-    };
-    expect(field.agentExtract!(asObject)).toBe('manager.example.com:1514');
-    expect(field.agentExtract!(asArray)).toBe('manager.example.com:1514');
+  it.each([
+    ['client.address', 'Server address', 'manager.example.com'],
+    ['client.port', 'Port', 1517],
+    ['client.endpoint', 'Path prefix', 'wazuh-manager'],
+  ])(
+    'extracts %s (%s) whether manager arrives as an object or a one-element array',
+    (id, label, expected) => {
+      const field = findField(id);
+      const manager = {
+        address: 'manager.example.com',
+        port: 1517,
+        endpoint: 'wazuh-manager',
+      };
+      expect(field.label).toBe(label);
+      expect(field.tab).toBe('Server settings');
+      expect(field.agentExtract!({ agent: { agent: { manager } } })).toBe(
+        expected,
+      );
+      expect(
+        field.agentExtract!({ agent: { agent: { manager: [manager] } } }),
+      ).toBe(expected);
+    },
+  );
+
+  it('extracts nothing from the server settings when the agent reports no manager', () => {
+    expect(
+      findField('client.endpoint').agentExtract!({ agent: { agent: {} } }),
+    ).toBeUndefined();
   });
 
   it('resolves active-response fields from execd.active-response', () => {

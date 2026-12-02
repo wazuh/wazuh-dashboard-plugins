@@ -12,6 +12,12 @@
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | [#9594](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9594) | Renamed the Dev Tools browser tab title from "Server API console" to "Server Dev Tools" |
 
+### Fixed
+
+| Issue                                                                 | Comment                                                                                                                                                   |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [#9595](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9595) | Renamed "Endpoint" to "Path prefix" in the Server settings of the agent configuration, which now also shows the server address and port the agent reports |
+
 ## Prior versions
 
 - [v4.14.8](https://github.com/wazuh/wazuh-dashboard-plugins/blob/v4.14.8/CHANGELOG.md)

@@ -220,6 +220,17 @@ const wodleUnwrap = (wodleKey: string) => (raw: unknown) => {
 (decision: no touching/exporting from the ~13 existing section components),
 so the small amount of duplication is accepted here rather than exporting
 section-local renderers. */
+// `manager` arrives as a single object or a one-element array (5.0.0 allows
+// only one <manager> block).
+const readReportedManager = (
+  content: Record<string, unknown>,
+): Record<string, unknown> | undefined => {
+  const manager = get(content, 'agent.agent.manager');
+  return (Array.isArray(manager) ? manager[0] : manager) as
+    | Record<string, unknown>
+    | undefined;
+};
+
 const renderCertificateAuthorities = (value: unknown): string => {
   if (!value || !Array.isArray(value)) {
     return '-';
@@ -1987,36 +1998,46 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
     appliesTo: 'agent' as const,
     agentPath: `agent.agent.${field}`,
   })),
-  {
-    id: 'client.endpoint',
-    label: i18n.translate(
-      'wazuh.configuration.settingsRegistry.clientEndpointLabel',
-      {
-        defaultMessage: 'Endpoint',
-      },
-    ),
+  // The agent reports its connection target split into the server address,
+  // the port and the path prefix, the three inputs of Deploy new agent.
+  ...(
+    [
+      [
+        'address',
+        i18n.translate(
+          'wazuh.configuration.settingsRegistry.clientAddressLabel',
+          {
+            defaultMessage: 'Server address',
+          },
+        ),
+      ],
+      [
+        'port',
+        i18n.translate('wazuh.configuration.settingsRegistry.clientPortLabel', {
+          defaultMessage: 'Port',
+        }),
+      ],
+      [
+        'endpoint',
+        i18n.translate(
+          'wazuh.configuration.settingsRegistry.clientPathPrefixLabel',
+          {
+            defaultMessage: 'Path prefix',
+          },
+        ),
+      ],
+    ] as const
+  ).map(([field, label]) => ({
+    id: `client.${field}`,
+    label,
     category: 'Communication',
     tab: 'Server settings',
     goto: 'client',
-    appliesTo: 'agent',
-    // `manager` arrives as a single object or a one-element array (5.0.0
-    // allows only one <manager> block) -- see client.js's readManager.
-    agentExtract: content => {
-      const agentBlock = content?.agent as
-        | { agent?: { manager?: unknown } }
-        | undefined;
-      const clientConfig = agentBlock?.agent as
-        | { manager?: unknown }
-        | undefined;
-      const manager = (
-        Array.isArray(clientConfig?.manager)
-          ? clientConfig?.manager[0]
-          : clientConfig?.manager
-      ) as { endpoint?: unknown } | undefined;
-      return manager?.endpoint;
-    },
+    appliesTo: 'agent' as const,
+    agentExtract: (content: Record<string, unknown>) =>
+      readReportedManager(content)?.[field],
     render: renderValueOrNoValue,
-  },
+  })),
   ...(
     [
       [
