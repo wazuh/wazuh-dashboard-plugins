@@ -5,6 +5,10 @@ import {
 } from './os-commands-definitions';
 import { IOptionalParameters } from '../register-commands/types';
 import { PLUGIN_MAJOR_VERSION } from '../../../../../../common/constants';
+import { execSync } from 'child_process';
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 
 let mockPreRelease = false;
 jest.mock('../../../../../kibana-services', () => ({
@@ -91,8 +95,9 @@ describe('Linux install commands - GPG key', () => {
           true,
         );
         // rpm -ihv runs only after the signature is present and verified.
+        // The check runs in sh; rpm -ihv runs only after it and enforces the signature too.
         expect(command).toMatch(
-          /&& rpm -K package && LC_ALL=C rpm -Kv package \| grep -q 'Signature, key ID \[0-9a-f\]\*: OK' && sudo rpm -ihv package$/,
+          /&& sh -c '[^']+' _ package && sudo rpm -ihv --define '_pkgverify_level all' package$/,
         );
       }
       const aptSource = preRelease
@@ -114,6 +119,75 @@ describe('Linux install commands - GPG key', () => {
       }
     },
   );
+
+  /* Runs the generated check against a stub rpm: rpm 4.14.2+ decides by the exit code of
+  rpm -K; older rpm also needs a verified signature line from rpm -Kv. */
+  describe('RPM signature check', () => {
+    const signed = '    Header V3 RSA/SHA256 Signature, key ID 29111145: OK';
+    const unknownKey =
+      '    Header V4 RSA/SHA512 Signature, key ID 3449b19f: NOKEY';
+    const unsigned =
+      '    Header SHA1 digest: OK (dd76c32050f3da3d8d1ccad65de4fee71be603a4)';
+    let stubDir: string;
+
+    beforeAll(() => {
+      stubDir = mkdtempSync(join(tmpdir(), 'rpm-stub-'));
+      const stub = join(stubDir, 'rpm');
+      writeFileSync(
+        stub,
+        [
+          '#!/bin/sh',
+          'case "$1" in',
+          '  --version) echo "RPM version $STUB_VERSION" ;;',
+          '  -Kv) printf "%s\\n" "$STUB_KV" ;;',
+          '  -K) exit "$STUB_K_EXIT" ;;',
+          'esac',
+        ].join('\n'),
+      );
+      chmodSync(stub, 0o755);
+    });
+
+    afterAll(() => rmSync(stubDir, { recursive: true, force: true }));
+
+    const runCheck = (version: string, kExit: number, kv: string) => {
+      const [, rpmAmd] = getCommands();
+      const check = rpmAmd.match(/sh -c '[^']+' _ package/)![0];
+      try {
+        execSync(check, {
+          shell: '/bin/sh',
+          env: {
+            PATH: `${stubDir}:/usr/bin:/bin`,
+            STUB_VERSION: version,
+            STUB_K_EXIT: String(kExit),
+            STUB_KV: kv,
+          },
+        });
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    it.each([
+      ['6.1.0', 0, '', true],
+      ['6.1.0', 1, '', false],
+      ['4.16.1.3', 0, '', true],
+      ['4.16.1.3', 1, signed, false],
+      ['4.14.2', 0, '', true],
+      ['4.14.1', 0, signed, true],
+      ['4.14.1', 0, unsigned, false],
+      ['4.11.3', 0, signed, true],
+      ['4.11.3', 0, unsigned, false],
+      ['4.11.3', 0, unknownKey, false],
+      ['4.11.3', 1, signed, false],
+      ['4.9.1', 0, unsigned, false],
+    ])(
+      'rpm %s, rpm -K exit %p, rpm -Kv %p: passes %p',
+      (version, kExit, kv, passes) => {
+        expect(runCheck(version, kExit, kv)).toBe(passes);
+      },
+    );
+  });
 });
 
 describe('local package install commands', () => {
