@@ -48,7 +48,7 @@ const debVerify = (pkg: string) =>
 const rpmImportKey = 'sudo rpm --import https://test.com/GPG-KEY';
 // The package is installed only when its signature is present and verified.
 const rpmVerify = (pkg: string) =>
-  `rpm -K --define '_pkgverify_level signature' ${pkg} && { [ "$(rpm --eval '%_pkgverify_level')" != '%_pkgverify_level' ] || LC_ALL=C rpm -Kv ${pkg} | grep -q 'Signature, key ID [0-9a-f]*: OK'; }`;
+  `sh -c 'rpm -K --define "_pkgverify_level all" "$1" && case "$(LC_ALL=C rpm --version)" in *" 4."[0-9].*|*" 4.1"[0-3].*|*" 4.14."[01]|*" 4.14."[01].*) LC_ALL=C rpm -Kv "$1" | grep -q "Signature, key ID [0-9a-f]*: OK";; esac' _ ${pkg}`;
 
 describe('getAllOptionals', () => {
   it('should return empty string if optionals is falsy', () => {
@@ -158,7 +158,9 @@ describe('getRPMAMD64InstallCommand', () => {
       test.optionals.serverAddress
     } ${test.optionals.wazuhPassword} ${test.optionals.agentGroups} ${
       test.optionals.agentName
-    } ${test.optionals.sslVerification} rpm -ihv ${test.packageName}`;
+    } ${
+      test.optionals.sslVerification
+    } rpm -ihv --define '_pkgverify_level all' ${test.packageName}`;
     const withAllOptionals = getRPMAMD64InstallCommand(test);
     expect(withAllOptionals).toEqual(expected);
 
@@ -170,7 +172,9 @@ describe('getRPMAMD64InstallCommand', () => {
       test.urlPackage
     } && ${rpmVerify(test.packageName)} && sudo ${
       test.optionals.serverAddress
-    } ${test.optionals.agentGroups} rpm -ihv ${test.packageName}`;
+    } ${test.optionals.agentGroups} rpm -ihv --define '_pkgverify_level all' ${
+      test.packageName
+    }`;
     const withServerAddresAndAgentGroupsOptions =
       getRPMAMD64InstallCommand(test);
     expect(withServerAddresAndAgentGroupsOptions).toEqual(expected);
@@ -186,7 +190,9 @@ describe('getRPMARM64InstallCommand', () => {
       test.optionals.serverAddress
     } ${test.optionals.wazuhPassword} ${test.optionals.agentGroups} ${
       test.optionals.agentName
-    } ${test.optionals.sslVerification} rpm -ihv ${test.packageName}`;
+    } ${
+      test.optionals.sslVerification
+    } rpm -ihv --define '_pkgverify_level all' ${test.packageName}`;
     const withAllOptionals = getRPMARM64InstallCommand(test);
     expect(withAllOptionals).toEqual(expected);
 
@@ -198,7 +204,9 @@ describe('getRPMARM64InstallCommand', () => {
       test.urlPackage
     } && ${rpmVerify(test.packageName)} && sudo ${
       test.optionals.serverAddress
-    } ${test.optionals.agentGroups} rpm -ihv ${test.packageName}`;
+    } ${test.optionals.agentGroups} rpm -ihv --define '_pkgverify_level all' ${
+      test.packageName
+    }`;
     const withServerAddresAndAgentGroupsOptions =
       getRPMARM64InstallCommand(test);
     expect(withServerAddresAndAgentGroupsOptions).toEqual(expected);
@@ -373,7 +381,7 @@ describe('SSL verification states', () => {
         'wazuh-agent-5.0.0.x86_64.rpm',
       )} && sudo ${serverAddress} ${
         expectedTail[state]
-      }rpm -ihv wazuh-agent-5.0.0.x86_64.rpm`,
+      }rpm -ihv --define '_pkgverify_level all' wazuh-agent-5.0.0.x86_64.rpm`,
     );
   });
 
@@ -389,7 +397,7 @@ describe('SSL verification states', () => {
         'wazuh-agent-5.0.0.aarch64.rpm',
       )} && sudo ${serverAddress} ${
         expectedTail[state]
-      }rpm -ihv wazuh-agent-5.0.0.aarch64.rpm`,
+      }rpm -ihv --define '_pkgverify_level all' wazuh-agent-5.0.0.aarch64.rpm`,
     );
   });
 
