@@ -102,7 +102,7 @@ const VulsEvaluationFilter = ({
   };
 
   return (
-    <EuiFlexGroup gutterSize='xs' alignItems='center' responsive={false}>
+    <EuiFlexGroup gutterSize='xs' alignItems='flexStart' responsive={false}>
       <EuiFlexItem grow={false}>
         <EuiButtonGroup
           legend={i18n.translate(
@@ -119,7 +119,7 @@ const VulsEvaluationFilter = ({
           buttonSize='compressed'
         />
       </EuiFlexItem>
-      <EuiFlexItem grow={false}>
+      <EuiFlexItem grow={false} className='button-group-filter__help'>
         <EuiIconTip
           type='questionInCircle'
           color='subdued'
