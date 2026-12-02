@@ -121,8 +121,8 @@ export const getRPMLocalInstallCommand = (
 
 const getRPMInstallCommand = (props: tLinuxInstallCommand) => {
   const { optionals, urlPackage, packageName, gpgKeyUrl } = props;
-  // rpm -K rejects bad or unknown signatures; the grep rejects unsigned packages.
-  return `sudo rpm --import ${gpgKeyUrl} && curl -o ${packageName} ${urlPackage} && rpm -K ${packageName} && LC_ALL=C rpm -Kv ${packageName} | grep -q 'Signature, key ID [0-9a-f]*: OK' && sudo ${
+  // rpm -K rejects bad or unknown signatures; the grep rejects unsigned ones (rpm 4 and 6).
+  return `sudo rpm --import ${gpgKeyUrl} && curl -o ${packageName} ${urlPackage} && rpm -K ${packageName} && LC_ALL=C rpm -Kv ${packageName} | grep -qE '[Ss]ignature, key (ID|fingerprint):? [0-9a-f]+: OK' && sudo ${
     optionals && getAllOptionals(optionals)
   }rpm -ihv ${packageName}`;
 };

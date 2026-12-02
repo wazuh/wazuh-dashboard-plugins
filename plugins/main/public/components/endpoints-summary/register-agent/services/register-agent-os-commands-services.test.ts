@@ -48,7 +48,7 @@ const debVerify = (pkg: string) =>
 const rpmImportKey = 'sudo rpm --import https://test.com/GPG-KEY';
 // The package is installed only when its signature is present and verified.
 const rpmVerify = (pkg: string) =>
-  `rpm -K ${pkg} && LC_ALL=C rpm -Kv ${pkg} | grep -q 'Signature, key ID [0-9a-f]*: OK'`;
+  `rpm -K ${pkg} && LC_ALL=C rpm -Kv ${pkg} | grep -qE '[Ss]ignature, key (ID|fingerprint):? [0-9a-f]+: OK'`;
 
 describe('getAllOptionals', () => {
   it('should return empty string if optionals is falsy', () => {
