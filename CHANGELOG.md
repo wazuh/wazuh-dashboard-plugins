@@ -14,9 +14,9 @@
 
 ### Fixed
 
-| Issue                                                                 | Comment                                                                                                                                                   |
-| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [#9595](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9595) | Renamed "Endpoint" to "Path prefix" in the Server settings of the agent configuration, which now also shows the server address and port the agent reports |
+| Issue                                                                 | Comment                                                                               |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| [#9595](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9595) | Renamed "Endpoint" to "Path prefix" in the Server settings of the agent configuration |
 
 ## Prior versions
 
