@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
-const MISSING_SEVERITY = '-';
+const MISSING_SEVERITY = 'Under evaluation';
 
 const getColors = (definition: string, id: string) => {
   const visualization = fs
