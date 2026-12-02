@@ -121,8 +121,8 @@ export const getRPMLocalInstallCommand = (
 
 const getRPMInstallCommand = (props: tLinuxInstallCommand) => {
   const { optionals, urlPackage, packageName, gpgKeyUrl } = props;
-  // rpm -K rejects bad or unknown signatures; the grep rejects unsigned ones (rpm 4 and 6).
-  return `sudo rpm --import ${gpgKeyUrl} && curl -o ${packageName} ${urlPackage} && rpm -K ${packageName} && LC_ALL=C rpm -Kv ${packageName} | grep -qE '[Ss]ignature, key (ID|fingerprint):? [0-9a-f]+: OK' && sudo ${
+  // rpm 4.14.2+ refuses unsigned packages with _pkgverify_level; older rpm ignores it, so grep.
+  return `sudo rpm --import ${gpgKeyUrl} && curl -o ${packageName} ${urlPackage} && rpm -K --define '_pkgverify_level signature' ${packageName} && { [ "$(rpm --eval '%_pkgverify_level')" != '%_pkgverify_level' ] || LC_ALL=C rpm -Kv ${packageName} | grep -q 'Signature, key ID [0-9a-f]*: OK'; } && sudo ${
     optionals && getAllOptionals(optionals)
   }rpm -ihv ${packageName}`;
 };

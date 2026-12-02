@@ -91,9 +91,11 @@ describe('Linux install commands - GPG key', () => {
           true,
         );
         // rpm -ihv runs only after the signature is present and verified.
-        expect(command).toMatch(
-          /&& rpm -K package && LC_ALL=C rpm -Kv package \| grep -qE '\[Ss\]ignature, key \(ID\|fingerprint\):\? \[0-9a-f\]\+: OK' && sudo rpm -ihv package$/,
-        );
+        expect(
+          command.endsWith(
+            ` && rpm -K --define '_pkgverify_level signature' package && { [ "$(rpm --eval '%_pkgverify_level')" != '%_pkgverify_level' ] || LC_ALL=C rpm -Kv package | grep -q 'Signature, key ID [0-9a-f]*: OK'; } && sudo rpm -ihv package`,
+          ),
+        ).toBe(true);
       }
       const aptSource = preRelease
         ? `https://packages-staging.xdrsiem.wazuh.info/pre-release/${PLUGIN_MAJOR_VERSION}.x/apt unstable`
@@ -115,31 +117,33 @@ describe('Linux install commands - GPG key', () => {
     },
   );
 
-  // Lines of `LC_ALL=C rpm -Kv` for the agent package; rpm -ihv runs only if one matches.
+  // rpm before 4.14.2 ignores _pkgverify_level; there the grep must find a verified signature.
   it.each([
     [
-      'rpm 4, imported key',
+      'verified',
       true,
       '    Header V3 RSA/SHA256 Signature, key ID 29111145: OK',
-    ],
-    [
-      'rpm 6, imported key',
-      true,
-      '    Header OpenPGP V3 RSA/SHA256 signature, key fingerprint: 0dcfca5547b19d2a6099506096b3ee5f29111145: OK',
     ],
     [
       'unknown key',
       false,
       '    Header V4 RSA/SHA512 Signature, key ID 3449b19f: NOKEY',
     ],
-    ['unsigned', false, '    Header SHA256 digest: OK'],
-  ])('RPM signature check, %s (installs: %p)', (_, installs, line) => {
-    const [, rpmAmd, , rpmArm] = getCommands();
-    for (const command of [rpmAmd, rpmArm]) {
-      const pattern = command.match(/\| grep -qE? '([^']+)'/)![1];
-      expect(new RegExp(pattern).test(line)).toBe(installs);
-    }
-  });
+    [
+      'unsigned',
+      false,
+      '    Header SHA1 digest: OK (dd76c32050f3da3d8d1ccad65de4fee71be603a4)',
+    ],
+  ])(
+    'RPM fallback check on rpm 4.11, %s (installs: %p)',
+    (_, installs, line) => {
+      const [, rpmAmd, , rpmArm] = getCommands();
+      for (const command of [rpmAmd, rpmArm]) {
+        const pattern = command.match(/\| grep -q '([^']+)'/)![1];
+        expect(new RegExp(pattern).test(line)).toBe(installs);
+      }
+    },
+  );
 });
 
 describe('local package install commands', () => {
