@@ -253,6 +253,13 @@ export const Steps = ({
     useState(false);
   const showsLocalInstallCommand =
     usesLocalPackage && localInstallCommand !== '';
+  const localPackageKeyUrl = osCommandsDefinitions
+    .find(({ name }) => name === registerAgentFormValues.operatingSystem.name)
+    ?.options.find(
+      ({ architecture }) =>
+        architecture === registerAgentFormValues.operatingSystem.architecture,
+    )
+    ?.localPackageKeyUrl?.();
 
   // install - start commands step state
   const [installCommandWasCopied, setInstallCommandWasCopied] = useState(false);
@@ -555,6 +562,7 @@ export const Steps = ({
                 <LocalPackageCallout
                   packageName={packageName}
                   urlPackage={urlPackage}
+                  keyUrl={localPackageKeyUrl}
                 />
               ) : null}
             </>

@@ -190,6 +190,34 @@ describe('Linux install commands - GPG key', () => {
   });
 });
 
+describe('local package signing key', () => {
+  afterEach(() => {
+    mockPreRelease = false;
+  });
+
+  it.each([
+    [false, 'https://packages.wazuh.com/key/GPG-KEY-WAZUH'],
+    [true, 'https://packages-staging.xdrsiem.wazuh.info/key/GPG-KEY-WAZUH'],
+  ])(
+    'RPM options link the key of the build (pre-release: %p)',
+    (preRelease, keyUrl) => {
+      mockPreRelease = preRelease;
+      const keyUrls = Object.fromEntries(
+        osCommandsDefinitions.flatMap(({ options }) =>
+          options.map(option => [
+            option.architecture,
+            option.localPackageKeyUrl?.(),
+          ]),
+        ),
+      );
+      expect(keyUrls['RPM amd64']).toBe(keyUrl);
+      expect(keyUrls['RPM aarch64']).toBe(keyUrl);
+      expect(keyUrls['DEB amd64']).toBeUndefined();
+      expect(keyUrls['MSI 32/64 bits']).toBeUndefined();
+    },
+  );
+});
+
 describe('local package install commands', () => {
   it.each(
     osCommandsDefinitions.flatMap(({ name, options }) =>
