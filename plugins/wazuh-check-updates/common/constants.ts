@@ -69,7 +69,7 @@ export const CTI_REGISTRATION_SUCCESS_STATUS_MESSAGE = i18n.translate(
  * Wazuh Console, opened in the browser. It belongs to the same CTI
  * environment as {@link WAZUH_CTI_CONSOLE_BASE_URL}: change both together.
  */
-export const WAZUH_CTI_CONSOLE_HREF = 'https://console.pre.cloud.wazuh.com';
+export const WAZUH_CTI_CONSOLE_HREF = 'https://console.cloud.wazuh.com';
 
 /** Pages of the Wazuh Console, appended to {@link WAZUH_CTI_CONSOLE_HREF}. */
 export const ctiConsolePaths = {
@@ -81,7 +81,7 @@ export const ctiConsolePaths = {
  * Default base URL of the Wazuh Cyber Threat Intelligence Console API (server-side OAuth device
  * flow). Overridable with the `wazuh_check_updates.ctiApiUrl` setting.
  */
-export const WAZUH_CTI_CONSOLE_BASE_URL = 'https://api.pre.cloud.wazuh.com';
+export const WAZUH_CTI_CONSOLE_BASE_URL = 'https://api.cloud.wazuh.com';
 
 /**
  * Paths appended to {@link WAZUH_CTI_CONSOLE_BASE_URL} (e.g. local Imposter mock).
