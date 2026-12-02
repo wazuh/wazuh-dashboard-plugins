@@ -2,7 +2,7 @@
 
 INDEXER_HOME=/usr/share/wazuh-indexer
 CERTS_DIR=/etc/wazuh-indexer/certs
-SECURITY_CONF=/etc/wazuh-indexer/opensearch-security
+SECURITY_CONF=/etc/wazuh-indexer/wazuh-indexer-security
 OPENSEARCH_YML=/etc/wazuh-indexer/opensearch.yml
 INTERNAL_USERS="$SECURITY_CONF/internal_users.yml"
 
@@ -15,8 +15,7 @@ INDEXER_KIBANASERVER_PASSWORD="${INDEXER_KIBANASERVER_PASSWORD:-kibanaserver}"
 INDEXER_MANAGER_PASSWORD="${INDEXER_MANAGER_PASSWORD:-wazuh-manager}"
 
 # The Wazuh fork of the security plugin installs as wazuh-indexer-security;
-# packages built before it ship the upstream opensearch-security. Its
-# configuration directory keeps the upstream name in both.
+# packages built before it ship the upstream opensearch-security.
 security_tools_dir() {
   local plugin
   for plugin in wazuh-indexer-security opensearch-security; do

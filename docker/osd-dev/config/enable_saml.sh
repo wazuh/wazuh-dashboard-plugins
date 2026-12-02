@@ -157,7 +157,7 @@ key="$certs/admin-key.pem"
 # packages built before it, opensearch-security. The glob is expanded by the
 # shell inside the indexer container, where the plugin is installed.
 securityadmin="/usr/share/wazuh-indexer/plugins/*-security/tools/securityadmin.sh"
-config_path="/usr/share/wazuh-indexer/config/opensearch-security"
+config_path="/usr/share/wazuh-indexer/config/wazuh-indexer-security"
 
 echo "To update configuration in indexer, you can run:"
 echo "docker exec -e JAVA_HOME=/usr/share/wazuh-indexer/jdk $indexer bash -c 'bash $securityadmin -cacert $ca -cert $cert -key $key -cd $config_path'"
