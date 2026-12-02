@@ -22,7 +22,7 @@ describe('VulsEvaluationFilter', () => {
     fireEvent.mouseOver(getByLabelText('About Under evaluation'));
 
     expect(await findByRole('tooltip', { hidden: true })).toHaveTextContent(
-      'Under evaluation lists the CVEs that have no score or severity yet. Their severity shows as "-".',
+      'Under evaluation lists the CVEs that have no score or severity yet. Their severity shows as "-" in the table and as Under evaluation in the charts.',
     );
   });
 });

@@ -135,7 +135,7 @@ const VulsEvaluationFilter = ({
             'wazuh.vulnerabilityDetection.evaluationFilter.helpText',
             {
               defaultMessage:
-                'Under evaluation lists the CVEs that have no score or severity yet. Their severity shows as "-".',
+                'Under evaluation lists the CVEs that have no score or severity yet. Their severity shows as "-" in the table and as Under evaluation in the charts.',
             },
           )}
         />
