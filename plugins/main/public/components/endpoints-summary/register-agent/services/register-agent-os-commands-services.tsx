@@ -129,11 +129,6 @@ export const getRPMLocalInstallCommand = (
   }rpm -ihv --define '_pkgverify_level all' ./${packageName}`;
 };
 
-/* rpm 4.14.2+ refuses unsigned packages with _pkgverify_level; older rpm ignores it, so
-there the grep must find a verified signature. Runs in sh, so any login shell can paste it. */
-const getRPMVerifyCommand = (packagePath: string) =>
-  `sh -c 'rpm -K --define "_pkgverify_level all" "$1" && case "$(LC_ALL=C rpm --version)" in *" 4."[0-9].*|*" 4.1"[0-3].*|*" 4.14."[01]|*" 4.14."[01].*) LC_ALL=C rpm -Kv "$1" | grep -q "Signature, key ID [0-9a-f]*: OK";; esac' _ ${packagePath}`;
-
 const getRPMInstallCommand = (props: tLinuxInstallCommand) => {
   const { optionals, urlPackage, packageName, gpgKeyUrl } = props;
   return `sudo rpm --import ${gpgKeyUrl} && curl -o ${packageName} ${urlPackage} && ${getRPMVerifyCommand(
