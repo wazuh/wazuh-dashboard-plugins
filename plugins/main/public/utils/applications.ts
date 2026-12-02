@@ -233,7 +233,7 @@ export const mitreAttack = {
 };
 
 export const caseManagement = {
-  category: 'wz-category-threat-intelligence',
+  category: 'wz-category-security-operations',
   id: 'case-management',
   title: i18n.translate('wazuh.caseManagement.app.title', {
     defaultMessage: 'Case Management',
@@ -247,7 +247,8 @@ export const caseManagement = {
   }),
   docsUrl: webDocumentationLink(DOCS_PATHS.caseManagement),
   euiIconType: 'securityApp',
-  order: 303,
+  // Right after Incident Response (402): cases track the investigation of the findings.
+  order: 403,
   showInOverviewApp: true,
   showInAgentMenu: false,
   redirectTo: () =>
@@ -720,7 +721,7 @@ export const devTools = {
     defaultMessage: 'Dev Tools',
   }),
   tabTitle: i18n.translate('wazuh.devTools.app.tabTitle', {
-    defaultMessage: 'Server API console',
+    defaultMessage: 'Server Dev Tools',
   }),
   breadcrumbLabel: i18n.translate('wazuh.devTools.app.breadcrumbLabel', {
     defaultMessage: 'Dev Tools',

@@ -92,6 +92,8 @@ describe('UpdatesNotification component', () => {
 
     const bar = getByRole('region', { name: 'New release notification' });
     expect(bar).toHaveClass('euiBottomBar--sticky');
+    // Kept out of PDF reports
+    expect(bar).toHaveClass('hide-for-sharing');
     expect(appWrapper).toContainElement(bar);
     expect(document.body.style.paddingBottom).toBe('');
     appWrapper.remove();

@@ -10,6 +10,10 @@ describe('getCtiConsoleBaseUrl', () => {
     expect(getCtiConsoleBaseUrl()).toBe(WAZUH_CTI_CONSOLE_BASE_URL);
   });
 
+  test('defaults to the production CTI API', () => {
+    expect(WAZUH_CTI_CONSOLE_BASE_URL).toBe('https://api.cloud.wazuh.com');
+  });
+
   test('returns the configured URL', () => {
     setCtiConsoleBaseUrl('http://imposter:8080');
 
