@@ -119,7 +119,11 @@ const VulsEvaluationFilter = ({
           buttonSize='compressed'
         />
       </EuiFlexItem>
-      <EuiFlexItem grow={false} className='button-group-filter__help'>
+      <EuiFlexItem
+        grow={false}
+        // The reports remove the elements marked hide-for-sharing.
+        className='button-group-filter__help hide-for-sharing'
+      >
         <EuiIconTip
           type='questionInCircle'
           color='subdued'
