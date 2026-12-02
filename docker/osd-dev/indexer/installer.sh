@@ -18,10 +18,10 @@ dpkg -i /installer/wazuh-indexer.deb
 
 # Keep the users file with its ${WAZUH_INDEXER_*_PASSWORD} placeholders, so the
 # entrypoint can hash the configured passwords into a fresh copy on each start.
-cp /etc/wazuh-indexer/opensearch-security/internal_users.yml \
-  /etc/wazuh-indexer/opensearch-security/internal_users.yml.template
+cp /etc/wazuh-indexer/wazuh-indexer-security/internal_users.yml \
+  /etc/wazuh-indexer/wazuh-indexer-security/internal_users.yml.template
 if ! grep -q '\${WAZUH_INDEXER_ADMIN_PASSWORD}' \
-  /etc/wazuh-indexer/opensearch-security/internal_users.yml.template; then
+  /etc/wazuh-indexer/wazuh-indexer-security/internal_users.yml.template; then
   echo "ERROR: the package resolved the credentials at build time; the password placeholders are gone."
   exit 1
 fi

@@ -153,8 +153,11 @@ ca="$certs/root-ca.pem"
 cert="$certs/admin.pem"
 key="$certs/admin-key.pem"
 
-securityadmin="bash /usr/share/wazuh-indexer/plugins/opensearch-security/tools/securityadmin.sh"
-config_path="/usr/share/wazuh-indexer/config/opensearch-security"
+# The security plugin installs as wazuh-indexer-security (Wazuh fork) or, in
+# packages built before it, opensearch-security. The glob is expanded by the
+# shell inside the indexer container, where the plugin is installed.
+securityadmin="/usr/share/wazuh-indexer/plugins/*-security/tools/securityadmin.sh"
+config_path="/usr/share/wazuh-indexer/config/wazuh-indexer-security"
 
 echo "To update configuration in indexer, you can run:"
-echo docker exec -e JAVA_HOME=/usr/share/wazuh-indexer/jdk $indexer $securityadmin -cacert $ca -cert $cert -key $key -cd $config_path
+echo "docker exec -e JAVA_HOME=/usr/share/wazuh-indexer/jdk $indexer bash -c 'bash $securityadmin -cacert $ca -cert $cert -key $key -cd $config_path'"
