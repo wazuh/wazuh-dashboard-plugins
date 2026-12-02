@@ -78,7 +78,9 @@ describe('CtiRegisterNotification', () => {
     render(<CtiRegisterNotification />);
 
     await waitFor(() => {
-      expect(mockHttpGet).toHaveBeenCalledWith(routes.ctiRegistrationStatus);
+      expect(mockHttpGet).toHaveBeenCalledWith(routes.ctiRegistrationStatus, {
+        asSystemRequest: false,
+      });
     });
 
     await waitFor(() => {
@@ -130,6 +132,17 @@ describe('CtiRegisterNotification', () => {
     appWrapper.remove();
   });
 
+  test('keeps the bar out of PDF reports', async () => {
+    mockResponses(NOT_REGISTERED_STATUS);
+
+    render(<CtiRegisterNotification />);
+
+    const bar = await screen.findByRole('region', {
+      name: 'Wazuh Cyber Threat Intelligence registration',
+    });
+    expect(bar).toHaveClass('hide-for-sharing');
+  });
+
   test('does not show the upsell bar when the user dismissed it before', async () => {
     mockResponses(NOT_REGISTERED_STATUS, { hide_cti_upsell: true });
 
@@ -139,7 +152,9 @@ describe('CtiRegisterNotification', () => {
       expect(mockHttpGet).toHaveBeenCalledWith(routes.userPreferences);
     });
     await waitFor(() => {
-      expect(mockHttpGet).toHaveBeenCalledWith(routes.ctiRegistrationStatus);
+      expect(mockHttpGet).toHaveBeenCalledWith(routes.ctiRegistrationStatus, {
+        asSystemRequest: false,
+      });
     });
 
     expect(screen.queryByText('Register now')).not.toBeInTheDocument();
