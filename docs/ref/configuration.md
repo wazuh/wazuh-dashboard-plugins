@@ -138,6 +138,93 @@ These requests still work:
 
 `server.customResponseHeaders` cannot override these headers, because the dashboard adds them after it. To turn both measures off, for example when another site must show dashboard images or call the dashboard with `server.cors` enabled, set `wazuh.blockCrossSiteLoads: false`.
 
+## Session timeout
+
+A dashboard session ends after a period without user activity, the session inactivity timeout. An administrator sets it from the web interface, with no file changes and no restart.
+
+### Set the timeout from the web interface
+
+1. Go to **Indexer management** > **Users and data access** > **Authentication**.
+2. In the **Session** panel, enter the timeout in **Inactivity timeout (minutes)**: a whole number from `1` to `1440` (24 hours).
+3. Click **Save**.
+
+**Use the default** removes the value set from this page. The help text under the field states whether the timeout in use is the default or was set from this page.
+
+The value is stored in the security configuration of the indexer. It applies to every tenant, whether multi-tenancy is enabled or not, and it persists across dashboard and indexer restarts.
+
+### Which value applies
+
+1. The value set from the web interface, if there is one.
+2. Otherwise `opensearch_security.session.ttl` in `opensearch_dashboards.yml`, in milliseconds.
+3. Otherwise 15 minutes (`900000`).
+
+`opensearch_security.session.ttl` is therefore the default timeout, and it still requires a restart of the dashboard to change.
+
+### When a change takes effect
+
+- The dashboard node that saves the change applies it at once. The other dashboard nodes read the value from the indexer every 30 seconds.
+- Sessions that are already open get the new timeout on the user's next action. Requests that the web interface sends on its own, such as periodic refreshes, do not count as activity, so an unattended tab does not keep its session open.
+- When a session has expired, the next request takes the user to the login page.
+
+### Keepalive
+
+- With `opensearch_security.session.keepalive: true` (the default), each user action renews the session, so the timeout counts from the last activity.
+- With `opensearch_security.session.keepalive: false`, the session ends when the timeout runs out after the login, whatever the user does, and sessions that are already open keep the expiry they had. The **Session** panel shows a note in this case.
+
+### Sessions with a token expiry
+
+The timeout applies as described to basic authentication, OpenID Connect and proxy authentication. Sessions whose token has its own expiry (`exp`) work differently:
+
+- **SAML**: when the token from the identity provider has `exp`, the session ends at that time. The timeout is not used, and user activity does not extend the session.
+- **JWT**: the session ends at the timeout or at the token's `exp`, whichever comes first.
+
+### Permissions
+
+- Changing the timeout requires a role listed in `plugins.security.restapi.roles_enabled` in the indexer `opensearch.yml`. The shipped list is `all_access` and `security_rest_api_access`.
+- The `restapi:admin/tenants` permission on its own is not enough.
+- If `plugins.security.restapi.endpoints_disabled.<role>.TENANTS` includes `PUT` for the user's role, the change is refused.
+- Without these rights, the **Authentication** page is not available and the indexer answers `403`.
+- Applying the timeout to sessions needs no permission from the users: the dashboard reads the value with its own server account.
+
+### Indexer API and configuration file
+
+The value is the `session_ttl` field, in milliseconds (`60000` to `86400000`), of the dashboard section of the indexer security configuration (`config.dynamic.kibana`).
+
+Set it with the indexer API, as a user with the permissions above:
+
+```console
+PUT /_plugins/_security/api/tenancy/config
+{ "session_ttl": 1800000 }
+```
+
+Send `{ "session_ttl": null }` to remove it, so that `opensearch_security.session.ttl` applies again. `GET /_plugins/_security/dashboardsinfo` returns the field when it is set.
+
+It can also be set in the indexer security configuration file, `/etc/wazuh-indexer/wazuh-indexer-security/config.yml`, which has a commented `#session_ttl` example in its `kibana` section:
+
+```yaml
+config:
+  dynamic:
+    kibana:
+      session_ttl: 1800000
+```
+
+A change in this file applies after the security configuration is loaded with `/usr/share/wazuh-indexer/bin/indexer-security-init.sh` or with `securityadmin.sh -cd`.
+
+> **Warning**: a full load of the security configuration files (`indexer-security-init.sh` or `securityadmin.sh -cd`) replaces the value set from the web interface with the one in `config.yml`, and removes it when `config.yml` does not set it. This applies to every setting changed from the web interface.
+
+### Record of changes
+
+The dashboard log records every attempt to change the timeout with the user name, the previous and new values, and the result:
+
+```text
+Session inactivity timeout change by user [admin]: success, from 900000 ms to 1800000 ms
+Session inactivity timeout change by user [bob]: failure (403 No permission to access REST API: ...), the timeout stays at 900000 ms
+```
+
+### Compatibility
+
+The dashboard and the indexer must both support the setting. With an indexer that does not, saving shows "The indexer does not support the session inactivity timeout setting. Update the indexer and try again." and the timeout does not change.
+
 ## SSL/TLS client certificate configuration
 
 When the Wazuh server API is configured to require client certificate authentication (via `use_ca: True` in the server `api.yaml`), the dashboard must present a valid client certificate on each connection. The `key`, `cert`, and `ca` fields on each host entry control this behavior.
