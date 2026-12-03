@@ -12,6 +12,7 @@
 import React, { useState, useEffect } from 'react';
 import { i18n } from '@osd/i18n';
 import {
+  EuiButtonGroup,
   EuiFacetButton,
   EuiFlexGroup,
   EuiFlexGrid,
@@ -19,8 +20,6 @@ import {
   EuiTitle,
   EuiSpacer,
   EuiToolTip,
-  EuiSwitch,
-  EuiText,
   EuiIcon,
   EuiLoadingSpinner,
 } from '@elastic/eui';
@@ -59,6 +58,10 @@ import {
   MitreObsoleteFields,
 } from '../../../lib/obsolete-objects';
 import { ObsoleteBadge } from '../../../components/obsolete-object';
+
+// Ids of the buttons that filter the list of techniques
+const HIDE_WITHOUT_FINDINGS = 'hideWithoutFindings';
+const SHOW_OBSOLETE = 'showObsolete';
 
 const MITRE_ATTACK = 'mitre-attack';
 
@@ -680,12 +683,12 @@ export const Techniques = withWindowSize((props: tTechniquesProps) => {
     setState({ ...state, isFlyoutVisible });
   };
 
-  const hideAlerts = () => {
-    setState({ ...state, hideAlerts: !state.hideAlerts });
-  };
-
-  const toggleShowObsolete = () => {
-    setState({ ...state, showObsolete: !state.showObsolete });
+  const onListFilterChange = (id: string) => {
+    if (id === HIDE_WITHOUT_FINDINGS) {
+      setState({ ...state, hideAlerts: !state.hideAlerts });
+    } else if (id === SHOW_OBSOLETE) {
+      setState({ ...state, showObsolete: !state.showObsolete });
+    }
   };
 
   return (
@@ -702,46 +705,42 @@ export const Techniques = withWindowSize((props: tTechniquesProps) => {
         </EuiFlexItem>
 
         <EuiFlexItem grow={false}>
-          <EuiFlexGroup>
-            <EuiFlexItem grow={false}>
-              <EuiText grow={false}>
-                <span>
-                  {i18n.translate(
-                    'wazuh.mitreAttack.techniques.hideTechniquesSwitch.label',
-                    {
-                      defaultMessage: 'Hide techniques with no findings',
-                    },
-                  )}{' '}
-                </span>{' '}
-                &nbsp;
-                <EuiSwitch
-                  label=''
-                  checked={state.hideAlerts}
-                  onChange={e => hideAlerts()}
-                />
-              </EuiText>
-            </EuiFlexItem>
-            <EuiFlexItem grow={false}>
-              <EuiText grow={false}>
-                <span>
-                  {i18n.translate(
-                    'wazuh.mitreAttack.techniques.showObsoleteSwitch.label',
-                    {
-                      defaultMessage:
-                        'Show deprecated and revoked techniques with no findings',
-                    },
-                  )}{' '}
-                </span>{' '}
-                &nbsp;
-                <EuiSwitch
-                  label=''
-                  data-test-subj='mitreTechniquesShowObsoleteSwitch'
-                  checked={state.showObsolete}
-                  onChange={toggleShowObsolete}
-                />
-              </EuiText>
-            </EuiFlexItem>
-          </EuiFlexGroup>
+          <EuiButtonGroup
+            legend={i18n.translate(
+              'wazuh.mitreAttack.techniques.listFilters.legend',
+              { defaultMessage: 'Techniques to list' },
+            )}
+            className='button-group-filter'
+            data-test-subj='mitreTechniquesListFilters'
+            type='multi'
+            buttonSize='compressed'
+            options={[
+              {
+                id: HIDE_WITHOUT_FINDINGS,
+                label: i18n.translate(
+                  'wazuh.mitreAttack.techniques.listFilters.hideWithoutFindings',
+                  { defaultMessage: 'Hide techniques with no findings' },
+                ),
+                'data-test-subj': 'mitreTechniquesHideWithoutFindingsButton',
+              },
+              {
+                id: SHOW_OBSOLETE,
+                label: i18n.translate(
+                  'wazuh.mitreAttack.techniques.listFilters.showObsolete',
+                  {
+                    defaultMessage:
+                      'Show deprecated and revoked techniques with no findings',
+                  },
+                ),
+                'data-test-subj': 'mitreTechniquesShowObsoleteButton',
+              },
+            ]}
+            idToSelectedMap={{
+              [HIDE_WITHOUT_FINDINGS]: state.hideAlerts,
+              [SHOW_OBSOLETE]: state.showObsolete,
+            }}
+            onChange={onListFilterChange}
+          />
         </EuiFlexItem>
       </EuiFlexGroup>
       <EuiSpacer size='xs' />
