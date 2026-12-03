@@ -1,10 +1,14 @@
 import { i18n } from '@osd/i18n';
+import type { EuiTokenProps } from '@elastic/eui';
 import { ObsoleteStatus } from '../../lib/obsolete-objects';
 
-/** Icon of each status: a revoked object was swapped for another, a deprecated one was removed. */
-export const OBSOLETE_STATUS_ICON: Record<ObsoleteStatus, string> = {
-  deprecated: 'minusInCircle',
-  revoked: 'inputOutput',
+/** Token icon and color of each status. */
+export const OBSOLETE_STATUS_ICON: Record<
+  ObsoleteStatus,
+  { icon: EuiTokenProps['iconType']; color: EuiTokenProps['color'] }
+> = {
+  deprecated: { icon: 'tokenNull', color: 'euiColorVis5' },
+  revoked: { icon: 'tokenBoolean', color: 'euiColorVis2' },
 };
 
 export const getObsoleteStatusLabel = (status: ObsoleteStatus) =>

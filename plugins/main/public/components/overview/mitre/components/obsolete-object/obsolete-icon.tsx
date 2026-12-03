@@ -16,18 +16,17 @@ type ObsoleteStatusIconProps = {
   decorative?: boolean;
 };
 
-/** The icon of a status in a yellow token, for places with no room for a text badge. */
+/** The token of a status, for places with no room for a text badge. */
 export const ObsoleteStatusIcon = ({
   status,
   decorative = false,
 }: ObsoleteStatusIconProps) => (
   <EuiToken
-    iconType={OBSOLETE_STATUS_ICON[status]}
-    // The yellow of the visualization palette, close to the warning badges
-    color='euiColorVis5'
-    fill='dark'
+    iconType={OBSOLETE_STATUS_ICON[status].icon}
+    color={OBSOLETE_STATUS_ICON[status].color}
+    fill='light'
     shape='square'
-    size='m'
+    size='s'
     style={{ verticalAlign: 'middle' }}
     data-test-subj={`mitreObsoleteIcon-${status}`}
     {...(decorative
