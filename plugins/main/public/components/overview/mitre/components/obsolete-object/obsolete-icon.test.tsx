@@ -16,14 +16,18 @@ describe('ObsoleteIcon', () => {
       />,
     );
     expect(
-      bySubj('mitreObsoleteIcon-revoked')?.getAttribute('aria-label'),
+      bySubj('mitreObsoleteIcon-revoked')
+        ?.querySelector('[aria-label]')
+        ?.getAttribute('aria-label'),
     ).toBe('Revoked');
   });
 
   it('marks a deprecated object', () => {
     render(<ObsoleteIcon item={{ deprecated: 1, revoked_by: null }} />);
     expect(
-      bySubj('mitreObsoleteIcon-deprecated')?.getAttribute('aria-label'),
+      bySubj('mitreObsoleteIcon-deprecated')
+        ?.querySelector('[aria-label]')
+        ?.getAttribute('aria-label'),
     ).toBe('Deprecated');
   });
 

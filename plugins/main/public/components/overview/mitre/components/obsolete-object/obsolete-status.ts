@@ -1,10 +1,10 @@
 import { i18n } from '@osd/i18n';
 import { ObsoleteStatus } from '../../lib/obsolete-objects';
 
-/** Icon of each status: a revoked object points to its replacement, a deprecated one was removed. */
+/** Icon of each status: a revoked object was swapped for another, a deprecated one was removed. */
 export const OBSOLETE_STATUS_ICON: Record<ObsoleteStatus, string> = {
   deprecated: 'minusInCircle',
-  revoked: 'sortRight',
+  revoked: 'inputOutput',
 };
 
 export const getObsoleteStatusLabel = (status: ObsoleteStatus) =>

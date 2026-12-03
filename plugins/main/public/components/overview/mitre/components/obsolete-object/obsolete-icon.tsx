@@ -1,5 +1,5 @@
 import React from 'react';
-import { EuiBadge } from '@elastic/eui';
+import { EuiToken } from '@elastic/eui';
 import {
   getObsoleteStatus,
   MitreObsoleteFields,
@@ -16,19 +16,24 @@ type ObsoleteStatusIconProps = {
   decorative?: boolean;
 };
 
-/** The icon of a status in a warning badge, for places with no room for the badge's text. */
+/** The icon of a status in a yellow token, for places with no room for a text badge. */
 export const ObsoleteStatusIcon = ({
   status,
   decorative = false,
 }: ObsoleteStatusIconProps) => (
-  <EuiBadge
-    color='warning'
+  <EuiToken
     iconType={OBSOLETE_STATUS_ICON[status]}
-    style={{ padding: '0 4px', verticalAlign: 'middle' }}
+    // The yellow of the visualization palette, close to the warning badges
+    color='euiColorVis5'
+    fill='dark'
+    shape='square'
+    size='m'
+    style={{ verticalAlign: 'middle' }}
     data-test-subj={`mitreObsoleteIcon-${status}`}
     {...(decorative
       ? { 'aria-hidden': true }
-      : { role: 'img', 'aria-label': getObsoleteStatusLabel(status) })}
+      : // The token gives the label to its icon
+        { 'aria-label': getObsoleteStatusLabel(status) })}
   />
 );
 
