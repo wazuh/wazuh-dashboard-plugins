@@ -54,10 +54,16 @@ import {
   getSelectedTacticIds,
 } from './lib/other-technique';
 import {
+  getObsoleteStatus,
   isObjectShown,
   MitreObsoleteFields,
+  ObsoleteStatus,
 } from '../../../lib/obsolete-objects';
-import { ObsoleteBadge } from '../../../components/obsolete-object';
+import {
+  getObsoleteStatusDescription,
+  ObsoleteIcon,
+  ObsoleteLegend,
+} from '../../../components/obsolete-object';
 
 // Ids of the buttons that filter the list of techniques
 const HIDE_WITHOUT_FINDINGS = 'hideWithoutFindings';
@@ -458,6 +464,9 @@ export const Techniques = withWindowSize((props: tTechniquesProps) => {
               values: { label: item.label, id: item.id },
             },
           );
+      const obsoleteStatus = item.isOther
+        ? undefined
+        : getObsoleteStatus(item.status);
       const noFindingsTooltip = i18n.translate(
         'wazuh.mitreAttack.techniques.other.noFindingsTooltip',
         {
@@ -500,7 +509,21 @@ export const Techniques = withWindowSize((props: tTechniquesProps) => {
           >
             <EuiToolTip
               position='top'
-              content={isOtherEmpty ? noFindingsTooltip : tooltipContent}
+              content={
+                isOtherEmpty ? (
+                  noFindingsTooltip
+                ) : (
+                  <>
+                    {tooltipContent}
+                    {obsoleteStatus && (
+                      <>
+                        <br />
+                        {getObsoleteStatusDescription(obsoleteStatus)}
+                      </>
+                    )}
+                  </>
+                )
+              }
               anchorClassName={toolTipAnchorClass}
             >
               <span
@@ -511,7 +534,12 @@ export const Techniques = withWindowSize((props: tTechniquesProps) => {
                   textOverflow: 'ellipsis',
                 }}
               >
-                {!item.isOther && <ObsoleteBadge item={item.status} />}{' '}
+                {obsoleteStatus && (
+                  <ObsoleteIcon
+                    item={item.status}
+                    style={{ marginRight: 6, verticalAlign: 'middle' }}
+                  />
+                )}
                 {item.label}
               </span>
             </EuiToolTip>
@@ -579,19 +607,30 @@ export const Techniques = withWindowSize((props: tTechniquesProps) => {
       );
     }
     if (itemsToRender.length) {
+      const obsoleteStatuses = tacticsToRender
+        .map(technique => getObsoleteStatus(technique.status))
+        .filter((status): status is ObsoleteStatus => Boolean(status));
       return (
-        <EuiFlexGrid
-          columns={techniqueColumnsResponsive()}
-          gutterSize='s'
-          style={{
-            maxHeight: 'calc(100vh - 420px)',
-            overflow: 'overlay',
-            overflowX: 'hidden',
-            paddingRight: 10,
-          }}
-        >
-          {tacticsToRenderOrdered}
-        </EuiFlexGrid>
+        <>
+          {obsoleteStatuses.length > 0 && (
+            <>
+              <ObsoleteLegend statuses={obsoleteStatuses} />
+              <EuiSpacer size='s' />
+            </>
+          )}
+          <EuiFlexGrid
+            columns={techniqueColumnsResponsive()}
+            gutterSize='s'
+            style={{
+              maxHeight: 'calc(100vh - 420px)',
+              overflow: 'overlay',
+              overflowX: 'hidden',
+              paddingRight: 10,
+            }}
+          >
+            {tacticsToRenderOrdered}
+          </EuiFlexGrid>
+        </>
       );
     } else {
       return (
@@ -693,7 +732,8 @@ export const Techniques = withWindowSize((props: tTechniquesProps) => {
 
   return (
     <div style={{ padding: 10 }}>
-      <EuiFlexGroup>
+      {/* The filters wrap below the title when there is no room for both */}
+      <EuiFlexGroup wrap responsive={false} alignItems='center' gutterSize='m'>
         <EuiFlexItem grow={true}>
           <EuiTitle size='m'>
             <h2>
@@ -718,8 +758,8 @@ export const Techniques = withWindowSize((props: tTechniquesProps) => {
               {
                 id: HIDE_WITHOUT_FINDINGS,
                 label: i18n.translate(
-                  'wazuh.mitreAttack.techniques.listFilters.hideWithoutFindings',
-                  { defaultMessage: 'Hide techniques with no findings' },
+                  'wazuh.mitreAttack.techniques.listFilters.onlyWithFindings',
+                  { defaultMessage: 'Only with findings' },
                 ),
                 'data-test-subj': 'mitreTechniquesHideWithoutFindingsButton',
               },
@@ -727,10 +767,7 @@ export const Techniques = withWindowSize((props: tTechniquesProps) => {
                 id: SHOW_OBSOLETE,
                 label: i18n.translate(
                   'wazuh.mitreAttack.techniques.listFilters.showObsolete',
-                  {
-                    defaultMessage:
-                      'Show deprecated and revoked techniques with no findings',
-                  },
+                  { defaultMessage: 'Show deprecated and revoked' },
                 ),
                 'data-test-subj': 'mitreTechniquesShowObsoleteButton',
               },

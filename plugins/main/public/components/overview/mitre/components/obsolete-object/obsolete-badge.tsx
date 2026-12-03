@@ -1,10 +1,10 @@
 import React from 'react';
-import { i18n } from '@osd/i18n';
 import { EuiBadge } from '@elastic/eui';
 import {
   getObsoleteStatus,
   MitreObsoleteFields,
 } from '../../lib/obsolete-objects';
+import { getObsoleteStatusLabel } from './obsolete-status';
 
 /** Marks a deprecated or revoked MITRE ATT&CK object. Renders nothing for a current one. */
 export const ObsoleteBadge = ({
@@ -18,13 +18,7 @@ export const ObsoleteBadge = ({
   }
   return (
     <EuiBadge color='warning' data-test-subj={`mitreObsoleteBadge-${status}`}>
-      {status === 'revoked'
-        ? i18n.translate('wazuh.mitreAttack.obsoleteObject.badge.revoked', {
-            defaultMessage: 'Revoked',
-          })
-        : i18n.translate('wazuh.mitreAttack.obsoleteObject.badge.deprecated', {
-            defaultMessage: 'Deprecated',
-          })}
+      {getObsoleteStatusLabel(status)}
     </EuiBadge>
   );
 };
