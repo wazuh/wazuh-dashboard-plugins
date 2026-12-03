@@ -161,7 +161,42 @@ exports[`Module Mitre Att&ck intelligence container should render the component 
               >
                 <div
                   class="euiFlexGroup euiFlexGroup--gutterLarge euiFlexGroup--alignItemsCenter euiFlexGroup--directionRow euiFlexGroup--wrap"
-                />
+                >
+                  <div
+                    class="euiFlexItem euiFlexItem--flexGrowZero"
+                  >
+                    <fieldset
+                      class="euiButtonGroup euiButtonGroup--compressed euiButtonGroup--text button-group-filter"
+                    >
+                      <legend
+                        class="euiScreenReaderOnly"
+                      >
+                        Objects to list
+                      </legend>
+                      <div
+                        class="euiButtonGroup__buttons"
+                      >
+                        <button
+                          aria-pressed="false"
+                          class="euiButtonGroupButton euiButtonGroupButton--text euiButtonGroupButton--small"
+                          data-test-subj="mitreIntelligenceShowObsoleteButton"
+                          id="htmlId"
+                          type="button"
+                        >
+                          <span
+                            class="euiButtonContent euiButton__content"
+                          >
+                            <span
+                              class="euiButton__text euiButtonGroupButton__textShift"
+                            >
+                              Show deprecated and revoked
+                            </span>
+                          </span>
+                        </button>
+                      </div>
+                    </fieldset>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

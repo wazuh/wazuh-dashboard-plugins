@@ -11,7 +11,15 @@
  * Find more information about this on the LICENSE file.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { i18n } from '@osd/i18n';
+import { EuiButtonGroup } from '@elastic/eui';
 import { TableWzAPI } from '../../../../components/common/tables';
 import { WzRequest } from '../../../../react-services';
 import { ModuleMitreAttackIntelligenceFlyout } from './resource_detail_flyout';
@@ -20,6 +28,23 @@ import { UI_ERROR_SEVERITIES } from '../../../../react-services/error-orchestrat
 import { getErrorOrchestrator } from '../../../../react-services/common-services';
 import NavigationService from '../../../../react-services/navigation-service';
 import { Route, Switch } from '../../../router-search';
+import { withCurrentObjectsFilter } from '../lib/obsolete-objects';
+
+// Id of the button that shows the deprecated and revoked objects
+const SHOW_OBSOLETE = 'showObsolete';
+
+type ModuleMitreAttackIntelligenceResourceProps = {
+  label: string;
+  searchBar: {
+    wql: { options: Record<string, unknown>; suggestions: unknown };
+  };
+  apiEndpoint: string;
+  tableColumnsCreator: () => unknown[];
+  initialSortingField: string;
+  resourceFilters: Record<string, string>;
+  /** Whether the items can be deprecated or revoked (tactics cannot) */
+  hasObsoleteObjects: boolean;
+};
 
 export const ModuleMitreAttackIntelligenceResource = ({
   label,
@@ -28,9 +53,34 @@ export const ModuleMitreAttackIntelligenceResource = ({
   tableColumnsCreator,
   initialSortingField,
   resourceFilters,
-}) => {
+  hasObsoleteObjects,
+}: ModuleMitreAttackIntelligenceResourceProps) => {
   const [details, setDetails] = useState(null);
   const navigationService = NavigationService.getInstance();
+  // Deprecated and revoked objects are hidden unless the user asks for them
+  const [showObsolete, setShowObsolete] = useState(false);
+  const [reload, setReload] = useState(0);
+  // The table keeps the first fetchData it gets, so the switch is read through a ref
+  const showObsoleteRef = useRef(showObsolete);
+
+  const fetchData = useCallback(
+    async (params: { q?: string }, { endpoint }: { endpoint: string }) => {
+      const response = await WzRequest.apiReq('GET', endpoint, {
+        params: withCurrentObjectsFilter(
+          params,
+          hasObsoleteObjects && !showObsoleteRef.current,
+        ),
+      });
+      return response?.data?.data || {};
+    },
+    [hasObsoleteObjects],
+  );
+
+  const toggleShowObsolete = useCallback(() => {
+    showObsoleteRef.current = !showObsoleteRef.current;
+    setShowObsolete(showObsoleteRef.current);
+    setReload(Date.now());
+  }, []);
 
   const getMitreItemToRedirect = async (endpoint, body = {}) => {
     try {
@@ -100,6 +150,33 @@ export const ModuleMitreAttackIntelligenceResource = ({
         endpoint={apiEndpoint}
         tablePageSizeOptions={[10, 15, 25, 50, 100]}
         filters={resourceFilters}
+        fetchData={fetchData}
+        reload={reload}
+        actionButtons={
+          hasObsoleteObjects ? (
+            <EuiButtonGroup
+              legend={i18n.translate(
+                'wazuh.mitreAttack.intelligenceTable.listFilters.legend',
+                { defaultMessage: 'Objects to list' },
+              )}
+              className='button-group-filter'
+              type='multi'
+              buttonSize='compressed'
+              options={[
+                {
+                  id: SHOW_OBSOLETE,
+                  label: i18n.translate(
+                    'wazuh.mitreAttack.intelligenceTable.listFilters.showObsolete',
+                    { defaultMessage: 'Show deprecated and revoked' },
+                  ),
+                  'data-test-subj': 'mitreIntelligenceShowObsoleteButton',
+                },
+              ]}
+              idToSelectedMap={{ [SHOW_OBSOLETE]: showObsolete }}
+              onChange={toggleShowObsolete}
+            />
+          ) : undefined
+        }
         searchBarWQL={{
           options: searchBar.wql.options,
           suggestions: searchBar.wql.suggestions,
