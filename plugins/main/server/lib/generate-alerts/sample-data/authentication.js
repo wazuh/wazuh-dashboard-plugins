@@ -230,7 +230,7 @@ module.exports.bruteForceTryingAccessSystem = {
     groups: ['syslog', 'sshd', 'authentication_failures'],
     mitre: {
       tactic: ['Credential Access', 'Lateral Movement'],
-      technique: ['Brute Force', 'Remove Services'],
+      technique: ['Brute Force', 'Remote Services'],
       id: ['T1110', 'T1021'],
     },
     id: '5712',
@@ -286,7 +286,7 @@ module.exports.maximumAuthenticationAttemptsExceeded = {
     groups: ['syslog', 'sshd', 'authentication_failed'],
     mitre: {
       tactic: ['Credential Access', 'Lateral Movement'],
-      technique: ['Brute Force', 'Remove Services'],
+      technique: ['Brute Force', 'Remote Services'],
       id: ['T1110', 'T1021'],
     },
     id: '5758',
