@@ -101,14 +101,14 @@ describe('getDEBARM64InstallCommand', () => {
 
 describe('getRPMAMD64InstallCommand', () => {
   it('should return the correct command', () => {
-    let expected = `curl -o wazuh-agent-4.8.0-1.x86_64.rpm ${test.urlPackage} && sudo ${test.optionals.serverAddress} ${test.optionals.wazuhPassword} ${test.optionals.agentGroups} ${test.optionals.agentName} rpm -ihv wazuh-agent-${test.wazuhVersion}-1.x86_64.rpm`;
+    let expected = `sudo rpm --import https://packages.wazuh.com/key/GPG-KEY-WAZUH && curl -o wazuh-agent-4.8.0-1.x86_64.rpm ${test.urlPackage} && sudo ${test.optionals.serverAddress} ${test.optionals.wazuhPassword} ${test.optionals.agentGroups} ${test.optionals.agentName} rpm -ihv wazuh-agent-${test.wazuhVersion}-1.x86_64.rpm`;
     const withAllOptionals = getRPMAMD64InstallCommand(test);
     expect(withAllOptionals).toEqual(expected);
 
     delete test.optionals.wazuhPassword;
     delete test.optionals.agentName;
 
-    expected = `curl -o wazuh-agent-4.8.0-1.x86_64.rpm ${test.urlPackage} && sudo ${test.optionals.serverAddress} ${test.optionals.agentGroups} rpm -ihv wazuh-agent-${test.wazuhVersion}-1.x86_64.rpm`;
+    expected = `sudo rpm --import https://packages.wazuh.com/key/GPG-KEY-WAZUH && curl -o wazuh-agent-4.8.0-1.x86_64.rpm ${test.urlPackage} && sudo ${test.optionals.serverAddress} ${test.optionals.agentGroups} rpm -ihv wazuh-agent-${test.wazuhVersion}-1.x86_64.rpm`;
     const withServerAddresAndAgentGroupsOptions =
       getRPMAMD64InstallCommand(test);
     expect(withServerAddresAndAgentGroupsOptions).toEqual(expected);
@@ -117,14 +117,14 @@ describe('getRPMAMD64InstallCommand', () => {
 
 describe('getRPMARM64InstallCommand', () => {
   it('should return the correct command', () => {
-    let expected = `curl -o wazuh-agent-4.8.0-1.aarch64.rpm ${test.urlPackage} && sudo ${test.optionals.serverAddress} ${test.optionals.wazuhPassword} ${test.optionals.agentGroups} ${test.optionals.agentName} rpm -ihv wazuh-agent-${test.wazuhVersion}-1.aarch64.rpm`;
+    let expected = `sudo rpm --import https://packages.wazuh.com/key/GPG-KEY-WAZUH && curl -o wazuh-agent-4.8.0-1.aarch64.rpm ${test.urlPackage} && sudo ${test.optionals.serverAddress} ${test.optionals.wazuhPassword} ${test.optionals.agentGroups} ${test.optionals.agentName} rpm -ihv wazuh-agent-${test.wazuhVersion}-1.aarch64.rpm`;
     const withAllOptionals = getRPMARM64InstallCommand(test);
     expect(withAllOptionals).toEqual(expected);
 
     delete test.optionals.wazuhPassword;
     delete test.optionals.agentName;
 
-    expected = `curl -o wazuh-agent-4.8.0-1.aarch64.rpm ${test.urlPackage} && sudo ${test.optionals.serverAddress} ${test.optionals.agentGroups} rpm -ihv wazuh-agent-${test.wazuhVersion}-1.aarch64.rpm`;
+    expected = `sudo rpm --import https://packages.wazuh.com/key/GPG-KEY-WAZUH && curl -o wazuh-agent-4.8.0-1.aarch64.rpm ${test.urlPackage} && sudo ${test.optionals.serverAddress} ${test.optionals.agentGroups} rpm -ihv wazuh-agent-${test.wazuhVersion}-1.aarch64.rpm`;
     const withServerAddresAndAgentGroupsOptions =
       getRPMARM64InstallCommand(test);
     expect(withServerAddresAndAgentGroupsOptions).toEqual(expected);
