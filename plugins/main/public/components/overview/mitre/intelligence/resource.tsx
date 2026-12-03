@@ -19,7 +19,7 @@ import React, {
   useState,
 } from 'react';
 import { i18n } from '@osd/i18n';
-import { EuiSwitch } from '@elastic/eui';
+import { EuiButtonGroup } from '@elastic/eui';
 import { TableWzAPI } from '../../../../components/common/tables';
 import { WzRequest } from '../../../../react-services';
 import { ModuleMitreAttackIntelligenceFlyout } from './resource_detail_flyout';
@@ -29,6 +29,9 @@ import { getErrorOrchestrator } from '../../../../react-services/common-services
 import NavigationService from '../../../../react-services/navigation-service';
 import { Route, Switch } from '../../../router-search';
 import { withCurrentObjectsFilter } from '../lib/obsolete-objects';
+
+// Id of the button that shows the deprecated and revoked objects
+const SHOW_OBSOLETE = 'showObsolete';
 
 type ModuleMitreAttackIntelligenceResourceProps = {
   label: string;
@@ -73,14 +76,11 @@ export const ModuleMitreAttackIntelligenceResource = ({
     [hasObsoleteObjects],
   );
 
-  const onShowObsoleteChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => {
-      showObsoleteRef.current = event.target.checked;
-      setShowObsolete(event.target.checked);
-      setReload(Date.now());
-    },
-    [],
-  );
+  const toggleShowObsolete = useCallback(() => {
+    showObsoleteRef.current = !showObsoleteRef.current;
+    setShowObsolete(showObsoleteRef.current);
+    setReload(Date.now());
+  }, []);
 
   const getMitreItemToRedirect = async (endpoint, body = {}) => {
     try {
@@ -154,14 +154,26 @@ export const ModuleMitreAttackIntelligenceResource = ({
         reload={reload}
         actionButtons={
           hasObsoleteObjects ? (
-            <EuiSwitch
-              data-test-subj='mitreIntelligenceShowObsoleteSwitch'
-              label={i18n.translate(
-                'wazuh.mitreAttack.intelligenceTable.showObsoleteSwitch.label',
-                { defaultMessage: 'Show deprecated and revoked' },
+            <EuiButtonGroup
+              legend={i18n.translate(
+                'wazuh.mitreAttack.intelligenceTable.listFilters.legend',
+                { defaultMessage: 'Objects to list' },
               )}
-              checked={showObsolete}
-              onChange={onShowObsoleteChange}
+              className='button-group-filter'
+              type='multi'
+              buttonSize='compressed'
+              options={[
+                {
+                  id: SHOW_OBSOLETE,
+                  label: i18n.translate(
+                    'wazuh.mitreAttack.intelligenceTable.listFilters.showObsolete',
+                    { defaultMessage: 'Show deprecated and revoked' },
+                  ),
+                  'data-test-subj': 'mitreIntelligenceShowObsoleteButton',
+                },
+              ]}
+              idToSelectedMap={{ [SHOW_OBSOLETE]: showObsolete }}
+              onChange={toggleShowObsolete}
             />
           ) : undefined
         }

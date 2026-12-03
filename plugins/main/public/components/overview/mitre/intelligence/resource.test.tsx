@@ -76,8 +76,8 @@ describe('ModuleMitreAttackIntelligenceResource', () => {
     renderResource(true);
 
     expect(
-      bySubj('mitreIntelligenceShowObsoleteSwitch')?.getAttribute(
-        'aria-checked',
+      bySubj('mitreIntelligenceShowObsoleteButton')?.getAttribute(
+        'aria-pressed',
       ),
     ).toBe('false');
     await fetchWith({ q: 'name~apt', limit: 10, offset: 0 });
@@ -90,11 +90,16 @@ describe('ModuleMitreAttackIntelligenceResource', () => {
     });
   });
 
-  it('shows them when the switch is on, and reloads the table', async () => {
+  it('shows them when the button is on, and reloads the table', async () => {
     renderResource(true);
     const reload = mockTableProps.reload;
 
-    fireEvent.click(bySubj('mitreIntelligenceShowObsoleteSwitch')!);
+    fireEvent.click(bySubj('mitreIntelligenceShowObsoleteButton')!);
+    expect(
+      bySubj('mitreIntelligenceShowObsoleteButton')?.getAttribute(
+        'aria-pressed',
+      ),
+    ).toBe('true');
     expect(mockTableProps.reload).not.toBe(reload);
 
     await fetchWith({ limit: 10, offset: 0 });
@@ -103,10 +108,10 @@ describe('ModuleMitreAttackIntelligenceResource', () => {
     });
   });
 
-  it('has no switch and no filter for a resource without obsolete objects', async () => {
+  it('has no button and no filter for a resource without obsolete objects', async () => {
     renderResource(false);
 
-    expect(bySubj('mitreIntelligenceShowObsoleteSwitch')).toBe(null);
+    expect(bySubj('mitreIntelligenceShowObsoleteButton')).toBe(null);
     await fetchWith({ limit: 10, offset: 0 });
     expect(apiReq).toHaveBeenLastCalledWith('GET', '/mitre/groups', {
       params: { limit: 10, offset: 0 },

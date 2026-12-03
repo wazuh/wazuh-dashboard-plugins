@@ -165,45 +165,36 @@ exports[`Module Mitre Att&ck intelligence container should render the component 
                   <div
                     class="euiFlexItem euiFlexItem--flexGrowZero"
                   >
-                    <div
-                      class="euiSwitch euiSwitch--primary"
+                    <fieldset
+                      class="euiButtonGroup euiButtonGroup--compressed euiButtonGroup--text button-group-filter"
                     >
-                      <button
-                        aria-checked="false"
-                        aria-labelledby="htmlId"
-                        class="euiSwitch__button"
-                        data-test-subj="mitreIntelligenceShowObsoleteSwitch"
-                        id="htmlId"
-                        role="switch"
-                        type="button"
+                      <legend
+                        class="euiScreenReaderOnly"
                       >
-                        <span
-                          class="euiSwitch__body"
+                        Objects to list
+                      </legend>
+                      <div
+                        class="euiButtonGroup__buttons"
+                      >
+                        <button
+                          aria-pressed="false"
+                          class="euiButtonGroupButton euiButtonGroupButton--text euiButtonGroupButton--small"
+                          data-test-subj="mitreIntelligenceShowObsoleteButton"
+                          id="htmlId"
+                          type="button"
                         >
                           <span
-                            class="euiSwitch__thumb"
-                          />
-                          <span
-                            class="euiSwitch__track"
+                            class="euiButtonContent euiButton__content"
                           >
                             <span
-                              class="euiSwitch__icon"
-                              data-euiicon-type="cross"
-                            />
-                            <span
-                              class="euiSwitch__icon euiSwitch__icon--checked"
-                              data-euiicon-type="check"
-                            />
+                              class="euiButton__text euiButtonGroupButton__textShift"
+                            >
+                              Show deprecated and revoked
+                            </span>
                           </span>
-                        </span>
-                      </button>
-                      <span
-                        class="euiSwitch__label"
-                        id="htmlId"
-                      >
-                        Show deprecated and revoked
-                      </span>
-                    </div>
+                        </button>
+                      </div>
+                    </fieldset>
                   </div>
                 </div>
               </div>
