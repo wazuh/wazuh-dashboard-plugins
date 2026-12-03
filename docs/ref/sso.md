@@ -103,4 +103,4 @@ IdP's POST to the assertion consumer service is rejected as a cross-site request
 > - The `securityadmin` script must be executed with root user privileges.
 > - Each group generated in the IdP can only be used as one `backend_role`. If other roles such as read-only are needed, create a new group for each.
 > - You need an account with administrator privileges on the Wazuh dashboard.
-> - When the token from the identity provider has an expiry (`exp`), a SAML session ends at that time instead of at the session inactivity timeout. See [Sessions with a token expiry](configuration.md#sessions-with-a-token-expiry).
+> - A SAML session does not use the session inactivity timeout, and user activity does not extend it. It ends at the expiry of the token the indexer issues at login: the identity provider's `SessionNotOnOrAfter`, or `jwt.expiry` in the SAML settings, or 60 minutes after login. See [Sessions with a token expiry](configuration.md#sessions-with-a-token-expiry).
