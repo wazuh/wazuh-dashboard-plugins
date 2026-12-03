@@ -21,7 +21,7 @@ if (context.request.queryParams.rule_ids !== undefined) {
             hipaa: ['164.312.b'],
             nist_800_53: ['AU.6', 'AU.14', 'AU.5'],
             tsc: ['CC7.2', 'CC7.3', 'CC6.8'],
-            mitre: ['T1562.001'],
+            mitre: ['T1685'],
             groups: ['ossec'],
             description: 'Wazuh agent removed.',
           },
