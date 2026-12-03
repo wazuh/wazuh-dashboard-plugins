@@ -1,0 +1,56 @@
+.wzDaemonReadiness__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  grid-auto-rows: 1fr;
+  gap: $euiSizeS;
+}
+
+.wzDaemonReadiness__tile {
+  display: flex;
+  align-items: center;
+  gap: $euiSizeS;
+  min-width: 0;
+  padding: $euiSizeS;
+  border: $euiBorderThin;
+  border-radius: $euiBorderRadius;
+}
+
+.wzDaemonReadiness__bubble {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: $euiSizeXL;
+  height: $euiSizeXL;
+  border-radius: 50%;
+  background: $euiColorLightestShade;
+
+  &--warning {
+    background: transparentize($euiColorWarning, 0.85);
+  }
+
+  &--danger {
+    background: transparentize($euiColorDanger, 0.88);
+  }
+}
+
+.wzDaemonReadiness__shrink {
+  min-width: 0;
+}
+
+.wzDaemonReadiness__oneLine {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.wzDaemonReadiness__popover {
+  display: grid;
+  gap: $euiSizeS;
+  max-width: 360px;
+}
+
+.wzDaemonReadiness__spinner {
+  margin-right: $euiSizeXS;
+  vertical-align: middle;
+}
