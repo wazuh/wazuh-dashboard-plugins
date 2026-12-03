@@ -24,6 +24,7 @@ import { UI_ERROR_SEVERITIES } from '../../../../react-services/error-orchestrat
 import { getErrorOrchestrator } from '../../../../react-services/common-services';
 import { mitreAttack } from '../../../../utils/applications';
 import { WzLink } from '../../../wz-link/wz-link';
+import { ObsoleteBadge } from '../components/obsolete-object';
 
 const getMitreAttackIntelligenceSuggestions = async (
   endpoint: string,
@@ -118,6 +119,8 @@ function buildResource(id: string, label: string) {
       },
     },
     apiEndpoint: endpoint,
+    // Tactics are never deprecated or revoked: they have no such fields
+    hasObsoleteObjects: id !== 'tactics',
     fieldName: 'name',
     initialSortingField: 'name',
     tableColumnsCreator: () => [
@@ -147,12 +150,15 @@ function buildResource(id: string, label: string) {
         sortable: true,
         width: '30%',
         render: (value, item) => (
-          <WzLink
-            appId={mitreAttack.id}
-            path={`/overview?tab=mitre&tabView=intelligence&tabRedirect=${id}&idToRedirect=${item.external_id}`}
-          >
-            {value}
-          </WzLink>
+          <>
+            <WzLink
+              appId={mitreAttack.id}
+              path={`/overview?tab=mitre&tabView=intelligence&tabRedirect=${id}&idToRedirect=${item.external_id}`}
+            >
+              {value}
+            </WzLink>{' '}
+            <ObsoleteBadge item={item} />
+          </>
         ),
       },
       {

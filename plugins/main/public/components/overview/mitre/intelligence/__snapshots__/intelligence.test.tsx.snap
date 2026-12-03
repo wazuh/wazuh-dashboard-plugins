@@ -161,7 +161,51 @@ exports[`Module Mitre Att&ck intelligence container should render the component 
               >
                 <div
                   class="euiFlexGroup euiFlexGroup--gutterLarge euiFlexGroup--alignItemsCenter euiFlexGroup--directionRow euiFlexGroup--wrap"
-                />
+                >
+                  <div
+                    class="euiFlexItem euiFlexItem--flexGrowZero"
+                  >
+                    <div
+                      class="euiSwitch euiSwitch--primary"
+                    >
+                      <button
+                        aria-checked="false"
+                        aria-labelledby="htmlId"
+                        class="euiSwitch__button"
+                        data-test-subj="mitreIntelligenceShowObsoleteSwitch"
+                        id="htmlId"
+                        role="switch"
+                        type="button"
+                      >
+                        <span
+                          class="euiSwitch__body"
+                        >
+                          <span
+                            class="euiSwitch__thumb"
+                          />
+                          <span
+                            class="euiSwitch__track"
+                          >
+                            <span
+                              class="euiSwitch__icon"
+                              data-euiicon-type="cross"
+                            />
+                            <span
+                              class="euiSwitch__icon euiSwitch__icon--checked"
+                              data-euiicon-type="check"
+                            />
+                          </span>
+                        </span>
+                      </button>
+                      <span
+                        class="euiSwitch__label"
+                        id="htmlId"
+                      >
+                        Show deprecated and revoked
+                      </span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

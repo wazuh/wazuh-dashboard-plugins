@@ -1,3 +1,5 @@
+// The server API fields are snake_case
+/* eslint-disable camelcase */
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { WzRequest } from '../../../../../../../../react-services/wz-request';
@@ -70,6 +72,9 @@ jest.mock(
 );
 
 const apiReq = WzRequest.apiReq as jest.Mock;
+
+const bySubj = (subj: string) =>
+  document.querySelector(`[data-test-subj="${subj}"]`);
 const navigate = NavigationService.getInstance()
   .updateAndNavigateSearchParams as jest.Mock;
 const navigateToApp = NavigationService.getInstance()
@@ -105,6 +110,15 @@ const mockApi = (techniques: Record<string, any>, subtechniques: any[] = []) =>
         throw technique;
       }
       return items(technique ? [technique] : []);
+    }
+    if (path.startsWith('/mitre/techniques?technique_ids=')) {
+      return items([
+        {
+          id: 'attack-pattern--powershell',
+          external_id: 'T1059.001',
+          name: 'PowerShell',
+        },
+      ]);
     }
     if (path.startsWith('/mitre/tactics')) {
       return items([{ external_id: 'TA0006', name: 'Credential Access' }]);
@@ -218,12 +232,52 @@ describe('FlyoutTechnique', () => {
   });
 
   it('warns when the technique is deprecated', async () => {
-    mockApi({ T1110: { ...BRUTE_FORCE, deprecated: 1 } });
+    mockApi({
+      T1110: { ...BRUTE_FORCE, id: 'attack-pattern--1', deprecated: 1 },
+    });
     renderFlyout('T1110');
 
     expect(
-      await screen.findByText('This technique is deprecated.'),
+      await screen.findByText(
+        'This technique is deprecated in MITRE ATT&CK. It is no longer maintained and has no replacement.',
+      ),
     ).toBeTruthy();
+  });
+
+  it('warns when the technique is revoked and links the one that replaces it', async () => {
+    mockApi({
+      T1086: {
+        ...BRUTE_FORCE,
+        id: 'attack-pattern--1',
+        external_id: 'T1086',
+        name: 'PowerShell',
+        deprecated: 0,
+        revoked_by: 'attack-pattern--powershell',
+      },
+    });
+    renderFlyout('T1086');
+
+    expect(
+      await screen.findByText('This technique is revoked in MITRE ATT&CK.'),
+    ).toBeTruthy();
+    fireEvent.click(await screen.findByText('T1059.001'));
+    expect(navigate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tabView: 'intelligence',
+        tabRedirect: 'techniques',
+        idToRedirect: 'T1059.001',
+      }),
+    );
+  });
+
+  it('shows no obsolete warning for a current technique', async () => {
+    mockApi({ T1110: { ...BRUTE_FORCE, id: 'attack-pattern--1' } });
+    renderFlyout('T1110');
+
+    // The related names load after the technique
+    await screen.findByText('Password Policies');
+    expect(bySubj('mitreObsoleteCallout-deprecated')).toBeNull();
+    expect(bySubj('mitreObsoleteCallout-revoked')).toBeNull();
   });
 
   it('says when the related names fail and keeps the rest', async () => {

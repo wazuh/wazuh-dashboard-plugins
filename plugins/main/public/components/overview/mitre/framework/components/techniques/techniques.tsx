@@ -54,6 +54,11 @@ import {
   getListedTechniqueIds,
   getSelectedTacticIds,
 } from './lib/other-technique';
+import {
+  isObjectShown,
+  MitreObsoleteFields,
+} from '../../../lib/obsolete-objects';
+import { ObsoleteBadge } from '../../../components/obsolete-object';
 
 const MITRE_ATTACK = 'mitre-attack';
 
@@ -75,6 +80,7 @@ type tTechniquesState = {
   isFlyoutVisible: Boolean;
   currentTechnique: string;
   hideAlerts: boolean;
+  showObsolete: boolean;
   filteredTechniques: boolean | [string];
   searchText: string;
   mitreTechniques: [];
@@ -100,6 +106,8 @@ export const Techniques = withWindowSize((props: tTechniquesProps) => {
     isOtherFlyoutVisible: false,
     currentTechnique: '',
     hideAlerts: false,
+    // Deprecated and revoked techniques without findings are hidden unless asked for
+    showObsolete: false,
     filteredTechniques: false,
     searchText: '',
     mitreTechniques: [],
@@ -318,6 +326,11 @@ export const Techniques = withWindowSize((props: tTechniquesProps) => {
           ? techniquesObj.push({
               id: mitreTechniqueID,
               name: mitreTechniqueName,
+              status: {
+                deprecated: mitreObj.deprecated,
+                // eslint-disable-next-line camelcase
+                revoked_by: mitreObj.revoked_by,
+              },
             })
           : '';
       }
@@ -393,13 +406,15 @@ export const Techniques = withWindowSize((props: tTechniquesProps) => {
         return {
           id: technique.id,
           label: `${technique.id} - ${technique.name}`,
+          status: technique.status as MitreObsoleteFields,
           quantity:
             (techniquesCount.find(item => item.key === technique.id) || {})
               .doc_count || 0,
         };
       })
+      .filter(technique => (state.hideAlerts ? technique.quantity !== 0 : true))
       .filter(technique =>
-        state.hideAlerts ? technique.quantity !== 0 : true,
+        isObjectShown(technique.status, state.showObsolete, technique.quantity),
       );
     const otherLabel = i18n.translate(
       'wazuh.mitreAttack.techniques.other.label',
@@ -493,6 +508,7 @@ export const Techniques = withWindowSize((props: tTechniquesProps) => {
                   textOverflow: 'ellipsis',
                 }}
               >
+                {!item.isOther && <ObsoleteBadge item={item.status} />}{' '}
                 {item.label}
               </span>
             </EuiToolTip>
@@ -668,6 +684,10 @@ export const Techniques = withWindowSize((props: tTechniquesProps) => {
     setState({ ...state, hideAlerts: !state.hideAlerts });
   };
 
+  const toggleShowObsolete = () => {
+    setState({ ...state, showObsolete: !state.showObsolete });
+  };
+
   return (
     <div style={{ padding: 10 }}>
       <EuiFlexGroup>
@@ -698,6 +718,26 @@ export const Techniques = withWindowSize((props: tTechniquesProps) => {
                   label=''
                   checked={state.hideAlerts}
                   onChange={e => hideAlerts()}
+                />
+              </EuiText>
+            </EuiFlexItem>
+            <EuiFlexItem grow={false}>
+              <EuiText grow={false}>
+                <span>
+                  {i18n.translate(
+                    'wazuh.mitreAttack.techniques.showObsoleteSwitch.label',
+                    {
+                      defaultMessage:
+                        'Show deprecated and revoked techniques with no findings',
+                    },
+                  )}{' '}
+                </span>{' '}
+                &nbsp;
+                <EuiSwitch
+                  label=''
+                  data-test-subj='mitreTechniquesShowObsoleteSwitch'
+                  checked={state.showObsolete}
+                  onChange={toggleShowObsolete}
                 />
               </EuiText>
             </EuiFlexItem>
