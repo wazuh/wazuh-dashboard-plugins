@@ -1,37 +1,46 @@
 import React from 'react';
-import { EuiIcon } from '@elastic/eui';
+import { EuiBadge } from '@elastic/eui';
 import {
   getObsoleteStatus,
   MitreObsoleteFields,
+  ObsoleteStatus,
 } from '../../lib/obsolete-objects';
 import {
   getObsoleteStatusLabel,
   OBSOLETE_STATUS_ICON,
 } from './obsolete-status';
 
-type ObsoleteIconProps = {
-  item?: MitreObsoleteFields | null;
-  className?: string;
-  style?: React.CSSProperties;
+type ObsoleteStatusIconProps = {
+  status: ObsoleteStatus;
+  /** Hidden from screen readers, for places where a text already says the status. */
+  decorative?: boolean;
 };
 
+/** The icon of a status in a warning badge, for places with no room for the badge's text. */
+export const ObsoleteStatusIcon = ({
+  status,
+  decorative = false,
+}: ObsoleteStatusIconProps) => (
+  <EuiBadge
+    color='warning'
+    iconType={OBSOLETE_STATUS_ICON[status]}
+    style={{ padding: '0 4px', verticalAlign: 'middle' }}
+    data-test-subj={`mitreObsoleteIcon-${status}`}
+    {...(decorative
+      ? { 'aria-hidden': true }
+      : { role: 'img', 'aria-label': getObsoleteStatusLabel(status) })}
+  />
+);
+
 /**
- * Compact mark of a deprecated or revoked MITRE ATT&CK object, for places with no room for a
- * badge. Pair it with ObsoleteLegend. Renders nothing for a current object.
+ * Compact mark of a deprecated or revoked MITRE ATT&CK object. Pair it with ObsoleteLegend.
+ * Renders nothing for a current object.
  */
-export const ObsoleteIcon = ({ item, className, style }: ObsoleteIconProps) => {
+export const ObsoleteIcon = ({
+  item,
+}: {
+  item?: MitreObsoleteFields | null;
+}) => {
   const status = getObsoleteStatus(item);
-  if (!status) {
-    return null;
-  }
-  return (
-    <EuiIcon
-      type={OBSOLETE_STATUS_ICON[status]}
-      color='warning'
-      aria-label={getObsoleteStatusLabel(status)}
-      className={className}
-      style={style}
-      data-test-subj={`mitreObsoleteIcon-${status}`}
-    />
-  );
+  return status ? <ObsoleteStatusIcon status={status} /> : null;
 };

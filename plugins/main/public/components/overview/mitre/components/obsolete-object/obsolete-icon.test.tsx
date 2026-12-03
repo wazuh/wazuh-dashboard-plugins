@@ -39,7 +39,7 @@ describe('ObsoleteLegend', () => {
   it('explains each given status once, deprecated first', () => {
     render(<ObsoleteLegend statuses={['revoked', 'deprecated', 'revoked']} />);
     const items = screen.getAllByRole('listitem');
-    expect(items.map(item => item.textContent)).toEqual([
+    expect(items.map(item => item.textContent?.trim())).toEqual([
       'Deprecated: no longer maintained, with no replacement',
       'Revoked: replaced by another one',
     ]);

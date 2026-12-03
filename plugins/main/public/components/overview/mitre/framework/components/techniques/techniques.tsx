@@ -24,6 +24,7 @@ import {
   EuiLoadingSpinner,
 } from '@elastic/eui';
 import { FlyoutTechnique } from './components/flyout-technique/';
+import './techniques.scss';
 import { FlyoutOtherTechniques } from './components/flyout-other-techniques';
 import { ITactic } from '../../';
 import { withWindowSize } from '../../../../../common/hocs/withWindowSize';
@@ -475,9 +476,6 @@ export const Techniques = withWindowSize((props: tTechniquesProps) => {
         },
       );
       const isOtherEmpty = item.isOther && item.quantity === 0;
-      const toolTipAnchorClass =
-        'wz-display-inline-grid' +
-        (state.hover === item.id ? ' wz-mitre-width' : ' ');
       return (
         <EuiFlexItem
           onMouseEnter={() => setState({ ...state, hover: item.id })}
@@ -507,92 +505,89 @@ export const Techniques = withWindowSize((props: tTechniquesProps) => {
               }
             }}
           >
-            <EuiToolTip
-              position='top'
-              content={
-                isOtherEmpty ? (
-                  noFindingsTooltip
-                ) : (
-                  <>
-                    {tooltipContent}
-                    {obsoleteStatus && (
-                      <>
-                        <br />
-                        {getObsoleteStatusDescription(obsoleteStatus)}
-                      </>
-                    )}
-                  </>
-                )
-              }
-              anchorClassName={toolTipAnchorClass}
-            >
-              <span
-                style={{
-                  display: 'block',
-                  overflow: 'hidden',
-                  whiteSpace: 'nowrap',
-                  textOverflow: 'ellipsis',
-                }}
+            {/* The label shrinks, so the status and the actions stay next to the count */}
+            <span className='wz-mitre-technique'>
+              <EuiToolTip
+                position='top'
+                content={
+                  isOtherEmpty ? (
+                    noFindingsTooltip
+                  ) : (
+                    <>
+                      {tooltipContent}
+                      {obsoleteStatus && (
+                        <>
+                          <br />
+                          {getObsoleteStatusDescription(obsoleteStatus)}
+                        </>
+                      )}
+                    </>
+                  )
+                }
+                anchorClassName='wz-mitre-technique__label'
               >
-                {obsoleteStatus && (
-                  <ObsoleteIcon
-                    item={item.status}
-                    style={{ marginRight: 6, verticalAlign: 'middle' }}
-                  />
-                )}
-                {item.label}
-              </span>
-            </EuiToolTip>
+                <span className='wz-mitre-technique__text'>{item.label}</span>
+              </EuiToolTip>
 
-            {!item.isOther && state.hover === item.id && (
-              <span style={{ float: 'right', position: 'fixed' }}>
+              {obsoleteStatus && (
                 <EuiToolTip
                   position='top'
-                  content={i18n.translate(
-                    'wazuh.mitreAttack.techniques.facet.showInDashboardTooltip',
-                    {
-                      defaultMessage: 'Show {id} in {tabName}',
-                      values: {
-                        id: item.id,
-                        tabName: TAB_VIEW_NAME_DASHBOARD,
-                      },
-                    },
-                  )}
+                  content={getObsoleteStatusDescription(obsoleteStatus)}
+                  anchorClassName='wz-mitre-technique__aside'
                 >
-                  <EuiIcon
-                    onClick={e => {
-                      openDashboard(e, item.id);
-                      e.stopPropagation();
-                    }}
-                    color='primary'
-                    type='visualizeApp'
-                  ></EuiIcon>
-                </EuiToolTip>{' '}
-                &nbsp;
-                <EuiToolTip
-                  position='top'
-                  content={i18n.translate(
-                    'wazuh.mitreAttack.techniques.facet.inspectInFindingsTooltip',
-                    {
-                      defaultMessage: 'Inspect {id} in {tabName}',
-                      values: {
-                        id: item.id,
-                        tabName: TAB_VIEW_NAME_EVENTS,
-                      },
-                    },
-                  )}
-                >
-                  <EuiIcon
-                    onClick={e => {
-                      openDiscover(e, item.id);
-                      e.stopPropagation();
-                    }}
-                    color='primary'
-                    type='discoverApp'
-                  ></EuiIcon>
+                  <ObsoleteIcon item={item.status} />
                 </EuiToolTip>
-              </span>
-            )}
+              )}
+
+              {!item.isOther && state.hover === item.id && (
+                <span className='wz-mitre-technique__aside'>
+                  <EuiToolTip
+                    position='top'
+                    content={i18n.translate(
+                      'wazuh.mitreAttack.techniques.facet.showInDashboardTooltip',
+                      {
+                        defaultMessage: 'Show {id} in {tabName}',
+                        values: {
+                          id: item.id,
+                          tabName: TAB_VIEW_NAME_DASHBOARD,
+                        },
+                      },
+                    )}
+                  >
+                    <EuiIcon
+                      onClick={e => {
+                        openDashboard(e, item.id);
+                        e.stopPropagation();
+                      }}
+                      color='primary'
+                      type='visualizeApp'
+                    ></EuiIcon>
+                  </EuiToolTip>
+                  <EuiToolTip
+                    position='top'
+                    content={i18n.translate(
+                      'wazuh.mitreAttack.techniques.facet.inspectInFindingsTooltip',
+                      {
+                        defaultMessage: 'Inspect {id} in {tabName}',
+                        values: {
+                          id: item.id,
+                          tabName: TAB_VIEW_NAME_EVENTS,
+                        },
+                      },
+                    )}
+                  >
+                    <EuiIcon
+                      onClick={e => {
+                        openDiscover(e, item.id);
+                        e.stopPropagation();
+                      }}
+                      color='primary'
+                      type='discoverApp'
+                    ></EuiIcon>
+                  </EuiToolTip>
+                </span>
+              )}
+            </span>
           </EuiFacetButton>
         </EuiFlexItem>
       );

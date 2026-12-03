@@ -1,15 +1,13 @@
 import React from 'react';
 import { i18n } from '@osd/i18n';
-import { EuiFlexGroup, EuiFlexItem, EuiIcon, EuiText } from '@elastic/eui';
+import { EuiFlexGroup, EuiFlexItem, EuiText } from '@elastic/eui';
 import { ObsoleteStatus } from '../../lib/obsolete-objects';
-import {
-  getObsoleteStatusDescription,
-  OBSOLETE_STATUS_ICON,
-} from './obsolete-status';
+import { getObsoleteStatusDescription } from './obsolete-status';
+import { ObsoleteStatusIcon } from './obsolete-icon';
 
 const STATUSES: ObsoleteStatus[] = ['deprecated', 'revoked'];
 
-/** Explains the icons of ObsoleteIcon. Lists only the given statuses, in a fixed order. */
+/** Explains the marks of ObsoleteIcon. Lists only the given statuses, in a fixed order. */
 export const ObsoleteLegend = ({
   statuses,
 }: {
@@ -35,13 +33,7 @@ export const ObsoleteLegend = ({
       {shown.map(status => (
         <EuiFlexItem key={status} grow={false} role='listitem'>
           <EuiText size='xs' color='subdued'>
-            <EuiIcon
-              type={OBSOLETE_STATUS_ICON[status]}
-              color='warning'
-              size='s'
-              aria-hidden={true}
-              style={{ marginRight: 4, verticalAlign: 'middle' }}
-            />
+            <ObsoleteStatusIcon status={status} decorative />{' '}
             {getObsoleteStatusDescription(status)}
           </EuiText>
         </EuiFlexItem>
