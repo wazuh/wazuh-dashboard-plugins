@@ -23,6 +23,7 @@ import {
 } from './plugin-services';
 import { getAvailableUpdates } from './services';
 import { formatCtiNumber } from './services/cti-number-format';
+import { sessionExpiryInterceptor } from './services/session-expiry';
 import { CtiRegisterNotification } from './shared-components/cti-registration/components/cti-register-notification';
 import { CtiFeedSyncStatus } from './shared-components/cti-feed-sync-status';
 import {
@@ -45,6 +46,9 @@ export class WazuhCheckUpdatesPlugin
   ) {}
 
   public setup(core: CoreSetup): WazuhCheckUpdatesPluginSetup {
+    // In setup, so it sees a 401 before the security plugin's interceptor,
+    // registered in its start(), reloads the page.
+    core.http.intercept(sessionExpiryInterceptor);
     // The CTI feed app is always registered: `ctiRegistrationUiEnabled` only
     // decides whether the bottom bar that invites users to register is shown.
     this.registerCtiFeedApp(core);

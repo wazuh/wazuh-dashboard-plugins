@@ -7,6 +7,7 @@ import {
   cancelCtiRegistrationOnUnload,
 } from '../../../services/cti-registration-status';
 import { statusCodes } from '../../../../common/constants';
+import { sessionExpiry } from '../../../services/session-expiry';
 
 jest.mock('./useCtiStatus', () => ({
   useCtiStatus: jest.fn(),
@@ -44,6 +45,7 @@ describe('useCtiRegistrationModal', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     ctiFlowState.reset();
+    sessionExpiry.reset();
     mockCancel.mockResolvedValue(undefined);
     mockRefetch.mockResolvedValue(undefined);
   });
@@ -138,6 +140,17 @@ describe('useCtiRegistrationModal', () => {
     await waitFor(() => expect(mockRefetch).toHaveBeenCalled());
 
     expect(dispatchBeforeUnload().defaultPrevented).toBe(false);
+    window.dispatchEvent(new Event('pagehide'));
+    expect(mockCancelOnUnload).not.toHaveBeenCalled();
+  });
+  test('lets the page unload without asking once the session expired', () => {
+    mockStatus(true);
+    renderHook(() => useCtiRegistrationModal(true));
+
+    sessionExpiry.markExpired();
+
+    expect(dispatchBeforeUnload().defaultPrevented).toBe(false);
+    // The cancel request would be rejected with an expired session.
     window.dispatchEvent(new Event('pagehide'));
     expect(mockCancelOnUnload).not.toHaveBeenCalled();
   });

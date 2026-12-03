@@ -13,6 +13,12 @@
 | [#9594](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9594) | Renamed the Dev Tools browser tab title from "Server API console" to "Server Dev Tools" |
 | [#9606](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9606) | Explained the `-` severity of CVEs under evaluation in Vulnerability Detection          |
 
+### Fixed
+
+| Issue                                                                 | Comment                                                                               |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| [#9595](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9595) | Renamed "Endpoint" to "Path prefix" in the Server settings of the agent configuration |
+
 ## Prior versions
 
 - [v4.14.8](https://github.com/wazuh/wazuh-dashboard-plugins/blob/v4.14.8/CHANGELOG.md)

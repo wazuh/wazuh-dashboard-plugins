@@ -169,16 +169,20 @@ describe('searchableSettingsRegistry', () => {
     expect(get(content, batchSize.agentPath!)).toBe(1000);
   });
 
+  it('labels client.endpoint "Path prefix", as Deploy new agent does', () => {
+    expect(findField('client.endpoint').label).toBe('Path prefix');
+  });
+
   it('extracts client.endpoint whether manager arrives as an object or a one-element array', () => {
     const field = findField('client.endpoint');
     const asObject = {
-      agent: { agent: { manager: { endpoint: 'manager.example.com:1514' } } },
+      agent: { agent: { manager: { endpoint: 'wazuh-manager' } } },
     };
     const asArray = {
-      agent: { agent: { manager: [{ endpoint: 'manager.example.com:1514' }] } },
+      agent: { agent: { manager: [{ endpoint: 'wazuh-manager' }] } },
     };
-    expect(field.agentExtract!(asObject)).toBe('manager.example.com:1514');
-    expect(field.agentExtract!(asArray)).toBe('manager.example.com:1514');
+    expect(field.agentExtract!(asObject)).toBe('wazuh-manager');
+    expect(field.agentExtract!(asArray)).toBe('wazuh-manager');
   });
 
   it('resolves active-response fields from execd.active-response', () => {

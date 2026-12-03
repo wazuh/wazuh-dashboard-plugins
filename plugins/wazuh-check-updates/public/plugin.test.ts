@@ -13,6 +13,7 @@ import type {
 } from 'opensearch-dashboards/public';
 import { WazuhCheckUpdatesPlugin } from './plugin';
 import { renderCtiFeedApp } from './components/cti-feed';
+import { sessionExpiryInterceptor } from './services/session-expiry';
 
 const createPlugin = (ctiRegistrationUiEnabled: boolean) =>
   new WazuhCheckUpdatesPlugin({
@@ -27,6 +28,7 @@ const createPlugin = (ctiRegistrationUiEnabled: boolean) =>
 const createCoreSetup = (navGroupEnabled = false) => {
   const core = {
     application: { register: jest.fn() },
+    http: { intercept: jest.fn() },
     chrome: {
       navGroup: {
         getNavGroupEnabled: () => navGroupEnabled,
@@ -98,5 +100,14 @@ describe('WazuhCheckUpdatesPlugin public setup', () => {
     await mount(params);
 
     expect(renderCtiFeedApp).toHaveBeenCalledWith({ coreStart: true }, params);
+  });
+  // In setup, so it runs before the security plugin's interceptor (registered
+  // in its start()) reloads the page on a 401.
+  test('registers the session expiry interceptor in setup', () => {
+    const { core, setup } = createCoreSetup();
+
+    createPlugin(true).setup(setup);
+
+    expect(core.http.intercept).toHaveBeenCalledWith(sessionExpiryInterceptor);
   });
 });

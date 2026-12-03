@@ -1990,15 +1990,17 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
   {
     id: 'client.endpoint',
     label: i18n.translate(
-      'wazuh.configuration.settingsRegistry.clientEndpointLabel',
+      'wazuh.configuration.settingsRegistry.clientPathPrefixLabel',
       {
-        defaultMessage: 'Endpoint',
+        defaultMessage: 'Path prefix',
       },
     ),
     category: 'Communication',
     tab: 'Server settings',
     goto: 'client',
     appliesTo: 'agent',
+    // The agent reports its connection target split into address, port and
+    // endpoint, and endpoint is the path prefix, as Deploy new agent calls it.
     // `manager` arrives as a single object or a one-element array (5.0.0
     // allows only one <manager> block) -- see client.js's readManager.
     agentExtract: content => {
