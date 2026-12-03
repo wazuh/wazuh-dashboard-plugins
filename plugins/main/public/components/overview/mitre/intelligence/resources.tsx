@@ -24,7 +24,9 @@ import { UI_ERROR_SEVERITIES } from '../../../../react-services/error-orchestrat
 import { getErrorOrchestrator } from '../../../../react-services/common-services';
 import { mitreAttack } from '../../../../utils/applications';
 import { WzLink } from '../../../wz-link/wz-link';
+import { EuiFlexGroup, EuiFlexItem } from '@elastic/eui';
 import { ObsoleteBadge } from '../components/obsolete-object';
+import { isObsolete } from '../lib/obsolete-objects';
 
 const getMitreAttackIntelligenceSuggestions = async (
   endpoint: string,
@@ -149,17 +151,33 @@ function buildResource(id: string, label: string) {
         ),
         sortable: true,
         width: '30%',
-        render: (value, item) => (
-          <>
+        render: (value, item) => {
+          const link = (
             <WzLink
               appId={mitreAttack.id}
               path={`/overview?tab=mitre&tabView=intelligence&tabRedirect=${id}&idToRedirect=${item.external_id}`}
             >
               {value}
-            </WzLink>{' '}
-            <ObsoleteBadge item={item} />
-          </>
-        ),
+            </WzLink>
+          );
+          // The badge sits at the right of the cell, in the same place whatever the name length
+          return isObsolete(item) ? (
+            <EuiFlexGroup
+              gutterSize='s'
+              alignItems='center'
+              justifyContent='spaceBetween'
+              responsive={false}
+              style={{ width: '100%' }}
+            >
+              <EuiFlexItem>{link}</EuiFlexItem>
+              <EuiFlexItem grow={false}>
+                <ObsoleteBadge item={item} />
+              </EuiFlexItem>
+            </EuiFlexGroup>
+          ) : (
+            link
+          );
+        },
       },
       {
         field: 'description',
