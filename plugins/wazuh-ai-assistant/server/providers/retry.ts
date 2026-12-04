@@ -116,7 +116,7 @@ const OUT_OF_CREDITS_MARKERS = [
  * Providers that report the condition on some other status are matched by body text instead. That
  * check is deliberately not status-gated, since they disagree on which status to use.
  */
-function isOutOfCreditsBody(status: number, bodyText: string): boolean {
+export function isOutOfCreditsBody(status: number, bodyText: string): boolean {
   if (status === 402) {
     return true;
   }
@@ -569,6 +569,10 @@ export async function* fetchProviderWithRetry(
       yield {
         type: 'error',
         message: defaultMessage,
+        // The browser translates the common statuses into a sentence with the fix; the server
+        // text above stays as the details. Not set on the out-of-credits branch above, whose
+        // message is the administrator's own text or a drained balance reported on a 429.
+        providerStatus: response.status,
       };
       return undefined;
     }
