@@ -15,14 +15,28 @@ describe('IT Hygiene listeners managed filters', () => {
     });
   });
 
-  it.each(['0.0.0.0', '::', '127.0.0.1', '::1', 'fe80::1', '2001:DB8::1'])(
-    'accepts the address %s',
-    value => {
-      expect(sourceIpFilter?.validate?.(value)).toBeUndefined();
-    },
-  );
+  it.each([
+    '0.0.0.0',
+    '::',
+    '127.0.0.1',
+    '::1',
+    'fe80::1',
+    '2001:DB8::1',
+    '::ffff:127.0.0.1',
+  ])('accepts the address %s', value => {
+    expect(sourceIpFilter?.validate?.(value)).toBeUndefined();
+  });
 
-  it.each(['any', '10.0.0.1/8', 'localhost'])('rejects %s', value => {
+  it.each([
+    'any',
+    'abc',
+    'cafe',
+    '10.0.0.',
+    '1.2',
+    ':::',
+    '10.0.0.1/8',
+    'localhost',
+  ])('rejects %s', value => {
     expect(sourceIpFilter?.validate?.(value)).toBe(
       'Enter an IPv4 or IPv6 address',
     );
