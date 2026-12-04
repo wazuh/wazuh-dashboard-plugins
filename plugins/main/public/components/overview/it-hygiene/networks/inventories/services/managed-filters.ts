@@ -1,6 +1,31 @@
 import { i18n } from '@osd/i18n';
+import { isIpAddress } from '../../../../../../../common/services/ip-address';
+import {
+  LISTENING_ADDRESS_FIELD,
+  LISTENING_ADDRESS_PRESETS,
+} from './listening-address-presets';
 
 export default [
+  {
+    type: 'multiSelectInput',
+    key: LISTENING_ADDRESS_FIELD,
+    placeholder: i18n.translate(
+      'wazuh.itHygiene.listenersFilters.sourceIp.placeholder',
+      { defaultMessage: 'Source IP' },
+    ),
+    presets: LISTENING_ADDRESS_PRESETS,
+    presetsTitle: i18n.translate(
+      'wazuh.itHygiene.listenersFilters.sourceIp.presetsTitle',
+      { defaultMessage: 'Scope' },
+    ),
+    validate: (value: string) =>
+      !value || isIpAddress(value)
+        ? undefined
+        : i18n.translate(
+            'wazuh.itHygiene.listenersFilters.sourceIp.validationError',
+            { defaultMessage: 'Enter an IPv4 or IPv6 address' },
+          ),
+  },
   {
     type: 'multiSelectInput',
     key: 'source.port',

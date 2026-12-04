@@ -2,9 +2,10 @@
 
 ### Added
 
-| Issue | Comment                 |
-| ----- | ----------------------- |
-|       | Support for Wazuh 5.0.1 |
+| Issue                                                                 | Comment                                                                                                                                             |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                       | Support for Wazuh 5.0.1                                                                                                                             |
+| [#9467](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9467) | Added a Source IP filter to IT Hygiene Listeners with the Any network, Specific address and Local only options, and a Listening address scope chart |
 
 ### Changed
 

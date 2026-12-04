@@ -23,11 +23,15 @@ import {
   FilterChecked,
   EuiButtonIcon,
   EuiToolTip,
+  EuiTitle,
+  EuiText,
 } from '@elastic/eui';
 import { IndexPattern } from 'src/plugins/data/public';
 import _ from 'lodash';
 import { BoolFilter } from '../../hooks/use-value-suggestion';
 import { useForm } from '../../form/hooks';
+import { FilterInputPreset } from '../filter-input-presets';
+import './multi-select-input.scss';
 
 const Switch = {
   ON: 'on',
@@ -37,10 +41,11 @@ const Switch = {
 type SwitchType = (typeof Switch)[keyof typeof Switch];
 
 interface Item {
-  key: any;
+  key: string | number;
   label: string;
-  value: any;
+  value: string;
   checked: SwitchType;
+  presetId?: string;
 }
 
 interface MultiSelectProps {
@@ -49,6 +54,10 @@ interface MultiSelectProps {
     placeholder: string;
     filterByKey?: boolean;
     validate?: (value: string) => string | undefined;
+    /** Predefined options, always listed before the typed values. */
+    presets?: FilterInputPreset[];
+    /** Title of the section of the presets. No title when it is not set. */
+    presetsTitle?: string;
   };
   onChange: (selectedOptions: Item[], id: string) => void;
   selectedOptions: Item[];
@@ -68,8 +77,6 @@ export const MultiSelectInput: React.FC<MultiSelectProps> = ({
   selectedOptions,
   onRemove,
   isDisabled,
-  filterDrillDownValue,
-  indexPattern,
 }) => {
   const [isPopoverOpen, setIsPopoverOpen] = useState<boolean>(false);
   const form = useForm({
@@ -90,22 +97,24 @@ export const MultiSelectInput: React.FC<MultiSelectProps> = ({
     return _.orderBy(items, 'checked', 'desc');
   };
 
-  const buildQueryItem = query => ({
+  const setSelectedKey = (
+    item: Pick<Item, 'label'> & Partial<Pick<Item, 'key'>>,
+  ) => {
+    const label = item.label.match(/\[.+?\]/g);
+    if (label) {
+      return parseInt(label[0].substring(1, label[0].length - 1));
+    }
+    // A typed or restored value is its own key
+    return item.key ?? item.label;
+  };
+
+  const buildQueryItem = (query: string) => ({
     key: setSelectedKey({ label: query }),
     label: query,
     value: item.key,
     filterByKey: item.filterByKey,
     checked: Switch.ON,
   });
-
-  const setSelectedKey = (item: Item) => {
-    const label = item.label.match(/\[.+?\]/g);
-    if (label) {
-      return parseInt(label[0].substring(1, label[0].length - 1));
-    } else {
-      return parseInt(item.key);
-    }
-  };
 
   const buildSelectedOptions = options => {
     const result = options.map(item => ({
@@ -124,13 +133,6 @@ export const MultiSelectInput: React.FC<MultiSelectProps> = ({
     setActiveFilters(selectedOptions.length);
   }, [selectedOptions]);
 
-  const toggleFilter = (item: Item) => {
-    items.map(item => (item.key = setSelectedKey(item)));
-    item.checked = item.checked === Switch.ON ? Switch.OFF : Switch.ON;
-    item.key = setSelectedKey(item);
-    updateFilters(item.value);
-  };
-
   const updateFilters = (id: string) => {
     const selectedItems = items.filter(item => item.checked === Switch.ON);
     setActiveFilters(selectedItems.length);
@@ -141,17 +143,66 @@ export const MultiSelectInput: React.FC<MultiSelectProps> = ({
     }
   };
 
+  const toggleFilter = (item: Item) => {
+    items.map(item => (item.key = setSelectedKey(item)));
+    item.checked = item.checked === Switch.ON ? Switch.OFF : Switch.ON;
+    item.key = setSelectedKey(item);
+    updateFilters(item.value);
+  };
+
+  /* Presets are exclusive: one preset at a time, and it replaces the typed values. Typed values
+  are inclusive: several of them can be selected, and adding one replaces the preset. */
+  const selectedPresetId = selectedOptions.find(
+    option => option.presetId,
+  )?.presetId;
+  const typedOptions = selectedOptions.filter(option => !option.presetId);
+
+  const updatePresetsSelection = (newSelectedOptions: Item[]) => {
+    setActiveFilters(newSelectedOptions.length);
+    if (newSelectedOptions.length) {
+      onChange(newSelectedOptions, item.key);
+    } else {
+      onRemove(item.key);
+    }
+  };
+
+  const selectPreset = (preset: FilterInputPreset) =>
+    updatePresetsSelection(
+      preset.id === selectedPresetId
+        ? []
+        : [
+            {
+              key: preset.id,
+              label: preset.label,
+              value: item.key,
+              presetId: preset.id,
+              checked: Switch.ON,
+            },
+          ],
+    );
+
+  const unselectTypedOption = (typedOption: Item) =>
+    updatePresetsSelection(
+      typedOptions.filter(option => option.label !== typedOption.label),
+    );
+
   const onSearchInput = value => {
     // Ignore if there is no value, repeated values, or error in the input
     if (
       !value ||
-      items.some(({ label }) => label === value) ||
+      (!item.presets && items.some(({ label }) => label === value)) ||
       form.fields.query.error
     ) {
       return;
     }
 
-    onChange([...items, buildQueryItem(value)], item.key);
+    if (item.presets) {
+      if (!typedOptions.some(({ label }) => label === value)) {
+        updatePresetsSelection([...typedOptions, buildQueryItem(value)]);
+      }
+    } else {
+      onChange([...items, buildQueryItem(value)], item.key);
+    }
     form.fields.query.onChange({ target: { value: '' } });
   };
 
@@ -198,6 +249,56 @@ export const MultiSelectInput: React.FC<MultiSelectProps> = ({
         closePopover={closePopover}
         panelPaddingSize='none'
       >
+        {item.presets ? (
+          <div className='euiFilterSelect__items'>
+            {item.presetsTitle ? (
+              <EuiTitle size='xxxs' className='wz-filter-select-section-title'>
+                <h4>{item.presetsTitle}</h4>
+              </EuiTitle>
+            ) : null}
+            {item.presets.map(preset => {
+              const presetItem = (
+                <EuiFilterSelectItem
+                  className='wz-filter-select-item-multiline'
+                  data-test-subj={`multiSelect-preset-${preset.id}`}
+                  checked={
+                    preset.id === selectedPresetId ? Switch.ON : undefined
+                  }
+                  onClick={() => selectPreset(preset)}
+                  showIcons
+                >
+                  <span>{preset.label}</span>
+                  {preset.values ? (
+                    <EuiText size='xs' color='subdued'>
+                      {preset.values}
+                    </EuiText>
+                  ) : null}
+                </EuiFilterSelectItem>
+              );
+
+              return preset.description ? (
+                <EuiToolTip
+                  key={preset.id}
+                  content={preset.description}
+                  position='right'
+                  display='block'
+                >
+                  {presetItem}
+                </EuiToolTip>
+              ) : (
+                <React.Fragment key={preset.id}>{presetItem}</React.Fragment>
+              );
+            })}
+            <EuiTitle size='xxxs' className='wz-filter-select-section-title'>
+              <h4>
+                {i18n.translate(
+                  'wazuh.common.customSearchBar.valuesSectionTitle',
+                  { defaultMessage: 'Values' },
+                )}
+              </h4>
+            </EuiTitle>
+          </div>
+        ) : null}
         <EuiPopoverTitle>
           <EuiFormRow
             fullWidth
@@ -236,16 +337,27 @@ export const MultiSelectInput: React.FC<MultiSelectProps> = ({
           </EuiFormRow>
         </EuiPopoverTitle>
         <div className='euiFilterSelect__items'>
-          {items.map(item => (
-            <EuiFilterSelectItem
-              checked={item.checked}
-              key={item.key}
-              onClick={() => toggleFilter(item)}
-              showIcons={item.checked === Switch.ON}
-            >
-              {item.label}
-            </EuiFilterSelectItem>
-          ))}
+          {item.presets
+            ? typedOptions.map(typedOption => (
+                <EuiFilterSelectItem
+                  checked={Switch.ON}
+                  key={typedOption.label}
+                  onClick={() => unselectTypedOption(typedOption)}
+                  showIcons
+                >
+                  {typedOption.label}
+                </EuiFilterSelectItem>
+              ))
+            : items.map(item => (
+                <EuiFilterSelectItem
+                  checked={item.checked}
+                  key={item.key}
+                  onClick={() => toggleFilter(item)}
+                  showIcons={item.checked === Switch.ON}
+                >
+                  {item.label}
+                </EuiFilterSelectItem>
+              ))}
         </div>
       </EuiPopover>
     </EuiFilterGroup>
