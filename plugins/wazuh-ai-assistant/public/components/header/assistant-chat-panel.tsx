@@ -158,6 +158,19 @@ export const AssistantChatPanel: React.FC<AssistantChatPanelProps> = ({
     [runGuarded, onClose, core.application],
   );
 
+  const openSettingsToEditProvider = useCallback(
+    (providerId: string) =>
+      runGuarded(() => {
+        onClose();
+        void core.application.navigateToApp(PLUGIN_ID, {
+          path: `#/settings?${new URLSearchParams({
+            editProvider: providerId,
+          })}`,
+        });
+      }),
+    [runGuarded, onClose, core.application],
+  );
+
   const openPrivacySettings = useCallback(
     () =>
       runGuarded(() => {
@@ -404,6 +417,7 @@ export const AssistantChatPanel: React.FC<AssistantChatPanelProps> = ({
             // same `openSettings` callback the panel's own settings toolbar button already uses,
             // rather than a second hardcoded `#/settings` navigateToApp call.
             onManageProviders={openSettings}
+            onEditProvider={openSettingsToEditProvider}
             onGeneratingChange={handleGeneratingChange}
             onConversationsChange={setConversationsSnapshot}
             // The saved-conversations UI now lives entirely in the header's own popover above —

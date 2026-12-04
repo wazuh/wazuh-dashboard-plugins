@@ -35,6 +35,16 @@ interface MessageListProps {
    */
   onRetryTurn?: (messageId: string) => void;
   /**
+   * Opens the settings form of the provider that failed a turn. Offered on a failed turn only when
+   * its `providerId` is in `editableProviderIds`: a provider deleted since then has no form to open.
+   */
+  onEditProvider?: (providerId: string) => void;
+  /** Ids of the providers `onEditProvider` can open (empty while the settings are locked). */
+  editableProviderIds?: ReadonlySet<string>;
+  /** Whether the provider settings are locked by the administrator — see
+   * `FailedTurnNotice.settingsLocked`. */
+  settingsLocked?: boolean;
+  /**
    * Real measured height (px) of the scrolling transcript pane — "page size
    * steps 5 → 10 above 900px of transcript height". Threaded straight through to every
    * MessageBubble/ResultTable; see result-table.tsx's own doc comment on the same-named prop for
@@ -75,6 +85,8 @@ interface MessageListProps {
  *    a keystroke re-render regardless of how/whether chat-page.tsx ever starts measuring it.
  *  - `onTableRowsPerPageChange`: chat-page holds it via `useCallback` with a stable dependency list,
  *    so it is the same function instance across a keystroke re-render, not just "equal".
+ *  - `onEditProvider`/`editableProviderIds`/`settingsLocked`: a `useCallback`, a `useMemo` over the
+ *    provider list and a boolean, none of which change on a keystroke.
  * Default (shallow) React.memo comparison is therefore sufficient; no custom comparator needed.
  */
 export const MessageList = React.memo<MessageListProps>(function MessageList({
@@ -83,6 +95,9 @@ export const MessageList = React.memo<MessageListProps>(function MessageList({
   resolveSecurityAnalyticsUrl,
   onRetryLastTurn,
   onRetryTurn,
+  onEditProvider,
+  editableProviderIds,
+  settingsLocked,
   transcriptHeightPx,
   onTableRowsPerPageChange,
 }) {
@@ -93,6 +108,10 @@ export const MessageList = React.memo<MessageListProps>(function MessageList({
   const askAgainLabel = i18n.translate('wazuhAiAssistant.chat.askAgain', {
     defaultMessage: 'Ask again',
   });
+  const editProviderAction = (providerId: string | undefined) =>
+    onEditProvider && providerId && editableProviderIds?.has(providerId)
+      ? () => onEditProvider(providerId)
+      : undefined;
   return (
     // `.wzTranscriptContent` (chat-page.scss/chat-page.tsx): this component is that wrapper's
     // sibling, not `.wzContentMeasure`'s descendant — each row below centres itself independently
@@ -132,6 +151,8 @@ export const MessageList = React.memo<MessageListProps>(function MessageList({
               retryLabel={
                 index === messages.length - 1 ? undefined : askAgainLabel
               }
+              onEditProvider={editProviderAction(message.providerId)}
+              settingsLocked={settingsLocked}
               transcriptHeightPx={transcriptHeightPx}
               onTableRowsPerPageChange={onTableRowsPerPageChange}
             />

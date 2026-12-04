@@ -1002,6 +1002,37 @@ test('toPersistedMessages/reconstructConversation: a failed turn keeps its reaso
   );
 });
 
+test('toPersistedMessages/reconstructConversation: a failed turn keeps its provider status across a reload', () => {
+  const persisted = toPersistedMessages([
+    {
+      id: 'b',
+      role: 'assistant',
+      content: '',
+      createdAt: 2,
+      failureReason: 'Provider responded with HTTP 401: invalid key',
+      failureStatus: 401,
+    },
+  ]);
+  assert.equal(persisted[0].failureStatus, 401);
+  assert.equal(
+    reconstructConversation(persisted).messages[0].failureStatus,
+    401,
+  );
+});
+
+test('toPersistedMessages: a status without a failure reason is not saved', () => {
+  const persisted = toPersistedMessages([
+    {
+      id: 'b',
+      role: 'assistant',
+      content: 'Six today.',
+      createdAt: 2,
+      failureStatus: 401,
+    },
+  ]);
+  assert.equal('failureStatus' in persisted[0], false);
+});
+
 test('toPersistedMessages/reconstructConversation: provider provenance survives a save-and-reload round trip', () => {
   const persisted = toPersistedMessages([
     { id: 'a', role: 'user', content: 'how many?', createdAt: 1 },

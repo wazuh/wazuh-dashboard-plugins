@@ -797,6 +797,64 @@ describe('SettingsPage — auto-open create-provider flyout (?addProvider=true)'
   });
 });
 
+describe('SettingsPage — auto-open edit-provider flyout (?editProvider=<id>)', () => {
+  const OPENAI = {
+    id: 'p1',
+    name: 'My OpenAI',
+    type: 'openai_compatible',
+    baseUrl: 'https://api.openai.com/v1',
+    model: 'gpt-4o',
+    isDefault: true,
+  };
+
+  it('opens the edit form of that provider and reports when it closes', async () => {
+    mockService.list.mockResolvedValue([OPENAI]);
+    const onAutoEditDone = jest.fn();
+    const onCreateFormOpenChange = jest.fn();
+
+    render(
+      <SettingsPageWithRouter
+        core={coreMock}
+        onProvidersChanged={jest.fn()}
+        autoOpenEditProviderId='p1'
+        onAutoEditDone={onAutoEditDone}
+        onCreateFormOpenChange={onCreateFormOpenChange}
+      />,
+    );
+
+    expect(await screen.findByDisplayValue('My OpenAI')).toBeInTheDocument();
+    expect(onAutoEditDone).not.toHaveBeenCalled();
+
+    fireEvent.click(
+      document.querySelector(
+        '[data-test-subj="euiFlyoutCloseButton"]',
+      ) as Element,
+    );
+    await waitFor(() =>
+      expect(screen.queryByDisplayValue('My OpenAI')).not.toBeInTheDocument(),
+    );
+    expect(onAutoEditDone).toHaveBeenCalledTimes(1);
+    expect(onCreateFormOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('drops the parameter when the provider no longer exists', async () => {
+    mockService.list.mockResolvedValue([OPENAI]);
+    const onAutoEditDone = jest.fn();
+
+    render(
+      <SettingsPageWithRouter
+        core={coreMock}
+        onProvidersChanged={jest.fn()}
+        autoOpenEditProviderId='deleted'
+        onAutoEditDone={onAutoEditDone}
+      />,
+    );
+
+    await waitFor(() => expect(onAutoEditDone).toHaveBeenCalledTimes(1));
+    expect(screen.queryByLabelText(/^name\s*\*?$/i)).not.toBeInTheDocument();
+  });
+});
+
 describe('SettingsPage — the hidden tab must not keep a flyout on screen', () => {
   it('does not render the provider flyout while the Chat tab is the visible one', async () => {
     // The page stays mounted behind `display: none` so it keeps its state, but EuiFlyout portals to

@@ -331,6 +331,8 @@ export const chatMessageSchema = schema.object({
   failureReason: schema.maybe(
     schema.string({ maxLength: MAX_FAILURE_REASON_LENGTH }),
   ),
+  /** The provider's HTTP status for that failure (`PersistedChatMessage.failureStatus`). */
+  failureStatus: schema.maybe(schema.number({ min: 100, max: 599 })),
   providerId: schema.maybe(
     schema.string({ maxLength: MAX_PROVIDER_FIELD_LENGTH }),
   ),

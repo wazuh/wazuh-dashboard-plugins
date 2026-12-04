@@ -363,7 +363,14 @@ export type StreamEvent =
       dsl: Record<string, unknown>;
       reason: string;
     }
-  | { type: 'error'; message: string }
+  | {
+      type: 'error';
+      message: string;
+      /** HTTP status of the provider's rejection, when the turn failed on one. The browser turns
+       * the common ones (401, 403, 404, 429) into a sentence with the fix and keeps `message` as
+       * the details. Absent for every other failure and for an out-of-credits response. */
+      providerStatus?: number;
+    }
   /**
    * Session-expiry recovery UX (the dashboard's
    * 15-minute session TTL vs fully-quiescent idle tabs — an idle-out reader's next question 401s
@@ -439,6 +446,9 @@ export interface PersistedChatMessage extends ChatMessage {
    * never been asked. Set on `role:'assistant'` only.
    */
   failureReason?: string;
+  /** The `providerStatus` of the error that failed this turn, so a reloaded conversation shows the
+   * same explanation as the live one. Set only together with `failureReason`. */
+  failureStatus?: number;
   /**
    * Which provider actually produced this message, stamped at turn start. All three are display
    * provenance, never re-sent to any provider (`buildOutgoingMessages` builds wire messages
