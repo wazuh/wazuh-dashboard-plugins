@@ -12,6 +12,7 @@ describe('IT Hygiene listeners managed filters', () => {
       type: 'multiSelectInput',
       placeholder: 'Source IP',
       presets: LISTENING_ADDRESS_PRESETS,
+      presetsTitle: 'Scope',
     });
   });
 

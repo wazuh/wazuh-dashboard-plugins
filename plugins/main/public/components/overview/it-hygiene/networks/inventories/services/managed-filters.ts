@@ -14,6 +14,10 @@ export default [
       { defaultMessage: 'Source IP' },
     ),
     presets: LISTENING_ADDRESS_PRESETS,
+    presetsTitle: i18n.translate(
+      'wazuh.itHygiene.listenersFilters.sourceIp.presetsTitle',
+      { defaultMessage: 'Scope' },
+    ),
     validate: (value: string) =>
       !value || isIpAddress(value)
         ? undefined

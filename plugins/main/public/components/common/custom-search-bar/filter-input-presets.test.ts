@@ -1,9 +1,13 @@
+import type { Filter } from '../../../../../../src/plugins/data/common';
 import {
   buildFilterInputClause,
+  buildFilterInputMeta,
   FilterInputPreset,
   getFilterInputAlias,
+  getFilterInputField,
   getFilterInputOption,
   getFilterInputParam,
+  getFilterInputParams,
 } from './filter-input-presets';
 
 const presets: FilterInputPreset[] = [
@@ -121,5 +125,90 @@ describe('getFilterInputAlias', () => {
         presetsWithValues,
       ),
     ).toBe('Source IP: 10.0.0.1, 10.0.0.2');
+  });
+});
+
+describe('buildFilterInputMeta', () => {
+  const query = { bool: { should: [presets[0].query] } };
+
+  it('builds a custom filter that keeps the preset for a preset', () => {
+    expect(
+      buildFilterInputMeta(
+        [{ label: 'Any network', value: 'source.ip', presetId: 'any-network' }],
+        query,
+      ),
+    ).toEqual({
+      key: 'query',
+      type: 'custom',
+      value: JSON.stringify(query),
+      filterInputPreset: { field: 'source.ip', id: 'any-network' },
+    });
+  });
+
+  it('builds a phrases filter for typed values', () => {
+    expect(
+      buildFilterInputMeta(
+        [
+          { label: '10.0.0.1', value: 'source.ip' },
+          { label: '::1', value: 'source.ip' },
+        ],
+        query,
+      ),
+    ).toEqual({
+      key: 'source.ip',
+      type: 'phrases',
+      params: ['10.0.0.1', '::1'],
+      value: '10.0.0.1,::1',
+    });
+  });
+});
+
+describe('getFilterInputField and getFilterInputParams', () => {
+  const fields = ['source.ip', 'source.port'];
+  const filter = (meta: Record<string, unknown>) =>
+    ({ meta, query: {} } as unknown as Filter);
+
+  it('reads a preset filter after the filter manager maps it as custom', () => {
+    const presetFilter = filter({
+      key: 'query',
+      type: 'custom',
+      params: undefined,
+      filterInputPreset: { field: 'source.ip', id: 'any-network' },
+    });
+
+    expect(getFilterInputField(presetFilter)).toBe('source.ip');
+    expect(getFilterInputParams(presetFilter, fields)).toEqual(['any-network']);
+  });
+
+  it('reads the params of a typed values filter', () => {
+    const phrasesFilter = filter({
+      key: 'source.ip',
+      type: 'phrases',
+      params: ['10.0.0.1'],
+    });
+
+    expect(getFilterInputField(phrasesFilter)).toBe('source.ip');
+    expect(getFilterInputParams(phrasesFilter, fields)).toEqual(['10.0.0.1']);
+  });
+
+  it('ignores the filters of other fields or types', () => {
+    expect(
+      getFilterInputParams(
+        filter({ key: 'process.pid', type: 'phrases', params: ['1'] }),
+        fields,
+      ),
+    ).toBeUndefined();
+    expect(
+      getFilterInputParams(
+        filter({ key: 'query', type: 'query_string', params: undefined }),
+        fields,
+      ),
+    ).toBeUndefined();
+    expect(
+      getFilterInputParams(
+        filter({ key: 'source.ip', type: 'phrase', params: { query: 'x' } }),
+        fields,
+      ),
+    ).toBeUndefined();
   });
 });

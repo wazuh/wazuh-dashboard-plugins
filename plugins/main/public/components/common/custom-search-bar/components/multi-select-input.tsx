@@ -56,6 +56,8 @@ interface MultiSelectProps {
     validate?: (value: string) => string | undefined;
     /** Predefined options, always listed before the typed values. */
     presets?: FilterInputPreset[];
+    /** Title of the section of the presets. No title when it is not set. */
+    presetsTitle?: string;
   };
   onChange: (selectedOptions: Item[], id: string) => void;
   selectedOptions: Item[];
@@ -101,9 +103,9 @@ export const MultiSelectInput: React.FC<MultiSelectProps> = ({
     const label = item.label.match(/\[.+?\]/g);
     if (label) {
       return parseInt(label[0].substring(1, label[0].length - 1));
-    } else {
-      return parseInt(String(item.key));
     }
+    // A typed or restored value is its own key
+    return item.key ?? item.label;
   };
 
   const buildQueryItem = (query: string) => ({
@@ -249,14 +251,11 @@ export const MultiSelectInput: React.FC<MultiSelectProps> = ({
       >
         {item.presets ? (
           <div className='euiFilterSelect__items'>
-            <EuiTitle size='xxxs' className='wz-filter-select-section-title'>
-              <h4>
-                {i18n.translate(
-                  'wazuh.common.customSearchBar.presetsSectionTitle',
-                  { defaultMessage: 'Scope' },
-                )}
-              </h4>
-            </EuiTitle>
+            {item.presetsTitle ? (
+              <EuiTitle size='xxxs' className='wz-filter-select-section-title'>
+                <h4>{item.presetsTitle}</h4>
+              </EuiTitle>
+            ) : null}
             {item.presets.map(preset => {
               const presetItem = (
                 <EuiFilterSelectItem

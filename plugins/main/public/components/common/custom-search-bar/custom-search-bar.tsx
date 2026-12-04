@@ -27,11 +27,13 @@ import { WzSearchBar } from '../search-bar/search-bar';
 import { MultiSelectInput } from './components/multi-select-input';
 import {
   buildFilterInputClause,
+  buildFilterInputMeta,
   FilterInputOption,
   FilterInputPreset,
   getFilterInputAlias,
+  getFilterInputField,
   getFilterInputOption,
-  getFilterInputParam,
+  getFilterInputParams,
 } from './filter-input-presets';
 
 interface FilterInput {
@@ -42,6 +44,8 @@ interface FilterInput {
   options?: string[];
   /** Predefined options, always listed, that add their own query. */
   presets?: FilterInputPreset[];
+  /** Title of the section of the presets. */
+  presetsTitle?: string;
 }
 
 export type CustomSearchBarProps = {
@@ -142,29 +146,25 @@ export const CustomSearchBar = ({
     const newFilters = values.map(element =>
       buildFilterInputClause(element, presets),
     );
-    const params = values.map(getFilterInputParam);
-    const meta: FilterMeta = {
-      disabled: false,
-      negate: false,
-      key: values[0].value,
-      params: params,
-      // The pill shows the preset labels instead of the preset ids stored in the params
-      alias: presets?.length
-        ? getFilterInputAlias(filterInput.placeholder, values, presets)
-        : null,
-      type: 'phrases',
-      value: params.join(','),
-      index: indexPattern.id,
-    };
-    const $state: FilterState = {
-      store: FilterStateStore.APP_STATE,
-    };
     const query = {
       bool: {
         // eslint-disable-next-line camelcase -- OpenSearch query DSL clause
         minimum_should_match: 1,
         should: newFilters,
       },
+    };
+    const meta: FilterMeta = {
+      disabled: false,
+      negate: false,
+      ...buildFilterInputMeta(values, query),
+      // The pill shows the preset labels instead of the preset ids stored in the params
+      alias: presets?.length
+        ? getFilterInputAlias(filterInput.placeholder, values, presets)
+        : null,
+      index: indexPattern.id,
+    };
+    const $state: FilterState = {
+      store: FilterStateStore.APP_STATE,
     };
 
     return { meta, $state, query };
@@ -176,7 +176,7 @@ export const CustomSearchBar = ({
   ) => {
     let customFilter: Filter[] = [];
     const currentFilters = filters.filter(
-      item => item.meta.key !== selectReference,
+      item => getFilterInputField(item) !== selectReference,
     );
     if (values.length !== 0) {
       customFilter = [buildCustomFilter(values)];
@@ -187,17 +187,13 @@ export const CustomSearchBar = ({
   const refreshCustomSelectedFilter = () => {
     setSelectedOptions(defaultSelectedOptions());
     // The dropdown filters could be added like fixed filters and user filters
-    const currentFilters =
-      [...filters, ...fixedFilters]
-        .filter(
-          item =>
-            item.meta.type === 'phrases' &&
-            Object.keys(selectedOptions).includes(item.meta.key),
-        )
-        .map(element => ({
-          params: element.meta.params,
-          key: element.meta.key,
-        })) || [];
+    const inputFields = Object.keys(selectedOptions);
+    const currentFilters = [...filters, ...fixedFilters]
+      .map(element => ({
+        params: getFilterInputParams(element, inputFields),
+        key: getFilterInputField(element),
+      }))
+      .filter(item => item.params);
 
     const getLabelUserType = element => {
       const userTypeOptions = getCustomValueSuggestion(
@@ -249,7 +245,9 @@ export const CustomSearchBar = ({
   };
 
   const onRemove = filter => {
-    const currentFilters = filters.filter(item => item.meta.key !== filter);
+    const currentFilters = filters.filter(
+      item => getFilterInputField(item) !== filter,
+    );
     updateFilters(currentFilters);
     refreshCustomSelectedFilter();
   };

@@ -27,10 +27,33 @@ describe('MultiSelectInput', () => {
     ).toBeTruthy();
   });
 
+  it('keys a typed value by its text', () => {
+    const onChange = jest.fn();
+    render(
+      <MultiSelectInput
+        item={{ key: 'vulnerability.id', placeholder: 'CVEs' }}
+        selectedOptions={[]}
+        onChange={onChange}
+        onRemove={jest.fn()}
+        indexPattern={{} as IndexPattern}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /CVEs filter/ }));
+    const input = screen.getByRole('searchbox');
+    fireEvent.change(input, { target: { value: 'CVE-2024-0002' } });
+    fireEvent.keyUp(input, { key: 'Enter' });
+
+    expect(onChange).toHaveBeenCalledWith(
+      [expect.objectContaining({ key: 'CVE-2024-0002' })],
+      'vulnerability.id',
+    );
+  });
+
   describe('with presets', () => {
     const item = {
       key: 'source.ip',
       placeholder: 'Source IP',
+      presetsTitle: 'Scope',
       presets: [
         {
           id: 'any-network',
@@ -92,6 +115,14 @@ describe('MultiSelectInput', () => {
       expect(screen.getByText('Local only')).toBeTruthy();
     });
 
+    it('shows no presets title when it is not set', () => {
+      renderWithPresets([], { item: { ...item, presetsTitle: undefined } });
+      openPopover();
+
+      expect(screen.queryByText('Scope')).toBeNull();
+      expect(screen.getByText('Any network')).toBeTruthy();
+    });
+
     it('selects only the clicked preset, dropping the typed values', () => {
       const onChange = jest.fn();
       renderWithPresets([typed('10.0.0.1')], { onChange });
@@ -144,7 +175,11 @@ describe('MultiSelectInput', () => {
       expect(onChange).toHaveBeenCalledWith(
         [
           typed('10.0.0.1'),
-          expect.objectContaining({ label: '10.0.0.2', value: 'source.ip' }),
+          expect.objectContaining({
+            key: '10.0.0.2',
+            label: '10.0.0.2',
+            value: 'source.ip',
+          }),
         ],
         'source.ip',
       );
