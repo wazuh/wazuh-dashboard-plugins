@@ -1,12 +1,12 @@
 import { i18n } from '@osd/i18n';
 import { FilterInputPreset } from '../../../../../common/custom-search-bar/filter-input-presets';
+import {
+  ANY_NETWORK_ADDRESSES,
+  LISTENING_ADDRESS_FIELD,
+  LOCAL_ADDRESSES,
+} from '../../../../../../../common/it-hygiene/listening-address-scopes';
 
-export const LISTENING_ADDRESS_FIELD = 'source.ip';
-
-/* The address field is mapped as ip: a term query accepts CIDR notation, and 0.0.0.0 also
-matches its IPv4-mapped IPv6 form (::ffff:0.0.0.0). */
-const ANY_NETWORK_ADDRESSES = ['0.0.0.0', '::'];
-const LOCAL_ADDRESSES = ['127.0.0.0/8', '::1'];
+export { LISTENING_ADDRESS_FIELD };
 
 const addressTerms = (addresses: string[]) =>
   addresses.map(address => ({ term: { [LISTENING_ADDRESS_FIELD]: address } }));
@@ -22,10 +22,7 @@ export const LISTENING_ADDRESS_PRESETS: FilterInputPreset[] = [
       'wazuh.itHygiene.listenersFilters.sourceIp.presets.anyNetwork.label',
       { defaultMessage: 'Any network' },
     ),
-    values: i18n.translate(
-      'wazuh.itHygiene.listenersFilters.sourceIp.presets.anyNetwork.values',
-      { defaultMessage: '0.0.0.0, ::' },
-    ),
+    values: ANY_NETWORK_ADDRESSES.join(', '),
     description: i18n.translate(
       'wazuh.itHygiene.listenersFilters.sourceIp.presets.anyNetwork.description',
       {
@@ -66,10 +63,7 @@ export const LISTENING_ADDRESS_PRESETS: FilterInputPreset[] = [
       'wazuh.itHygiene.listenersFilters.sourceIp.presets.localOnly.label',
       { defaultMessage: 'Local only' },
     ),
-    values: i18n.translate(
-      'wazuh.itHygiene.listenersFilters.sourceIp.presets.localOnly.values',
-      { defaultMessage: '127.0.0.0/8, ::1' },
-    ),
+    values: LOCAL_ADDRESSES.join(', '),
     description: i18n.translate(
       'wazuh.itHygiene.listenersFilters.sourceIp.presets.localOnly.description',
       {
