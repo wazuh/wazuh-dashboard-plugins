@@ -7,6 +7,7 @@ import tableColumns from './table-columns';
 import managedFilters from './managed-filters';
 import { withSystemInventoryProtocolsDataSource } from '../../../common/hocs/validate-system-inventory-index-pattern';
 import { InventoryDashboardTable } from '../../../../../common/dashboards';
+import { caseManagementDocumentDetailsTabs } from '../../../../../common/document-details/case-management';
 import {
   WAZUH_SAMPLE_INVENTORY_AGENT,
   IT_HYGIENE_PROTOCOLS_INVENTORY_ID,
@@ -30,6 +31,7 @@ export const ITHygieneNetworksInventoryProtocols =
           },
         ]}
         tableId='it-hygiene-inventory-protocols'
+        additionalDocumentDetailsTabs={caseManagementDocumentDetailsTabs}
         categoriesSampleData={[WAZUH_SAMPLE_INVENTORY_AGENT]}
       />
     );

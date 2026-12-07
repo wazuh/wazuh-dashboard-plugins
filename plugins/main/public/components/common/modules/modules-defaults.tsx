@@ -497,7 +497,7 @@ export const ModulesDefaults = {
             ),
           ],
         },
-        renderDiscoverTab({
+        renderFindingsDiscoverTab({
           moduleId: 'vuls',
           tableColumns: vulnerabilitiesColumns,
           DataSource: AlertsVulnerabilitiesDataSource,

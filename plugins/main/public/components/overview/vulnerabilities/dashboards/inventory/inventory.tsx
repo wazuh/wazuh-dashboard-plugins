@@ -8,7 +8,6 @@ import {
   EuiButtonIcon,
   EuiDataGridCellValueElementProps,
   EuiFlexGroup,
-  EuiFlyout,
   EuiFlyoutBody,
   EuiFlyoutHeader,
   EuiTitle,
@@ -57,6 +56,9 @@ import { useDataSource } from '../../../../common/data-source/hooks';
 import { IndexPattern } from '../../../../../../../../src/plugins/data/public';
 import { wzDiscoverRenderColumns } from '../../../../common/wazuh-discover/render-columns';
 import { DocumentViewTableAndJson } from '../../../../common/wazuh-discover/components/document-view-table-and-json';
+import { useDocumentMutationSync } from '../../../../common/wazuh-discover/use-document-mutation-sync';
+import { UnsavedChangesGuardedFlyout } from '../../../../common/unsaved-changes-guard';
+import { caseManagementDocumentDetailsTabs } from '../../../../common/document-details/case-management';
 import { CustomSearchBar } from '../../../../common/custom-search-bar';
 import { DataGridVisibleColumnsSelector } from '../../../../common/wazuh-discover/components/visible-columns-selector';
 import { SampleDataWarning } from '../../../../visualize/components';
@@ -95,6 +97,12 @@ const InventoryVulsComponent = () => {
   const [results, setResults] = useState<SearchResponse>({} as SearchResponse);
   const [fetchError, setFetchError] = useState<unknown>(undefined);
   const [inspectedHit, setInspectedHit] = useState<any>(undefined);
+  // A case saved from the flyout patches the flyout and its grid row.
+  const { onDocumentMutated } = useDocumentMutationSync({
+    inspectedHit,
+    setInspectedHit,
+    setResults,
+  });
   const [indexPattern, setIndexPattern] = useState<IndexPattern | undefined>(
     undefined,
   );
@@ -380,7 +388,10 @@ const InventoryVulsComponent = () => {
               </EuiPanel>
             ) : null}
             {inspectedHit && (
-              <EuiFlyout onClose={closeFlyoutHandler} size='m'>
+              <UnsavedChangesGuardedFlyout
+                onClose={closeFlyoutHandler}
+                size='m'
+              >
                 <EuiFlyoutHeader>
                   <EuiTitle>
                     <h2>
@@ -405,10 +416,12 @@ const InventoryVulsComponent = () => {
                       filters={filters}
                       setFilters={setFilters}
                       onFilter={closeFlyoutHandler}
+                      onDocumentMutated={onDocumentMutated}
+                      additionalTabs={caseManagementDocumentDetailsTabs}
                     />
                   </EuiFlexGroup>
                 </EuiFlyoutBody>
-              </EuiFlyout>
+              </UnsavedChangesGuardedFlyout>
             )}
           </>
           {error && <PromptErrorInitializatingDataSource error={error} />}

@@ -56,6 +56,7 @@ import {
   useCaseManagementForm,
 } from './use-case-management-form';
 import { useReportUnsavedChanges } from '../../unsaved-changes-guard';
+import { isStateIndex, StateCaseInfo } from './state-case-info';
 import './case-management-tab.scss';
 
 const CASE_STATUS_OPTIONS: Array<{
@@ -883,7 +884,7 @@ export const CaseManagementTab: React.FC<CaseManagementTabProps> = ({
             >
               {i18n.translate('wazuh.common.caseManagementCleanModal.body', {
                 defaultMessage:
-                  'This action removes the case data from the finding.',
+                  'This action removes the case data from the document.',
               })}
             </EuiConfirmModal>
           </EuiOutsideClickDetector>
@@ -934,6 +935,11 @@ export const CaseManagementTab: React.FC<CaseManagementTabProps> = ({
                   </h3>
                 </EuiTitle>
               </EuiFlexItem>
+              {isStateIndex(document._index) && (
+                <EuiFlexItem grow={false}>
+                  <StateCaseInfo />
+                </EuiFlexItem>
+              )}
               {status && (
                 <EuiFlexItem grow={false}>
                   <DescribedBadge
@@ -1116,7 +1122,7 @@ export const CaseManagementTab: React.FC<CaseManagementTabProps> = ({
                         'wazuh.common.caseManagementForm.statusHelpText',
                         {
                           defaultMessage:
-                            'Current lifecycle status of this finding.',
+                            'Current lifecycle status of this case.',
                         },
                       )
                     }

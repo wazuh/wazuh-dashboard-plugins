@@ -223,9 +223,9 @@ export class WazuhElasticCtrl {
     try {
       const { index, documentId } = request.params;
 
-      if (!this.isFindingsIndex(index)) {
+      if (!this.isCaseManagedIndex(index)) {
         return ErrorResponse(
-          'Case management is only supported on wazuh-findings-v5 indices',
+          'Case management is only supported on findings and state indices',
           4015,
           HTTP_STATUS_CODES.BAD_REQUEST,
           response,
@@ -320,9 +320,9 @@ export class WazuhElasticCtrl {
         deletedComments?: string[];
       };
 
-      if (!this.isFindingsIndex(index)) {
+      if (!this.isCaseManagedIndex(index)) {
         return ErrorResponse(
-          'Case management is only supported on wazuh-findings-v5 indices',
+          'Case management is only supported on findings and state indices',
           4013,
           HTTP_STATUS_CODES.BAD_REQUEST,
           response,
@@ -538,9 +538,9 @@ export class WazuhElasticCtrl {
     try {
       const { index, documentId } = request.params;
 
-      if (!this.isFindingsIndex(index)) {
+      if (!this.isCaseManagedIndex(index)) {
         return ErrorResponse(
-          'Case management is only supported on wazuh-findings-v5 indices',
+          'Case management is only supported on findings and state indices',
           4016,
           HTTP_STATUS_CODES.BAD_REQUEST,
           response,
@@ -553,7 +553,8 @@ export class WazuhElasticCtrl {
 
       await client.transport.request({
         method: 'POST',
-        path: `/${encodedIndex}/_update/${encodedDocumentId}`,
+        // The manager may write the same document at the same time.
+        path: `/${encodedIndex}/_update/${encodedDocumentId}?retry_on_conflict=3`,
         body: {
           script: {
             lang: 'painless',
@@ -583,10 +584,14 @@ export class WazuhElasticCtrl {
     }
   }
 
-  private isFindingsIndex(index: string): boolean {
+  private isCaseManagedIndex(index: string): boolean {
     return (
       /^wazuh-findings-v5/i.test(index) ||
-      /^\.ds-wazuh-findings-v5/i.test(index)
+      /^\.ds-wazuh-findings-v5/i.test(index) ||
+      // State indices with a case, and their backing and sample data indices.
+      /^wazuh-states-(fim|sca|inventory|vulnerabilities)(-[^,*]+)?$/i.test(
+        index,
+      )
     );
   }
 

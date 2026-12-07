@@ -2,9 +2,10 @@
 
 ### Added
 
-| Issue | Comment                 |
-| ----- | ----------------------- |
-|       | Support for Wazuh 5.1.0 |
+| Issue                                                                 | Comment                                                                         |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+|                                                                       | Support for Wazuh 5.1.0                                                         |
+| [#9770](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9770) | Added the Case tab to the inventory documents and to the vulnerability findings |
 
 ### Changed
 

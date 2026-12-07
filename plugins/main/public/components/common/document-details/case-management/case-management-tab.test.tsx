@@ -151,7 +151,7 @@ describe('CaseManagementTab status descriptions', () => {
 
     await screen.findByRole('button', { name: 'Create case' });
     expect(
-      screen.getByText('Current lifecycle status of this finding.'),
+      screen.getByText('Current lifecycle status of this case.'),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /^Case status/ }));
@@ -610,5 +610,41 @@ describe('CaseManagementTab standalone comments', () => {
     expect(
       screen.queryByRole('button', { name: 'Add comment' }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('CaseManagementTab info about state documents', () => {
+  it('tells that the case of a state document is deleted with it', async () => {
+    (getFindingsCase as jest.Mock).mockResolvedValue({
+      case: fullCase,
+      username: 'admin',
+    });
+
+    render(
+      <CaseManagementTab
+        document={{ _index: 'wazuh-states-vulnerabilities', _id: 'doc-1' }}
+      />,
+    );
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'About this case' }),
+    );
+    expect(
+      await screen.findByText(/it is deleted together with the document/),
+    ).toBeInTheDocument();
+  });
+
+  it('shows no info for findings', async () => {
+    (getFindingsCase as jest.Mock).mockResolvedValue({
+      case: fullCase,
+      username: 'admin',
+    });
+
+    render(<CaseManagementTab document={documentRef} />);
+
+    await screen.findByText('a title');
+    expect(
+      screen.queryByRole('button', { name: 'About this case' }),
+    ).toBeNull();
   });
 });
