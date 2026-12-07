@@ -112,6 +112,7 @@ const mockedFilterManager: tFilterManager = {
   getFilters: jest.fn().mockReturnValue([]),
   setFilters: jest.fn(),
   addFilters: jest.fn(),
+  removeFilter: jest.fn(),
   getUpdates$: jest.fn(),
 };
 
@@ -794,5 +795,31 @@ describe('PatternDataSourceFilterManager', () => {
         PatternDataSourceFilterManager.filtersToURLFormat(filter);
       expect(urlFilter).toBe(`(filters:${rison.encode(filter)})`);
     });
+  });
+});
+
+describe('PatternDataSourceFilterManager.removeFilter', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('removes the filter matching the field and value, not the first filter', () => {
+    const dataSource = new DataSourceMocked('test-id', 'test-title');
+    const first = createFilter('a', 'x', 'test-index');
+    const target = createFilter('cluster.name', 'prod', 'test-index');
+    (mockedFilterManager.getFilters as jest.Mock).mockReturnValue([first, target]);
+    const manager = new PatternDataSourceFilterManager(dataSource, [], mockedFilterManager);
+    manager.removeFilter('cluster.name', 'prod');
+    expect(mockedFilterManager.removeFilter).toHaveBeenCalledTimes(1);
+    expect(mockedFilterManager.removeFilter).toHaveBeenCalledWith(target);
+  });
+
+  it('does not remove any filter when no filter matches the value', () => {
+    const dataSource = new DataSourceMocked('test-id', 'test-title');
+    const first = createFilter('a', 'x', 'test-index');
+    (mockedFilterManager.getFilters as jest.Mock).mockReturnValue([first]);
+    const manager = new PatternDataSourceFilterManager(dataSource, [], mockedFilterManager);
+    manager.removeFilter('cluster.name', 'nosuch');
+    expect(mockedFilterManager.removeFilter).not.toHaveBeenCalled();
   });
 });
