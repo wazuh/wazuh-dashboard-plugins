@@ -107,6 +107,25 @@ describe('FieldPolicyList', () => {
     expect(onRemove).toHaveBeenCalledWith(1);
   });
 
+  it('lays out a row as label, id, action and remove, and marks a custom field', () => {
+    renderList();
+
+    fireEvent.click(screen.getByRole('button', { name: /^agents$/i }));
+    const row = document.querySelector<HTMLElement>(
+      '[data-test-subj="fieldPolicyRow"]',
+    )!;
+    expect(
+      Array.from(row.children).map(cell => cell.textContent || cell.tagName),
+    ).toEqual(['Agent name', 'wazuh.agent.name', expect.any(String), 'BUTTON']);
+    expect(row.querySelector('.wzFieldPolicy__id code')).toHaveTextContent(
+      'wazuh.agent.name',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /^other fields$/i }));
+    expect(screen.getByText('Custom field')).toBeInTheDocument();
+    expect(screen.getByText('custom.secret')).toBeInTheDocument();
+  });
+
   it('shows an allow-scan field as "Allow"', () => {
     renderList([{ field: 'package.name', action: 'allow-scan' }]);
 

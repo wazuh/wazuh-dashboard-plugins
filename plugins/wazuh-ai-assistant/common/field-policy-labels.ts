@@ -6,7 +6,7 @@ import { WAZUH_FIELD } from './wazuh-fields';
  *
  * The policy is keyed by internal ids (`wazuh.agent.host.ip`, `get_agents/ip`, `finding1`...) that
  * an admin cannot be expected to decode, so the settings page shows each one under a translated
- * label, inside a group, with the id kept as secondary text. Ids missing here (custom fields an
+ * label, inside a group, with the id next to it. Ids missing here (custom fields an
  * admin added) fall into the `other` group and show the id itself.
  *
  * Every id in the server's `FIELD_POLICY_DEFAULTS` must have an entry:

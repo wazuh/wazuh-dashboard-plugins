@@ -262,20 +262,40 @@ $wzSettingsCardPillHeight: $wzSettingsCardPillLineHeight +
 }
 
 /* Field policy groups (field-policy-list.tsx): a hairline between the collapsible groups, the same
-   seam the per-provider rows use, so the group headers read as one list rather than loose links. */
+   seam the per-provider rows use, so the group headers read as one list rather than loose links.
+   The header gets some vertical room of its own: at EUI's default the group names sat on the
+   hairlines. */
 .wzFieldPolicy__group {
   border-bottom: 1px solid $euiColorLightShade;
+
+  > .euiAccordion__triggerWrapper {
+    padding-block: $euiSizeS;
+  }
+}
+
+/* One field policy row: readable label, id, action, remove. Every row uses the same template, so
+   the columns line up from row to row and across groups, and a long label wraps inside its own
+   column instead of pushing the id along. */
+.wzFieldPolicy__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 160px $euiSizeL;
+  column-gap: $euiSizeM;
+  align-items: center;
+  padding-block: $euiSizeXS;
+}
+
+/* A row added with "Add field" has no label yet: its text box spans the label and id columns. */
+.wzFieldPolicy__newField {
+  grid-column: 1 / 3;
+}
+
+/* Ids are dotted paths with no spaces; let a long one break rather than overflow its column. */
+.wzFieldPolicy__id {
+  overflow-wrap: anywhere;
 }
 
 /* Rows added with "Add field" sit outside any group, so they get the group body's own inline
    padding (`EuiAccordion paddingSize='s'`) to keep their controls in the same columns. */
 .wzFieldPolicy__newRows {
   padding-inline: $euiSizeS;
-}
-
-/* The internal id under a field's readable label: secondary text, so it drops the inline code
-   block's own padding (EuiCode renders a `.euiCodeBlock` span) and lines up with the label above
-   it. */
-.wzFieldPolicy__name .euiCodeBlock {
-  padding: 0;
 }

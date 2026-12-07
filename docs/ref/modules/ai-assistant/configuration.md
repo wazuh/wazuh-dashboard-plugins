@@ -76,7 +76,7 @@ Create, edit, delete, and test providers, and choose the default one.
 - **Field policy** — per-field `Allow` / `Anonymize` / `Never send` matrix applied at the digest
   boundary. `Never send` fields are stripped from digests even with privacy mode off. The page
   groups the fields (Agents, Users and groups, Network...) and names each one by a readable label,
-  with its id as secondary text. The labels live in `common/field-policy-labels.ts`; a default
+  with its id next to it. The labels live in `common/field-policy-labels.ts`; a default
   field without one fails `server/tools/field-policy-labels-coverage.test.ts`.
 
 ### Conversation history

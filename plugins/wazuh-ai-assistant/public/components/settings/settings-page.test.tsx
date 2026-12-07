@@ -402,7 +402,7 @@ describe('SettingsPage — field policy groups and labels', () => {
     );
   };
 
-  it('names each field by a readable label, keeping the id as secondary text', async () => {
+  it('names each field by a readable label, with its id next to it', async () => {
     renderWithPolicy([
       { field: 'get_agents/ip', action: 'anonymize' },
       { field: 'source.user.name', action: 'anonymize' },
@@ -575,7 +575,9 @@ describe('SettingsPage — field policy action select (symmetry pass)', () => {
     // that unrelated text. What this test actually guards is narrower: THIS row's own controls
     // must not leak the internal "allow-scan" action name/wording anywhere near the collapsed
     // "Allow" display.
-    const row = actionSelect.closest('.euiFlexGroup') as HTMLElement;
+    const row = actionSelect.closest(
+      '[data-test-subj="fieldPolicyRow"]',
+    ) as HTMLElement;
     expect(row).not.toBeNull();
     expect(within(row).queryByText(/scanned/i)).not.toBeInTheDocument();
   });

@@ -12,6 +12,7 @@ import {
   EuiSelect,
   EuiSpacer,
   EuiText,
+  EuiTextColor,
 } from '@elastic/eui';
 import { i18n } from '@osd/i18n';
 import {
@@ -138,7 +139,7 @@ interface FieldPolicyListProps {
 
 /**
  * The Privacy tab's field policy: one collapsible section per group, each row naming the field
- * by its readable label with the internal id as secondary text. A saved row's id is not editable
+ * by its readable label with the internal id in the next column. A saved row's id is not editable
  * (its label would no longer describe it); a row added in this session keeps a text box until it
  * is saved.
  */
@@ -198,99 +199,95 @@ export const FieldPolicyList: React.FC<FieldPolicyListProps> = ({
     // not typed into yet) nothing, which falls back to the plain column names.
     const fieldName = label ?? entry.field;
     return (
-      <React.Fragment key={index}>
-        <EuiFlexGroup
-          gutterSize='s'
-          alignItems='center'
-          responsive={false}
-          data-test-subj='fieldPolicyRow'
-        >
-          <EuiFlexItem>
-            {entry._isNew ? (
-              <EuiFieldText
-                fullWidth
-                compressed
-                placeholder={i18n.translate(
-                  'wazuhAiAssistant.settings.privacy.fieldPlaceholder',
-                  { defaultMessage: 'e.g. agent.name' },
-                )}
-                aria-label={i18n.translate(
-                  'wazuhAiAssistant.settings.privacy.fieldColumnLabel',
-                  { defaultMessage: 'Field' },
-                )}
-                value={entry.field}
-                onChange={event =>
-                  onChange(index, { field: event.target.value })
-                }
-              />
-            ) : (
-              <div className='wzFieldPolicy__name'>
-                <EuiText size='s'>
-                  {label ?? (
-                    <EuiCode transparentBackground>{entry.field}</EuiCode>
-                  )}
-                </EuiText>
-                {label && (
-                  <EuiText size='xs' color='subdued'>
-                    <EuiCode transparentBackground>{entry.field}</EuiCode>
-                  </EuiText>
-                )}
-              </div>
-            )}
-          </EuiFlexItem>
-          <EuiFlexItem grow={false} style={{ minWidth: 160 }}>
-            <EuiSelect
+      // One grid per row with the same column template (settings-page.scss), so the label, id,
+      // action and remove columns line up from row to row and across groups.
+      <div
+        key={index}
+        className='wzFieldPolicy__row'
+        data-test-subj='fieldPolicyRow'
+      >
+        {entry._isNew ? (
+          <div className='wzFieldPolicy__newField'>
+            <EuiFieldText
+              fullWidth
               compressed
-              aria-label={
-                fieldName
-                  ? i18n.translate(
-                      'wazuhAiAssistant.settings.privacy.actionForFieldLabel',
-                      {
-                        defaultMessage: 'Action for {field}',
-                        values: { field: fieldName },
-                      },
-                    )
-                  : i18n.translate(
-                      'wazuhAiAssistant.settings.privacy.actionColumnLabel',
-                      { defaultMessage: 'Action' },
-                    )
-              }
-              options={FIELD_POLICY_ACTIONS.map(action => ({
-                value: action,
-                text: FIELD_POLICY_ACTION_LABELS[action],
-              }))}
-              value={toSelectableFieldPolicyAction(entry.action)}
-              onChange={event =>
-                onChange(index, {
-                  action: event.target.value as FieldPolicyAction,
-                })
-              }
+              placeholder={i18n.translate(
+                'wazuhAiAssistant.settings.privacy.fieldPlaceholder',
+                { defaultMessage: 'e.g. agent.name' },
+              )}
+              aria-label={i18n.translate(
+                'wazuhAiAssistant.settings.privacy.fieldColumnLabel',
+                { defaultMessage: 'Field' },
+              )}
+              value={entry.field}
+              onChange={event => onChange(index, { field: event.target.value })}
             />
-          </EuiFlexItem>
-          <EuiFlexItem grow={false}>
-            <EuiButtonIcon
-              iconType='trash'
-              color='danger'
-              aria-label={
-                fieldName
-                  ? i18n.translate(
-                      'wazuhAiAssistant.settings.privacy.removeNamedField',
-                      {
-                        defaultMessage: 'Remove {field}',
-                        values: { field: fieldName },
-                      },
-                    )
-                  : i18n.translate(
-                      'wazuhAiAssistant.settings.privacy.removeField',
-                      { defaultMessage: 'Remove field' },
-                    )
-              }
-              onClick={() => onRemove(index)}
-            />
-          </EuiFlexItem>
-        </EuiFlexGroup>
-        <EuiSpacer size='xs' />
-      </React.Fragment>
+          </div>
+        ) : (
+          <>
+            <EuiText size='s' className='wzFieldPolicy__label'>
+              {label ?? (
+                <EuiTextColor color='subdued'>
+                  {i18n.translate(
+                    'wazuhAiAssistant.settings.privacy.customFieldLabel',
+                    { defaultMessage: 'Custom field' },
+                  )}
+                </EuiTextColor>
+              )}
+            </EuiText>
+            {/* Same text size as the label, so the code (0.9em) reads one step below it. */}
+            <EuiText size='s' className='wzFieldPolicy__id'>
+              <EuiCode>{entry.field}</EuiCode>
+            </EuiText>
+          </>
+        )}
+        <EuiSelect
+          compressed
+          aria-label={
+            fieldName
+              ? i18n.translate(
+                  'wazuhAiAssistant.settings.privacy.actionForFieldLabel',
+                  {
+                    defaultMessage: 'Action for {field}',
+                    values: { field: fieldName },
+                  },
+                )
+              : i18n.translate(
+                  'wazuhAiAssistant.settings.privacy.actionColumnLabel',
+                  { defaultMessage: 'Action' },
+                )
+          }
+          options={FIELD_POLICY_ACTIONS.map(action => ({
+            value: action,
+            text: FIELD_POLICY_ACTION_LABELS[action],
+          }))}
+          value={toSelectableFieldPolicyAction(entry.action)}
+          onChange={event =>
+            onChange(index, {
+              action: event.target.value as FieldPolicyAction,
+            })
+          }
+        />
+        <EuiButtonIcon
+          iconType='trash'
+          color='danger'
+          aria-label={
+            fieldName
+              ? i18n.translate(
+                  'wazuhAiAssistant.settings.privacy.removeNamedField',
+                  {
+                    defaultMessage: 'Remove {field}',
+                    values: { field: fieldName },
+                  },
+                )
+              : i18n.translate(
+                  'wazuhAiAssistant.settings.privacy.removeField',
+                  { defaultMessage: 'Remove field' },
+                )
+          }
+          onClick={() => onRemove(index)}
+        />
+      </div>
     );
   };
 
