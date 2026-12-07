@@ -272,8 +272,9 @@ export const FailedTurnNotice: React.FC<{
    * explained in a sentence shown under the summary line, with `reason` kept as the details. */
   status?: number;
   /** Whether the provider settings are locked by the administrator: the sentence then says to ask
-   * them instead of pointing to the settings. */
-  settingsLocked?: boolean;
+   * them instead of pointing to the settings. `null` while that is not known yet (see
+   * `describeProviderFailure`). */
+  settingsLocked?: boolean | null;
   detailsId: string;
   /** Opens the settings form of the provider that failed. Shown only when the explanation points to
    * the provider settings. */
@@ -452,10 +453,11 @@ interface MessageBubbleProps {
   /** Label for the `onRetry` action — see `InterruptedTurnNotice.retryLabel`. */
   retryLabel?: string;
   /** Opens the settings form of the provider that failed this turn — see
-   * `FailedTurnNotice.onEditProvider`. */
-  onEditProvider?: () => void;
+   * `FailedTurnNotice.onEditProvider`. Takes the provider id and is bound to `message.providerId`
+   * here, so MessageList can pass the same function to every bubble and keep their memo. */
+  onEditProvider?: (providerId: string) => void;
   /** See `FailedTurnNotice.settingsLocked`. */
-  settingsLocked?: boolean;
+  settingsLocked?: boolean | null;
   /** Passed straight through to this message's ResultTable — see that component's own doc
    * comment on the same-named prop for how it steps the table's initial page size. Threaded here
    * from MessageList, which gets it from chat-page.tsx's real `ResizeObserver` measurement; it
@@ -576,6 +578,7 @@ const MessageBubbleComponent: React.FC<MessageBubbleProps> = ({
   onTableRowsPerPageChange,
 }) => {
   const isUser = message.role === 'user';
+  const failedProviderId = message.providerId;
   const isWaitingForFirstToken =
     !isUser && message.isStreaming === true && message.content === '';
   const toolCalls = message.toolCalls ?? [];
@@ -939,7 +942,11 @@ const MessageBubbleComponent: React.FC<MessageBubbleProps> = ({
               status={message.failureStatus}
               settingsLocked={settingsLocked}
               detailsId={`wzFailedTurnReason-${message.id}`}
-              onEditProvider={onEditProvider}
+              onEditProvider={
+                onEditProvider && failedProviderId
+                  ? () => onEditProvider(failedProviderId)
+                  : undefined
+              }
               onRetry={onRetry}
               retryLabel={retryLabel}
             />

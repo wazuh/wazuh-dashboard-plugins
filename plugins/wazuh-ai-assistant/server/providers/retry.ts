@@ -570,9 +570,10 @@ export async function* fetchProviderWithRetry(
         type: 'error',
         message: defaultMessage,
         // The browser translates the common statuses into a sentence with the fix; the server
-        // text above stays as the details. Not set on the out-of-credits branch above, whose
-        // message is the administrator's own text or a drained balance reported on a 429.
-        providerStatus: response.status,
+        // text above stays as the details. Only for a rejection: a 2xx without a body also ends
+        // here. Not set on the out-of-credits branch above, whose message is the administrator's
+        // own text or a drained balance reported on a 429.
+        ...(response.ok ? {} : { providerStatus: response.status }),
       };
       return undefined;
     }

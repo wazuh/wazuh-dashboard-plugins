@@ -3852,6 +3852,72 @@ describe('ChatPage — provider failures point to the fix', () => {
     expect(subj('wzFailedTurnEditProvider')).toBeNull();
   });
 
+  it('keeps the raw text while the lock is not known, so a locked deployment never reads "Set it" first', async () => {
+    mockSettingsService.getSettingsAccess.mockReturnValue(
+      new Promise(() => {}),
+    );
+    await failWith401({ onEditProvider: jest.fn() });
+
+    await waitFor(() =>
+      expect(mockSettingsService.getSettingsAccess).toHaveBeenCalled(),
+    );
+    expect(screen.getByText(/invalid x-api-key/)).toBeInTheDocument();
+    expect(screen.queryByText(/The provider needs a valid API key/)).toBeNull();
+    expect(subj('wzErrorCalloutEditProvider')).toBeNull();
+    expect(subj('wzFailedTurnEditProvider')).toBeNull();
+  });
+
+  it('probes the lock again on the next failure when the probe failed', async () => {
+    mockSettingsService.getSettingsAccess.mockRejectedValueOnce(
+      new Error('manager down'),
+    );
+    const first = createControllableStream();
+    const second = createControllableStream();
+    mockStreamChat
+      .mockImplementationOnce((_providerId, _messages, signal: AbortSignal) =>
+        first.generate(signal),
+      )
+      .mockImplementationOnce((_providerId, _messages, signal: AbortSignal) =>
+        second.generate(signal),
+      );
+    renderChatPage({ onEditProvider: jest.fn() });
+
+    await sendMessage('any agents down?');
+    first.push({ type: 'error', message: RAW_401, providerStatus: 401 });
+    first.end();
+    // Fail-open: the sentence and the button, like the Settings page.
+    await waitFor(() =>
+      expect(
+        subj('wzErrorCalloutEditProvider') as HTMLElement,
+      ).toBeInTheDocument(),
+    );
+    expect(mockSettingsService.getSettingsAccess).toHaveBeenCalledTimes(1);
+
+    await sendMessage('and now?');
+    second.push({
+      type: 'error',
+      message: 'Provider responded with HTTP 404: no such model',
+      providerStatus: 404,
+    });
+    second.end();
+    await waitFor(() =>
+      expect(mockSettingsService.getSettingsAccess).toHaveBeenCalledTimes(2),
+    );
+  });
+
+  it('gives each mounted chat its own details id', async () => {
+    await failWith401({ onEditProvider: jest.fn() });
+
+    await waitFor(() =>
+      expect(subj('wzErrorCalloutDetailsToggle') as HTMLElement).toBeTruthy(),
+    );
+    const detailsId = (
+      subj('wzErrorCalloutDetailsToggle') as HTMLElement
+    ).getAttribute('aria-controls');
+    expect(detailsId).toMatch(/^wzChatErrorDetails/);
+    expect(detailsId).not.toBe('wzChatErrorDetails');
+  });
+
   it('offers no Edit provider when the caller cannot open Settings', async () => {
     await failWith401();
 

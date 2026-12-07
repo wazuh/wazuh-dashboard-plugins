@@ -14,9 +14,21 @@ export interface ProviderFailureSummary {
  * showing the raw reason as before.
  *
  * `settingsLocked` swaps the fix for "ask your administrator": the provider settings cannot be
- * changed from the dashboard then.
+ * changed from the dashboard then. `null` means the lock is not known yet: a failure whose fix is in
+ * the provider settings gets no sentence until it is, so a locked deployment never shows "Set it in
+ * the provider settings" first.
  */
 export function describeProviderFailure(
+  status: number | undefined,
+  settingsLocked: boolean | null,
+): ProviderFailureSummary | undefined {
+  const failure = describeStatus(status, settingsLocked === true);
+  return failure?.fixedInProviderSettings && settingsLocked === null
+    ? undefined
+    : failure;
+}
+
+function describeStatus(
   status: number | undefined,
   settingsLocked: boolean,
 ): ProviderFailureSummary | undefined {
@@ -47,14 +59,14 @@ export function describeProviderFailure(
               'wazuhAiAssistant.chat.providerFailure.accessDenied.locked',
               {
                 defaultMessage:
-                  'The provider refused this API key. Ask your administrator to check that the key can use this model.',
+                  'The provider refused the request. Ask your administrator to check the API key and the model.',
               },
             )
           : i18n.translate(
               'wazuhAiAssistant.chat.providerFailure.accessDenied',
               {
                 defaultMessage:
-                  'The provider refused this API key. Check in the provider settings that the key can use this model.',
+                  'The provider refused the request. Check the API key and the model in the provider settings.',
               },
             ),
         fixedInProviderSettings: true,

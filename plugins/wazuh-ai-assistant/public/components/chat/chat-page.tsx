@@ -483,6 +483,11 @@ export const ChatPage = React.forwardRef<ChatPageHandle, ChatPageProps>(
     const [privacyLockNoteId] = useState(() =>
       htmlIdGenerator('wzPrivacyLockNote')(),
     );
+    // Same reason: the app page and the header panel can both mount a ChatPage, each with its own
+    // error callout and "Show details" region.
+    const [errorDetailsId] = useState(() =>
+      htmlIdGenerator('wzChatErrorDetails')(),
+    );
     /**
      * A pending request to point the provider picker at whatever provider a just-restored
      * conversation was last answered by: `candidates` holds the provider ids stamped on its
@@ -717,9 +722,13 @@ export const ChatPage = React.forwardRef<ChatPageHandle, ChatPageProps>(
       settingsService
         .getSettingsAccess()
         .then(access => setSettingsLocked(access.settingsLocked === true))
-        // Fail-open, like the Settings page: its form still refuses a write the server rejects.
-        .catch(() => setSettingsLocked(false));
-    }, [needsSettingsAccess, settingsService]);
+        .catch(() => {
+          // Fail-open, like the Settings page: its form still refuses a write the server rejects.
+          // The next failed turn (a new `errorFailure`) probes again.
+          settingsAccessProbedRef.current = false;
+          setSettingsLocked(false);
+        });
+    }, [needsSettingsAccess, settingsService, errorFailure]);
 
     const handleTableRowsPerPageChange = useCallback(() => {
       setTableGrowthNonce(previous => previous + 1);
@@ -2848,7 +2857,7 @@ export const ChatPage = React.forwardRef<ChatPageHandle, ChatPageProps>(
       error && errorFailure?.message === error ? errorFailure : null;
     const activeErrorSummary = describeProviderFailure(
       activeErrorFailure?.status,
-      settingsLocked === true,
+      settingsLocked,
     );
     const failedProviderId = activeErrorFailure?.providerId;
     const activeErrorEditProvider =
@@ -3381,7 +3390,7 @@ export const ChatPage = React.forwardRef<ChatPageHandle, ChatPageProps>(
                               <ProviderFailureActions
                                 key={activeError ?? ''}
                                 reason={activeError ?? ''}
-                                detailsId='wzChatErrorDetails'
+                                detailsId={errorDetailsId}
                                 onEditProvider={activeErrorEditProvider}
                               />
                             )
@@ -3744,7 +3753,7 @@ export const ChatPage = React.forwardRef<ChatPageHandle, ChatPageProps>(
                       onRetryTurn={isGenerating ? undefined : handleAskAgain}
                       onEditProvider={onEditProvider && editProvider}
                       editableProviderIds={editableProviderIds}
-                      settingsLocked={settingsLocked === true}
+                      settingsLocked={settingsLocked}
                     />
                   )}
               </div>

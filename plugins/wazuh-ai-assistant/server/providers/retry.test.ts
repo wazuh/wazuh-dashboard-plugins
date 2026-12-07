@@ -812,8 +812,6 @@ test('fetchProviderWithRetry: an OpenAI no-balance 429 is not retried', async ()
   assert.equal(events[0].type, 'error');
 });
 
-/** Anthropic's `402 billing_error`. The status rule alone catches it; the body carries no
- * marker. */
 // --- `providerStatus`: the browser translates the common rejections from it ------------------
 
 test('fetchProviderWithRetry: a 401 carries its status next to the provider text', async () => {
@@ -855,6 +853,23 @@ test('fetchProviderWithRetry: the tool_use_failed terminal error carries no stat
   assert.equal('providerStatus' in errorEvent, false);
 });
 
+test('fetchProviderWithRetry: a 2xx response without a body fails with no status', async () => {
+  const doFetch = () =>
+    Promise.resolve({
+      ...fakeResponse(200, ''),
+      body: null,
+    } as unknown as Response);
+  const { events } = await drain(
+    fetchProviderWithRetry(doFetch, new AbortController().signal),
+  );
+
+  assert.equal(events.length, 1);
+  assert.equal(events[0].type, 'error');
+  assert.equal('providerStatus' in events[0], false);
+});
+
+/** Anthropic's `402 billing_error`. The status rule alone catches it; the body carries no
+ * marker. */
 test('describeOutOfCreditsMessage: detects Anthropic’s 402 billing_error', () => {
   setOutOfCreditsMessage('custom text');
   assert.equal(

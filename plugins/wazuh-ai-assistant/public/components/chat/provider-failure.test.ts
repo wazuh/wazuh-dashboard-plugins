@@ -8,7 +8,7 @@ describe('describeProviderFailure', () => {
     ],
     [
       403,
-      'The provider refused this API key. Check in the provider settings that the key can use this model.',
+      'The provider refused the request. Check the API key and the model in the provider settings.',
     ],
     [
       404,
@@ -39,6 +39,19 @@ describe('describeProviderFailure', () => {
     };
     expect(describeProviderFailure(429, false)).toEqual(expected);
     expect(describeProviderFailure(429, true)).toEqual(expected);
+  });
+
+  it.each([401, 403, 404])(
+    'holds back %i while the lock is not known, so a locked deployment never reads "Set it" first',
+    status => {
+      expect(describeProviderFailure(status, null)).toBeUndefined();
+    },
+  );
+
+  it('explains 429 while the lock is not known: its fix is not in the settings', () => {
+    expect(describeProviderFailure(429, null)?.fixedInProviderSettings).toBe(
+      false,
+    );
   });
 
   it.each([undefined, 400, 402, 500, 503])('leaves %s unexplained', status => {
