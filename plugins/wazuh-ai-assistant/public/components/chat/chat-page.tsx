@@ -418,21 +418,14 @@ export const ChatPage = React.forwardRef<ChatPageHandle, ChatPageProps>(
      * suppress a DIFFERENT, still-current `providersError` underneath it.
      */
     const [dismissedError, setDismissedError] = useState<string | null>(null);
-    /**
-     * What the provider reported with the turn failure in `error`: its HTTP status and the provider
-     * the turn used. Applies only while `error` still holds that same message, so the paths that
-     * clear `error` need no extra reset.
-     */
+    /** Status and provider of the failure in `error`; ignored once `error` changes. */
     const [errorFailure, setErrorFailure] = useState<{
       message: string;
       status?: number;
       providerId?: string;
     } | null>(null);
-    /**
-     * Whether the administrator locked the provider settings (`wazuh_ai_assistant.settingsReadOnly`),
-     * `null` until probed. Probed only once a failure points to the provider settings: the access
-     * probe also checks the manager session, which the chat does not run on mount.
-     */
+    /** `wazuh_ai_assistant.settingsReadOnly`, `null` until probed. Probed only after a failure
+     * that points to the provider settings, not on mount. */
     const [settingsLocked, setSettingsLocked] = useState<boolean | null>(null);
     const settingsAccessProbedRef = useRef(false);
 
@@ -483,8 +476,7 @@ export const ChatPage = React.forwardRef<ChatPageHandle, ChatPageProps>(
     const [privacyLockNoteId] = useState(() =>
       htmlIdGenerator('wzPrivacyLockNote')(),
     );
-    // Same reason: the app page and the header panel can both mount a ChatPage, each with its own
-    // error callout and "Show details" region.
+    // Same reason: the app page and the header panel can both be mounted.
     const [errorDetailsId] = useState(() =>
       htmlIdGenerator('wzChatErrorDetails')(),
     );
@@ -688,8 +680,7 @@ export const ChatPage = React.forwardRef<ChatPageHandle, ChatPageProps>(
      * so passing it down through the memoized MessageList never defeats that memo.
      */
     const [tableGrowthNonce, setTableGrowthNonce] = useState(0);
-    // "Edit provider" (provider-failure.ts). Offered for a provider that still exists, once the
-    // probe says the settings are not locked; until then the turn shows the sentence alone.
+    // Providers "Edit provider" can open: existing ones, once the settings are known unlocked.
     const editableProviderIds = useMemo(
       () =>
         new Set(
@@ -723,8 +714,7 @@ export const ChatPage = React.forwardRef<ChatPageHandle, ChatPageProps>(
         .getSettingsAccess()
         .then(access => setSettingsLocked(access.settingsLocked === true))
         .catch(() => {
-          // Fail-open, like the Settings page: its form still refuses a write the server rejects.
-          // The next failed turn (a new `errorFailure`) probes again.
+          // Fail-open like the Settings page; the next failure probes again.
           settingsAccessProbedRef.current = false;
           setSettingsLocked(false);
         });

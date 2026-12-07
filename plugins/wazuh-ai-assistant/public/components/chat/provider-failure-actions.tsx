@@ -15,16 +15,11 @@ interface ProviderFailureActionsProps {
   /** The provider's own error text, shown under "Show details". */
   reason: string;
   detailsId: string;
-  /** Opens the settings form of the provider that failed. Omitted when the fix is not in the
-   * provider settings, when they are locked, or when the provider no longer exists. */
+  /** Omitted when the provider settings can't fix it or can't be edited. */
   onEditProvider?: () => void;
 }
 
-/**
- * Actions of the chat error callout when the failure is explained by `describeProviderFailure`:
- * "Edit provider" and a toggle for the provider's raw text, which the callout no longer shows as
- * its body.
- */
+/** "Edit provider" and "Show details" of the error callout for an explained failure. */
 export const ProviderFailureActions: React.FC<ProviderFailureActionsProps> = ({
   reason,
   detailsId,

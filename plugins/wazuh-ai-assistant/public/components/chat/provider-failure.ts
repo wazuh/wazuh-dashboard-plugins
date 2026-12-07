@@ -9,14 +9,9 @@ export interface ProviderFailureSummary {
 }
 
 /**
- * Explains the common provider rejections (`providerStatus` of the `error` stream event, persisted
- * as `failureStatus`). Returns `undefined` for any other status, or none, so the caller keeps
- * showing the raw reason as before.
- *
- * `settingsLocked` swaps the fix for "ask your administrator": the provider settings cannot be
- * changed from the dashboard then. `null` means the lock is not known yet: a failure whose fix is in
- * the provider settings gets no sentence until it is, so a locked deployment never shows "Set it in
- * the provider settings" first.
+ * Explains 401, 403, 404 and 429 (`providerStatus`, persisted as `failureStatus`); `undefined`
+ * otherwise, so the caller keeps the raw reason. A locked `settingsLocked` says to ask the
+ * administrator; `null` (not known yet) gives no sentence for a fix in the provider settings.
  */
 export function describeProviderFailure(
   status: number | undefined,

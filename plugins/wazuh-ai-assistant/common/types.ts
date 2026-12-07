@@ -366,11 +366,8 @@ export type StreamEvent =
   | {
       type: 'error';
       message: string;
-      /** HTTP status of the provider's rejection (a non-2xx response), when the turn failed on
-       * one. The browser turns 401, 403, 404 and 429 into a sentence with the fix and keeps
-       * `message` as the details; any other status keeps `message` alone. Absent when the turn
-       * failed for another reason, such as a 2xx response without a body, an invalid tool call or
-       * an out-of-credits response. */
+      /** Status of a non-2xx provider response. The browser explains 401, 403, 404 and 429 and
+       * keeps `message` as the details. Absent for out-of-credits and invalid tool calls. */
       providerStatus?: number;
     }
   /**

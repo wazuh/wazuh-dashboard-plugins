@@ -268,16 +268,12 @@ export const InterruptedTurnNotice: React.FC<{
  */
 export const FailedTurnNotice: React.FC<{
   reason: string;
-  /** The provider's HTTP status for this failure (`UiChatMessage.failureStatus`). A common one is
-   * explained in a sentence shown under the summary line, with `reason` kept as the details. */
+  /** `UiChatMessage.failureStatus`: a common one gets a sentence, `reason` stays as the details. */
   status?: number;
-  /** Whether the provider settings are locked by the administrator: the sentence then says to ask
-   * them instead of pointing to the settings. `null` while that is not known yet (see
-   * `describeProviderFailure`). */
+  /** See `describeProviderFailure`. */
   settingsLocked?: boolean | null;
   detailsId: string;
-  /** Opens the settings form of the provider that failed. Shown only when the explanation points to
-   * the provider settings. */
+  /** Shown only when the fix is in the provider settings. */
   onEditProvider?: () => void;
   onRetry?: () => void;
   retryLabel?: string;
@@ -452,9 +448,7 @@ interface MessageBubbleProps {
   onRetry?: () => void;
   /** Label for the `onRetry` action — see `InterruptedTurnNotice.retryLabel`. */
   retryLabel?: string;
-  /** Opens the settings form of the provider that failed this turn — see
-   * `FailedTurnNotice.onEditProvider`. Takes the provider id and is bound to `message.providerId`
-   * here, so MessageList can pass the same function to every bubble and keep their memo. */
+  /** Bound to `message.providerId` here, so every bubble gets the same function (memo). */
   onEditProvider?: (providerId: string) => void;
   /** See `FailedTurnNotice.settingsLocked`. */
   settingsLocked?: boolean | null;
