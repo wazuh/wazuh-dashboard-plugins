@@ -34,6 +34,11 @@
   }
 }
 
+// Same weight as a role that is not a link: only the hover says it opens something.
+.wzDaemonReadiness__roleLink {
+  font-weight: inherit;
+}
+
 .wzDaemonReadiness__shrink {
   min-width: 0;
 }

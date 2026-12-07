@@ -136,4 +136,29 @@ describe('DaemonReadiness', () => {
       'Content space "standard"Never synced',
     ]);
   });
+
+  it('links a ready daemon to what it has loaded, and leaves plain ones as text', () => {
+    render(
+      <DaemonReadiness
+        node={{
+          'wazuh-manager-authd': { ready: true, running: true },
+          'wazuh-manager-db': {
+            ready: true,
+            running: true,
+            global: { available: true },
+          },
+          ready: true,
+        }}
+      />,
+    );
+    expect(rows('server-readiness-details-link')).toEqual(['Database']);
+    fireEvent.click(
+      document.querySelector(
+        '[data-test-subj="server-readiness-details-link"]',
+      ) as Element,
+    );
+    expect(rows('server-readiness-detail')).toEqual([
+      'Global databaseAvailable',
+    ]);
+  });
 });

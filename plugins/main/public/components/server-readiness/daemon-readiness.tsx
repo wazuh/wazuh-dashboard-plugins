@@ -20,11 +20,13 @@ import {
   DaemonStatus,
   NodeStatus,
   ReadinessBlocker,
+  ReadyDetail,
   getContentSyncBlockers,
   getDaemonBlockers,
   getDaemonState,
   getNodeBlockers,
   getReadinessAdvice,
+  getReadyDetails,
   getStateLabel,
 } from './readiness';
 import './daemon-readiness.scss';
@@ -190,10 +192,42 @@ const BlockerRow: React.FC<{
   </div>
 );
 
-const BlockerPopover: React.FC<{
-  state: DaemonState;
-  blockers: ReadinessBlocker[];
-}> = ({ state, blockers }) => {
+const ReadyDetailRow: React.FC<{ detail: ReadyDetail }> = ({ detail }) => (
+  <EuiFlexGroup
+    gutterSize='m'
+    alignItems='center'
+    responsive={false}
+    data-test-subj='server-readiness-detail'
+  >
+    <EuiFlexItem>
+      <EuiText size='xs'>{detail.resource}</EuiText>
+    </EuiFlexItem>
+    <EuiFlexItem grow={false}>
+      <EuiText size='xs' color='subdued'>
+        {[
+          detail.total !== undefined &&
+            i18n.translate('wazuh.serverReadiness.availableOfTotal', {
+              defaultMessage: '{available} of {total}',
+              values: { available: detail.available, total: detail.total },
+            }),
+          detail.lastSync !== undefined && lastSyncText(detail.lastSync),
+          detail.note,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      </EuiText>
+    </EuiFlexItem>
+  </EuiFlexGroup>
+);
+
+/** The tile's second line as a link that opens what the daemon reports. */
+const TilePopover: React.FC<{
+  label: React.ReactNode;
+  color: HealthColor | 'subdued';
+  testSubj: string;
+  className?: string;
+  children: React.ReactNode;
+}> = ({ label, color, testSubj, className, children }) => {
   const [isOpen, setIsOpen] = useState(false);
   return (
     <EuiPopover
@@ -203,19 +237,16 @@ const BlockerPopover: React.FC<{
       anchorPosition='downLeft'
       button={
         <EuiLink
-          color={HEALTH_COLORS[state]}
+          color={color}
           onClick={() => setIsOpen(open => !open)}
-          data-test-subj='server-readiness-state-link'
+          data-test-subj={testSubj}
+          className={className}
         >
-          <StateText state={state} />
+          {label}
         </EuiLink>
       }
     >
-      <div className='wzDaemonReadiness__popover'>
-        {blockers.map((blocker, index) => (
-          <BlockerRow key={index} blocker={blocker} daemonState={state} />
-        ))}
-      </div>
+      <div className='wzDaemonReadiness__popover'>{children}</div>
     </EuiPopover>
   );
 };
@@ -247,6 +278,7 @@ const DaemonTile: React.FC<{ name: string; daemon: DaemonStatus }> = ({
     ({ resource }) => resource,
   );
   const meta = DAEMONS[name];
+  const details = getReadyDetails(daemon);
   return (
     <div
       className='wzDaemonReadiness__tile'
@@ -260,10 +292,7 @@ const DaemonTile: React.FC<{ name: string; daemon: DaemonStatus }> = ({
           role='img'
           tabIndex={0}
         >
-          <EuiIcon
-            type={meta?.icon ?? 'compute'}
-            color={color === 'success' ? 'subdued' : color}
-          />
+          <EuiIcon type={meta?.icon ?? 'compute'} color={color} />
         </span>
       </EuiToolTip>
       <div className='wzDaemonReadiness__shrink'>
@@ -272,9 +301,30 @@ const DaemonTile: React.FC<{ name: string; daemon: DaemonStatus }> = ({
         </EuiText>
         <EuiText size='xs' className='wzDaemonReadiness__oneLine'>
           {state === 'ready' ? (
-            <EuiTextColor color='subdued'>{meta?.role()}</EuiTextColor>
+            details.length ? (
+              <TilePopover
+                label={meta?.role()}
+                color='subdued'
+                testSubj='server-readiness-details-link'
+                className='wzDaemonReadiness__roleLink'
+              >
+                {details.map((detail, index) => (
+                  <ReadyDetailRow key={index} detail={detail} />
+                ))}
+              </TilePopover>
+            ) : (
+              <EuiTextColor color='subdued'>{meta?.role()}</EuiTextColor>
+            )
           ) : blockers.length ? (
-            <BlockerPopover state={state} blockers={blockers} />
+            <TilePopover
+              label={<StateText state={state} />}
+              color={color}
+              testSubj='server-readiness-state-link'
+            >
+              {blockers.map((blocker, index) => (
+                <BlockerRow key={index} blocker={blocker} daemonState={state} />
+              ))}
+            </TilePopover>
           ) : (
             <EuiTextColor color={color}>
               <StateText state={state} />

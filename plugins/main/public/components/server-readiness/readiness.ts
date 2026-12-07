@@ -50,6 +50,19 @@ export interface DaemonStatus {
   modules?: Record<string, SyncResource>;
   global?: { available?: boolean };
   enrollment_password?: { ready?: boolean };
+  keystore?: { agents_loaded?: number };
+}
+
+/** What a ready daemon has loaded, one line each. */
+export interface ReadyDetail {
+  resource: string;
+  /** For a group of databases: how many are available, of how many. */
+  available?: number;
+  total?: number;
+  /** Unix seconds of the oldest last sync; 0 when one never synced. */
+  lastSync?: number;
+  /** Anything else the manager sent, already worded. */
+  note?: string;
 }
 
 export type NodeStatus = Record<string, DaemonStatus | boolean>;
@@ -271,4 +284,106 @@ export const getStateLabel = (state: DaemonState): string => {
         defaultMessage: 'Not available',
       });
   }
+};
+
+const enabledResources = (resources?: Record<string, SyncResource>) =>
+  Object.entries(resources ?? {}).filter(
+    ([, resource]) => resource?.enabled !== false,
+  );
+
+const oldestSync = (resources: SyncResource[]) => {
+  const syncs = resources
+    .map(resource => resource?.last_successful_update)
+    .filter((sync): sync is number => typeof sync === 'number');
+  return syncs.length ? { lastSync: Math.min(...syncs) } : {};
+};
+
+const databaseGroup = (
+  resources: Record<string, SyncResource> | undefined,
+  resource: string,
+): ReadyDetail[] => {
+  const enabled = enabledResources(resources).map(([, value]) => value);
+  if (!enabled.length) {
+    return [];
+  }
+  return [
+    {
+      resource,
+      available: enabled.filter(value => value?.available).length,
+      total: enabled.length,
+      ...oldestSync(enabled),
+    },
+  ];
+};
+
+/** What a ready daemon reports about itself. Empty when it is not ready or sends nothing. */
+export const getReadyDetails = (daemon: DaemonStatus): ReadyDetail[] => {
+  if (daemon?.ready !== true) {
+    return [];
+  }
+  const details: ReadyDetail[] = [
+    ...enabledResources(daemon.spaces).map(([space, value]) => ({
+      resource: i18n.translate('wazuh.serverReadiness.resource.contentSpace', {
+        defaultMessage: 'Content space "{name}"',
+        values: { name: space },
+      }),
+      ...withLastSync(value),
+    })),
+    ...databaseGroup(
+      daemon.ioc,
+      i18n.translate('wazuh.serverReadiness.resource.iocGroup', {
+        defaultMessage: 'IOC databases',
+      }),
+    ),
+    ...databaseGroup(
+      daemon.geo,
+      i18n.translate('wazuh.serverReadiness.resource.geoGroup', {
+        defaultMessage: 'GeoIP databases',
+      }),
+    ),
+  ];
+  const feed = daemon.modules?.['vulnerability-detector'];
+  if (feed && feed.enabled !== false) {
+    details.push({
+      resource: i18n.translate(
+        'wazuh.serverReadiness.resource.vulnerabilityFeed',
+        { defaultMessage: 'Vulnerability feed' },
+      ),
+      ...withLastSync(feed),
+    });
+  }
+  if (daemon.global?.available) {
+    details.push({
+      resource: i18n.translate('wazuh.serverReadiness.resource.globalDb', {
+        defaultMessage: 'Global database',
+      }),
+      note: i18n.translate('wazuh.serverReadiness.note.available', {
+        defaultMessage: 'Available',
+      }),
+    });
+  }
+  if (typeof daemon.keystore?.agents_loaded === 'number') {
+    details.push({
+      resource: i18n.translate('wazuh.serverReadiness.resource.agentKeys', {
+        defaultMessage: 'Agent keys',
+      }),
+      note: i18n.translate('wazuh.serverReadiness.note.agentsLoaded', {
+        defaultMessage:
+          '{count, plural, one {# agent loaded} other {# agents loaded}}',
+        values: { count: daemon.keystore.agents_loaded },
+      }),
+    });
+  }
+  if (daemon.enrollment_password?.ready) {
+    details.push({
+      resource: i18n.translate(
+        'wazuh.serverReadiness.resource.enrollmentPassword',
+        { defaultMessage: 'Enrollment password' },
+      ),
+      note: i18n.translate('wazuh.serverReadiness.note.ready', {
+        defaultMessage: 'Ready',
+      }),
+    });
+  }
+  return details;
 };

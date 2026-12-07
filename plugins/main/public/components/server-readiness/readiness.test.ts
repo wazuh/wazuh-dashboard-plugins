@@ -5,6 +5,7 @@ import {
   getDaemonState,
   getNodeBlockers,
   getReadinessAdvice,
+  getReadyDetails,
 } from './readiness';
 
 // Shape returned by `GET /cluster/{node}/status` on a 5.0.0 manager.
@@ -260,5 +261,84 @@ describe('node helpers', () => {
         'wazuh-manager-analysisd': analysisd('ready', true),
       }),
     ).toEqual([]);
+  });
+});
+
+describe('getReadyDetails', () => {
+  it('returns nothing for a daemon that is not ready', () => {
+    expect(getReadyDetails(analysisd('failed'))).toEqual([]);
+  });
+
+  it('lists enabled spaces and groups IOC and GeoIP databases with their oldest sync', () => {
+    expect(
+      getReadyDetails({
+        ready: true,
+        running: true,
+        spaces: {
+          standard: {
+            available: true,
+            enabled: true,
+            status: 'ready',
+            last_successful_update: 300,
+          },
+          custom: { available: false, enabled: false, status: 'ready' },
+        },
+        ioc: {
+          hash_md5: { available: true, last_successful_update: 200 },
+          url_full: { available: true, last_successful_update: 100 },
+        },
+        geo: { city: { available: true, last_successful_update: 50 } },
+      }),
+    ).toEqual([
+      { resource: 'Content space "standard"', lastSync: 300 },
+      { resource: 'IOC databases', available: 2, total: 2, lastSync: 100 },
+      { resource: 'GeoIP databases', available: 1, total: 1, lastSync: 50 },
+    ]);
+  });
+
+  it('reports the vulnerability feed, global database, agent keys and enrollment password', () => {
+    expect(
+      getReadyDetails({
+        ready: true,
+        running: true,
+        modules: {
+          'vulnerability-detector': {
+            available: true,
+            enabled: true,
+            status: 'ready',
+            last_successful_update: 10,
+          },
+        },
+      }),
+    ).toEqual([{ resource: 'Vulnerability feed', lastSync: 10 }]);
+    expect(
+      getReadyDetails({
+        ready: true,
+        running: true,
+        global: { available: true },
+      }),
+    ).toEqual([{ resource: 'Global database', note: 'Available' }]);
+    expect(
+      getReadyDetails({
+        ready: true,
+        running: true,
+        keystore: { agents_loaded: 1 },
+        enrollment_password: { ready: true },
+      }),
+    ).toEqual([
+      { resource: 'Agent keys', note: '1 agent loaded' },
+      { resource: 'Enrollment password', note: 'Ready' },
+    ]);
+  });
+
+  it('skips a disabled vulnerability feed and daemons that send nothing more', () => {
+    expect(
+      getReadyDetails({
+        ready: true,
+        running: true,
+        modules: { 'vulnerability-detector': { enabled: false } },
+      }),
+    ).toEqual([]);
+    expect(getReadyDetails({ ready: true, running: true })).toEqual([]);
   });
 });
