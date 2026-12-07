@@ -88,6 +88,12 @@ $wzSettingsCardPillHeight: $wzSettingsCardPillLineHeight +
      that page is not entitled to it. Only the block is capped, not the card. */
   &__description {
     max-width: $wzProseMeasure;
+
+    // A description split into bullets (one per mode or action): a little air between them so each
+    // reads as its own item rather than one wrapped paragraph.
+    li + li {
+      margin-block-start: $euiSizeXS;
+    }
   }
 
   /* A field's help text when it sits BESIDE the field instead of under it (the Conversation-history

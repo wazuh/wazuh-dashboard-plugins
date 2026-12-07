@@ -1453,14 +1453,52 @@ describe('SettingsPage — in-card layout and hierarchy', () => {
 
     // With privacy mode off, only Never send fields are dropped; nothing is masked.
     expect(
-      screen.getByText(
-        /when privacy mode is on, text typed into chat is scanned/i,
-      ),
-    ).toBeTruthy();
+      screen.getByText(/text typed into chat is scanned/i).closest('li'),
+    ).toHaveTextContent(/^privacy mode on:/i);
     expect(
-      screen.getByText(/anonymize — only while privacy mode is on/i),
-    ).toBeTruthy();
-    expect(screen.getByText(/never send — in both modes/i)).toBeTruthy();
+      screen
+        .getByText(/a pseudonym, only while privacy mode is on/i)
+        .closest('li'),
+    ).toHaveTextContent(/^anonymize:/i);
+    expect(
+      screen.getByText(/nothing, in both modes/i).closest('li'),
+    ).toHaveTextContent(/^never send:/i);
+  });
+
+  it('breaks the privacy descriptions into a lead sentence and a list, with key terms in bold', async () => {
+    render(
+      <SettingsPageWithRouter
+        core={coreMock}
+        onProvidersChanged={jest.fn()}
+        initialEntries={['/settings?tab=privacy']}
+      />,
+    );
+    await screen.findByText(/enable privacy mode by default/i);
+
+    const descriptions = Array.from(
+      document.querySelectorAll<HTMLElement>('.wzSettingsCard__description'),
+    ).filter(description => description.querySelector('ul'));
+    // Global settings (one bullet per mode) and Field policy (one bullet per action).
+    expect(
+      descriptions.map(
+        description => description.querySelectorAll('li').length,
+      ),
+    ).toEqual([2, 3]);
+    expect(
+      Array.from(descriptions[0].querySelectorAll('strong')).map(
+        bold => bold.textContent,
+      ),
+    ).toEqual([
+      'Privacy mode off',
+      'Never send',
+      'Privacy mode on',
+      'may still reach the provider unmasked',
+    ]);
+    expect(
+      Array.from(descriptions[1].querySelectorAll('strong')).map(
+        bold => bold.textContent,
+      ),
+    ).toEqual(['Allow', 'Anonymize', 'Never send']);
   });
 
   it('puts the retention field and its explanation side by side', async () => {

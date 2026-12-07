@@ -34,6 +34,7 @@ import {
   EuiFieldNumber,
 } from '@elastic/eui';
 import { i18n } from '@osd/i18n';
+import { FormattedMessage } from '@osd/i18n/react';
 import { CoreStart } from '../../../../../src/core/public';
 import {
   ASSISTANT_SETTINGS_CHANGED_EVENT,
@@ -56,6 +57,144 @@ import {
   outcomeFromTestResult,
   SLOW_TEST_LATENCY_MS,
 } from './provider-status';
+
+/**
+ * The Privacy tab's global settings description: a lead sentence, then one bullet per privacy
+ * mode, so an admin can find what each mode does without reading a whole paragraph.
+ *
+ * NF-1 UX fix: scoped explicitly to Wazuh finding data (the field-policy pipeline this control
+ * governs) — the previous wording didn't say whose data it covered, which read as also covering
+ * whatever the user types into chat. See chat-page.tsx's matching `chat.privacy.explainOn`/
+ * `explainOff` comment for the full rationale; wording intentionally stays in sync between the two.
+ * F9: the typed-text bullet states what is and is not covered, rather than a flat "not covered".
+ * Adversarial round 2: "domain names", not "hostnames" — a fresh bare hostname is not
+ * unconditionally scanned, only a dotted domain name/FQDN is; the bare case is covered separately
+ * by "identifiers already seen in the session".
+ */
+const PrivacyGlobalDescription: React.FC = () => (
+  <>
+    <p>
+      {i18n.translate('wazuhAiAssistant.settings.privacy.descriptionLead', {
+        defaultMessage:
+          'Control whether Wazuh finding data is anonymized before reaching the configured AI provider.',
+      })}
+    </p>
+    <ul>
+      <li>
+        <FormattedMessage
+          id='wazuhAiAssistant.settings.privacy.descriptionOff'
+          defaultMessage='{mode}: hostnames, IP addresses, usernames, process command lines, and finding/rule text leave the cluster as-is. Only fields set to {neverSend} are dropped.'
+          values={{
+            mode: (
+              <strong>
+                {i18n.translate(
+                  'wazuhAiAssistant.settings.privacy.descriptionOffMode',
+                  { defaultMessage: 'Privacy mode off' },
+                )}
+              </strong>
+            ),
+            neverSend: (
+              <strong>
+                {i18n.translate(
+                  'wazuhAiAssistant.settings.privacy.descriptionNeverSend',
+                  { defaultMessage: 'Never send' },
+                )}
+              </strong>
+            ),
+          }}
+        />
+      </li>
+      <li>
+        <FormattedMessage
+          id='wazuhAiAssistant.settings.privacy.descriptionOn'
+          defaultMessage='{mode}: text typed into chat is scanned for IP addresses, domain names, and identifiers already seen in the session. Other identifiers typed into chat {unmasked}.'
+          values={{
+            mode: (
+              <strong>
+                {i18n.translate(
+                  'wazuhAiAssistant.settings.privacy.descriptionOnMode',
+                  { defaultMessage: 'Privacy mode on' },
+                )}
+              </strong>
+            ),
+            unmasked: (
+              <strong>
+                {i18n.translate(
+                  'wazuhAiAssistant.settings.privacy.descriptionUnmasked',
+                  { defaultMessage: 'may still reach the provider unmasked' },
+                )}
+              </strong>
+            ),
+          }}
+        />
+      </li>
+    </ul>
+  </>
+);
+
+/**
+ * The field policy description: what the AI provider gets per field, one bullet per action.
+ *
+ * "Allow" deliberately does not promise the "real value": with privacy mode on, an allowed prose
+ * field still has known identifiers pseudonymized by the server-side scrub, so the copy avoids
+ * promising byte-verbatim delivery this product does not give.
+ */
+const FieldPolicyDescription: React.FC = () => {
+  const action = (label: string) => <strong>{label}</strong>;
+  return (
+    <>
+      <p>
+        {i18n.translate('wazuhAiAssistant.settings.privacy.fieldPolicyLead', {
+          defaultMessage: 'What the AI provider gets per field:',
+        })}
+      </p>
+      <ul>
+        <li>
+          <FormattedMessage
+            id='wazuhAiAssistant.settings.privacy.fieldPolicyAllow'
+            defaultMessage='{action}: the value. In privacy mode, known identifiers in it are still pseudonymized.'
+            values={{
+              action: action(
+                i18n.translate(
+                  'wazuhAiAssistant.settings.privacy.fieldPolicyAllowAction',
+                  { defaultMessage: 'Allow' },
+                ),
+              ),
+            }}
+          />
+        </li>
+        <li>
+          <FormattedMessage
+            id='wazuhAiAssistant.settings.privacy.fieldPolicyAnonymize'
+            defaultMessage='{action}: a pseudonym, only while privacy mode is on. With it off, the real value is sent.'
+            values={{
+              action: action(
+                i18n.translate(
+                  'wazuhAiAssistant.settings.privacy.fieldPolicyAnonymizeAction',
+                  { defaultMessage: 'Anonymize' },
+                ),
+              ),
+            }}
+          />
+        </li>
+        <li>
+          <FormattedMessage
+            id='wazuhAiAssistant.settings.privacy.fieldPolicyNever'
+            defaultMessage='{action}: nothing, in both modes.'
+            values={{
+              action: action(
+                i18n.translate(
+                  'wazuhAiAssistant.settings.privacy.fieldPolicyNeverAction',
+                  { defaultMessage: 'Never send' },
+                ),
+              ),
+            }}
+          />
+        </li>
+      </ul>
+    </>
+  );
+};
 
 interface SettingsPageProps {
   core: CoreStart;
@@ -279,7 +418,8 @@ function middleTruncate(value: string, maxLength = 28): string {
  * itself is never altered. */
 const SectionCard: React.FC<{
   pillLabel: string;
-  description?: string;
+  /** A plain sentence renders as one paragraph; a node (paragraphs, a list) renders as given. */
+  description?: React.ReactNode;
   children: React.ReactNode;
 }> = ({ pillLabel, description, children }) => (
   <div className='wzSettingsCard'>
@@ -304,7 +444,11 @@ const SectionCard: React.FC<{
             color='subdued'
             className='wzSettingsCard__description'
           >
-            <p>{description}</p>
+            {typeof description === 'string' ? (
+              <p>{description}</p>
+            ) : (
+              description
+            )}
           </EuiText>
           <EuiSpacer size='m' />
         </>
@@ -1845,27 +1989,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 defaultMessage: 'Global settings',
               },
             )}
-            description={i18n.translate(
-              'wazuhAiAssistant.settings.privacy.description',
-              {
-                // NF-1 UX fix: scoped explicitly to Wazuh finding data (the field-policy pipeline
-                // this control governs) — the previous wording didn't say whose data it covered,
-                // which read as also covering whatever the user types into chat. See chat-page.tsx's
-                // matching `chat.privacy.explainOn`/`explainOff` comment for the full rationale;
-                // wording intentionally stays in sync between the two.
-                // F9: "Text typed into chat is not automatically covered by this setting" was a
-                // flat denial that under-promised and contradicted the pipeline (typed IPs/dotted
-                // FQDNs are scanned, and NF-1 additionally scans for identifiers already seen this
-                // session) — replaced with an accurate, equally short statement of what is and is
-                // not covered, in the same impersonal register as the rest of this description.
-                // Adversarial round 2: narrowed "hostnames" to "domain names" in the second
-                // sentence — a fresh bare hostname is not unconditionally scanned, only a dotted
-                // domain name/FQDN is; the bare case is covered separately by "identifiers already
-                // seen in the session".
-                defaultMessage:
-                  'Control whether Wazuh finding data is anonymized before reaching the configured AI provider. When privacy mode is off, hostnames, IP addresses, usernames, process command lines, and finding/rule text leave the cluster as-is; only fields set to Never send are dropped. When privacy mode is on, text typed into chat is scanned for IP addresses, domain names, and identifiers already seen in the session; other identifiers typed into chat may still reach the provider unmasked.',
-              },
-            )}
+            description={<PrivacyGlobalDescription />}
           >
             {settingsLoadError && (
               <>
@@ -1967,17 +2091,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     defaultMessage: 'Field policy',
                   },
                 )}
-                description={i18n.translate(
-                  'wazuhAiAssistant.settings.privacy.fieldPolicyHelp',
-                  {
-                    // "Allow" deliberately does not promise the "real value": with privacy mode
-                    // on, an allowed prose field still has known identifiers pseudonymized by the
-                    // server-side scrub, so the copy avoids promising byte-verbatim delivery this
-                    // product does not give.
-                    defaultMessage:
-                      'What the AI provider gets per field: the value (Allow — in privacy mode, known identifiers in it are still pseudonymized), a pseudonym (Anonymize — only while privacy mode is on; with it off, the real value is sent), or nothing (Never send — in both modes).',
-                  },
-                )}
+                description={<FieldPolicyDescription />}
               >
                 <FieldPolicyList
                   entries={fieldPolicyDraft}
