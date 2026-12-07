@@ -105,13 +105,6 @@ $wzSettingsCardPillHeight: $wzSettingsCardPillLineHeight +
     padding-block-start: 24px;
   }
 
-  /* The rule above a card's Save button, held to the same measure as the content it closes. A
-     full-bleed 1150px hairline over a 200px button read as a section divider rather than as that
-     button's own footer (audit §4.4). */
-  &__actionsRule {
-    max-width: $wzProseMeasure;
-  }
-
   /* Per-provider privacy override rows (settings-page.tsx): a bare `EuiSpacer` between rows read
      as a table with orphaned gaps rather than a coherent list, because nothing marked where one
      row ended and the next began. A hairline under each row (not the last — no trailing rule
@@ -263,4 +256,17 @@ $wzSettingsCardPillHeight: $wzSettingsCardPillLineHeight +
   display: block;
   max-width: 100%;
   min-width: 0;
+}
+
+/* Field policy groups (field-policy-list.tsx): a hairline between the collapsible groups, the same
+   seam the per-provider rows use, so the group headers read as one list rather than loose links. */
+.wzFieldPolicy__group {
+  border-bottom: 1px solid $euiColorLightShade;
+}
+
+/* The internal id under a field's readable label: secondary text, so it drops the inline code
+   block's own padding (EuiCode renders a `.euiCodeBlock` span) and lines up with the label above
+   it. */
+.wzFieldPolicy__name .euiCodeBlock {
+  padding: 0;
 }
