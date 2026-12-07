@@ -23,9 +23,43 @@ const SERVER_ENDPOINT_SETTINGS = [
   { field: 'path', setting: 'enrollment.path' },
 ] as const;
 
+type ServerEndpointOverrides = Record<keyof ServerEndpointFields, boolean>;
+
+/* A setting forced through `uiSettings.overrides` in the configuration file
+cannot be saved, so the forms lock its input to the forced value. */
+export const getServerEndpointOverrides = (): ServerEndpointOverrides =>
+  Object.fromEntries(
+    SERVER_ENDPOINT_SETTINGS.map(({ field, setting }) => [
+      field,
+      getUiSettings().isOverridden(setting),
+    ]),
+  ) as ServerEndpointOverrides;
+
+/* The props that lock a form field to its forced value, with the reason shown
+over the input. */
+export const getOverriddenFieldProps = (isOverridden: boolean) =>
+  isOverridden
+    ? {
+        disabled: true,
+        disabledReason: i18n.translate(
+          'wazuh.common.rememberServerEndpoint.overriddenFieldTooltip',
+          {
+            defaultMessage:
+              'This value is set in the dashboard configuration file and cannot be changed here.',
+          },
+        ),
+      }
+    : {};
+
 export const useRememberServerEndpoint = (fields: ServerEndpointFields) => {
   const dispatch = useDispatch();
   const [isRemembered, setIsRemembered] = useState(false);
+  /* The endpoint is remembered as a whole, so a single forced setting already
+  fixes what the forms are prefilled with: the switch stays on and cannot be
+  turned off. */
+  const [isOverridden] = useState(() =>
+    Object.values(getServerEndpointOverrides()).some(Boolean),
+  );
   /* What was last saved, so returning to the form shows the switch already on
   for the endpoint it is prefilled with. */
   const [savedEndpoint, setSavedEndpoint] = useState<unknown[]>(() =>
@@ -75,6 +109,9 @@ export const useRememberServerEndpoint = (fields: ServerEndpointFields) => {
   };
 
   const onToggle = async (checked: boolean) => {
+    if (isOverridden) {
+      return;
+    }
     setIsRemembered(checked);
     if (!checked) {
       return;
@@ -87,6 +124,7 @@ export const useRememberServerEndpoint = (fields: ServerEndpointFields) => {
   };
 
   const isDisabled =
+    isOverridden ||
     !fields.address.value ||
     SERVER_ENDPOINT_SETTINGS.some(({ field }) => !!fields[field].error);
 
@@ -100,5 +138,10 @@ export const useRememberServerEndpoint = (fields: ServerEndpointFields) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...currentEndpoint, savedEndpoint]);
 
-  return { isRemembered, isDisabled, onToggle };
+  return {
+    isRemembered: isOverridden || isRemembered,
+    isDisabled,
+    isOverridden,
+    onToggle,
+  };
 };

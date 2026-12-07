@@ -307,7 +307,7 @@ export const WAZUH_MODULES = {
   },
   devTools: {
     title: i18n.translate('wazuh.common.modules.devTools.title', {
-      defaultMessage: 'API console',
+      defaultMessage: 'Dev Tools',
     }),
     appId: 'api-console',
     description: i18n.translate('wazuh.common.modules.devTools.description', {
