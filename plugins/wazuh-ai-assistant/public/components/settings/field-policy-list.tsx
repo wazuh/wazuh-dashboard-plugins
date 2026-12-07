@@ -374,7 +374,9 @@ export const FieldPolicyList: React.FC<FieldPolicyListProps> = ({
           {newRows.length > 0 && (
             <>
               <EuiSpacer size='s' />
-              {newRows.map(renderRow)}
+              <div className='wzFieldPolicy__newRows'>
+                {newRows.map(renderRow)}
+              </div>
             </>
           )}
           <EuiSpacer size='s' />

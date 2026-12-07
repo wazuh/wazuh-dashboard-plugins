@@ -102,6 +102,9 @@ $wzSettingsCardPillHeight: $wzSettingsCardPillLineHeight +
   &__fieldHelp {
     color: $euiColorDarkShade;
     font-size: $euiFontSizeXS;
+    // The help slot's own line height (EUI's `euiFontSizeXS` mixin): without it the sentence
+    // inherits 12px and its two lines touch.
+    line-height: $euiLineHeight;
     padding-block-start: 24px;
   }
 
@@ -262,6 +265,12 @@ $wzSettingsCardPillHeight: $wzSettingsCardPillLineHeight +
    seam the per-provider rows use, so the group headers read as one list rather than loose links. */
 .wzFieldPolicy__group {
   border-bottom: 1px solid $euiColorLightShade;
+}
+
+/* Rows added with "Add field" sit outside any group, so they get the group body's own inline
+   padding (`EuiAccordion paddingSize='s'`) to keep their controls in the same columns. */
+.wzFieldPolicy__newRows {
+  padding-inline: $euiSizeS;
 }
 
 /* The internal id under a field's readable label: secondary text, so it drops the inline code
