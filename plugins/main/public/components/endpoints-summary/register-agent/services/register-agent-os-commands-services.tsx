@@ -76,12 +76,15 @@ export const getDEBARM64InstallCommand = (
 
 /******* RPM *******/
 
+// Imported first: rpm 6 (Fedora 45) refuses packages signed with an unknown key.
+const RPM_GPG_KEY_URL = 'https://packages.wazuh.com/key/GPG-KEY-WAZUH';
+
 export const getRPMAMD64InstallCommand = (
   props: tOSEntryInstallCommand<tOptionalParameters>,
 ) => {
   const { optionals, urlPackage, wazuhVersion, architecture } = props;
   const packageName = `wazuh-agent-${wazuhVersion}-1.x86_64.rpm`;
-  return `curl -o ${packageName} ${urlPackage} && sudo ${
+  return `sudo rpm --import ${RPM_GPG_KEY_URL} && curl -o ${packageName} ${urlPackage} && sudo ${
     optionals && getAllOptionals(optionals)
   }rpm -ihv ${packageName}`;
 };
@@ -91,7 +94,7 @@ export const getRPMARM64InstallCommand = (
 ) => {
   const { optionals, urlPackage, wazuhVersion, architecture } = props;
   const packageName = `wazuh-agent-${wazuhVersion}-1.aarch64.rpm`;
-  return `curl -o ${packageName} ${urlPackage} && sudo ${
+  return `sudo rpm --import ${RPM_GPG_KEY_URL} && curl -o ${packageName} ${urlPackage} && sudo ${
     optionals && getAllOptionals(optionals)
   }rpm -ihv ${packageName}`;
 };
