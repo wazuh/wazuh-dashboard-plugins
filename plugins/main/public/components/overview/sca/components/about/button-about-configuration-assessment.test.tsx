@@ -28,7 +28,16 @@ describe('ButtonAboutConfigurationAssessment', () => {
       'Failed',
       'Not applicable',
       'Score',
+      'When results update',
+      'It does not start a scan.',
+      'To scan sooner, restart the agent',
     ].forEach(term => expect(flyout).toHaveTextContent(term));
+    expect(
+      screen.getByRole('link', { name: /change the scan interval/ }),
+    ).toHaveAttribute(
+      'href',
+      'https://docs.example/user-manual/reference/ossec-conf/sca.html',
+    );
     const link = screen.getByRole('link', { name: /documentation/ });
     expect(link).toHaveAttribute(
       'href',

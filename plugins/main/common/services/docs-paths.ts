@@ -27,6 +27,8 @@ export const DOCS_PATHS = {
   malwareDetection: 'user-manual/capabilities/malware-detection/index.html',
   configurationAssessment:
     'user-manual/capabilities/sec-config-assessment/index.html',
+  /** Scan interval and scan on start settings of the agent. */
+  configurationAssessmentSettings: 'user-manual/reference/ossec-conf/sca.html',
   itHygiene: 'user-manual/capabilities/system-inventory/index.html',
   itHygieneFields:
     'user-manual/capabilities/system-inventory/available-inventory-fields.html',
