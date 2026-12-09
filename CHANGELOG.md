@@ -6,6 +6,7 @@
 | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 |                                                                       | Support for Wazuh 5.0.1                                                                                                                                                    |
 | [#9351](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9351) | Added a **When results update** section to the `Configuration Assessment` About flyout: how often agents scan, how to scan sooner and that reloading does not start a scan |
+| [#9717](https://github.com/wazuh/wazuh-dashboard-plugins/pull/9717)   | Added on Server status what keeps each daemon from being ready, all the details each daemon reports and a link to its logs                                                 |
 
 ### Changed
 

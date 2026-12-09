@@ -1,0 +1,238 @@
+.wzDaemonReadiness__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  grid-auto-rows: 1fr;
+  gap: $euiSizeS;
+}
+
+// The popover wraps the tile: both fill the grid cell.
+.wzDaemonReadiness__cell,
+.wzDaemonReadiness__cell > .euiPopover__anchor {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+
+.wzDaemonReadiness__tile {
+  display: flex;
+  align-items: center;
+  gap: $euiSizeS;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: $euiSizeS;
+  border: $euiBorderThin;
+  border-radius: $euiBorderRadius;
+  background: $euiColorEmptyShade;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color $euiAnimSpeedFast ease-in,
+    box-shadow $euiAnimSpeedFast ease-in;
+
+  &:hover,
+  &--open {
+    border-color: $euiColorPrimary;
+    box-shadow: 0 1px 4px transparentize($euiShadowColor, 0.85);
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-color: $euiColorPrimary;
+    box-shadow: 0 0 0 2px transparentize($euiColorPrimary, 0.7);
+  }
+
+  &:hover .wzDaemonReadiness__chevron,
+  &:focus-visible .wzDaemonReadiness__chevron,
+  &--open .wzDaemonReadiness__chevron {
+    opacity: 1;
+  }
+
+  &--open .wzDaemonReadiness__chevron {
+    transform: rotate(180deg);
+  }
+}
+
+// Seen on hover and focus: the border change alone says the tile opens something.
+.wzDaemonReadiness__chevron {
+  flex-shrink: 0;
+  margin-left: auto;
+  opacity: 0.5;
+  transition: opacity $euiAnimSpeedFast ease-in,
+    transform $euiAnimSpeedFast ease-in;
+}
+
+.wzDaemonReadiness__bubble {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: $euiSizeXL;
+  height: $euiSizeXL;
+  border-radius: 50%;
+  background: $euiColorLightestShade;
+
+  &--warning {
+    background: transparentize($euiColorWarning, 0.85);
+  }
+
+  &--danger {
+    background: transparentize($euiColorDanger, 0.88);
+  }
+}
+
+.wzDaemonReadiness__shrink {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.wzDaemonReadiness__oneLine {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.wzDaemonReadiness__popover {
+  width: 420px;
+  outline: none;
+  max-width: calc(100vw - #{$euiSizeXL});
+}
+
+// Header and footer stay; the body scrolls.
+.wzDaemonReadiness__popoverBody {
+  display: grid;
+  gap: $euiSizeM;
+  max-height: 60vh;
+  padding: $euiSizeS;
+  overflow-y: auto;
+}
+
+// Right under the header, whose border already separates it.
+.wzDaemonReadiness__popoverBody
+  > .wzDaemonDetails:first-child
+  > .wzDaemonDetails__group:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.wzDaemonReadiness__blockers {
+  display: grid;
+  gap: $euiSizeS;
+}
+
+// Groups and their entries, at any depth.
+.wzDaemonDetails {
+  display: grid;
+  gap: $euiSizeS;
+  min-width: 0;
+}
+
+// A shared minimum width keeps the values of sibling sections in one column.
+.wzDaemonDetails__fields {
+  display: grid;
+  grid-template-columns: minmax(120px, max-content) minmax(0, 1fr);
+  gap: $euiSizeXS $euiSizeM;
+  margin: 0;
+}
+
+.wzDaemonDetails__field {
+  display: contents;
+
+  dt,
+  dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.wzDaemonDetails__section {
+  display: grid;
+  gap: $euiSizeXS;
+}
+
+.wzDaemonDetails__group {
+  border-top: $euiBorderThin;
+  padding-top: $euiSizeS;
+
+  .euiAccordion__triggerWrapper {
+    padding-bottom: $euiSizeXS;
+  }
+}
+
+// Name, state, time and arrow line up across the entries of a group.
+.wzDaemonDetails__rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto $euiSize;
+  column-gap: $euiSizeM;
+  padding: $euiSizeXS 0 $euiSizeS;
+}
+
+.wzDaemonDetails__row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  padding: 2px $euiSizeXS;
+  border-radius: $euiBorderRadius;
+
+  &--button {
+    width: 100%;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: $euiColorLightestShade;
+    }
+
+    &:focus-visible {
+      outline: 2px solid transparentize($euiColorPrimary, 0.5);
+    }
+  }
+}
+
+.wzDaemonDetails__name {
+  display: flex;
+  align-items: center;
+  gap: $euiSizeXS;
+  min-width: 0;
+}
+
+.wzDaemonDetails__dot {
+  flex-shrink: 0;
+  width: $euiSizeM;
+}
+
+.wzDaemonDetails__ellipsis {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.wzDaemonDetails__entryDetails {
+  grid-column: 1 / -1;
+  margin: $euiSizeXS 0 $euiSizeS ($euiSizeM + $euiSizeXS * 2);
+  padding-left: $euiSizeS;
+  border-left: $euiBorderThin;
+}
+
+.wzDaemonDetails__hash {
+  display: inline-flex;
+  align-items: center;
+  gap: $euiSizeXS;
+
+  code {
+    font-family: $euiCodeFontFamily;
+  }
+}
+
+.wzDaemonReadiness__spinner {
+  margin-right: $euiSizeXS;
+  vertical-align: middle;
+}
