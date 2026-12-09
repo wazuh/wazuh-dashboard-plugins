@@ -19,13 +19,22 @@ import {
   CommonProps,
 } from '@elastic/eui';
 import { tFilter } from '../data-source';
-//@ts-ignore
 import { MultiSelect } from './components';
 import { getCustomValueSuggestion } from '../../../components/overview/office/panel/config/helpers/helper-value-suggestion';
 import { I18nProvider } from '@osd/i18n/react';
 import { tUseSearchBarProps } from '../search-bar/use-search-bar';
 import { WzSearchBar } from '../search-bar/search-bar';
 import { MultiSelectInput } from './components/multi-select-input';
+import {
+  buildFilterInputMeta,
+  buildFilterInputQuery,
+  FilterInputOption,
+  FilterInputPreset,
+  getFilterInputAlias,
+  getFilterInputField,
+  getFilterInputOption,
+  getFilterInputParams,
+} from './filter-input-presets';
 
 interface FilterInput {
   type: string;
@@ -33,6 +42,10 @@ interface FilterInput {
   placeholder: string;
   filterByKey?: boolean;
   options?: string[];
+  /** Predefined options, always listed, that add their own query. */
+  presets?: FilterInputPreset[];
+  /** Title of the section of the presets. */
+  presetsTitle?: string;
 }
 
 export type CustomSearchBarProps = {
@@ -49,6 +62,36 @@ export type CustomSearchBarProps = {
 };
 
 const frozenFilterDrillDownValue = Object.freeze({ field: '', value: '' });
+
+const QueryPopover = ({
+  query,
+}: {
+  query: string | Record<string, unknown>;
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <EuiPopover
+      button={
+        <EuiButtonEmpty
+          iconType='wsSearch'
+          iconSide='right'
+          size='s'
+          isDisabled={!query}
+          onClick={() => setIsOpen(state => !state)}
+        >
+          {i18n.translate('wazuh.common.customSearchBar.queryButton', {
+            defaultMessage: 'Query',
+          })}
+        </EuiButtonEmpty>
+      }
+      isOpen={isOpen}
+      closePopover={() => setIsOpen(false)}
+    >
+      {typeof query === 'string' ? query : JSON.stringify(query)}
+    </EuiPopover>
+  );
+};
 
 export const CustomSearchBar = ({
   filterInputs,
@@ -81,21 +124,12 @@ export const CustomSearchBar = ({
   const [selectedOptions, setSelectedOptions] = useState<string[][]>(
     defaultSelectedOptions(),
   );
-  const [values, setValues] = useState<any[]>([]);
+  const [values, setValues] = useState<FilterInputOption[]>([]);
   const [selectReference, setSelectReference] = useState<string>('');
-
-  useEffect(() => {
-    setPluginPlatformFilters(values, selectReference);
-    refreshCustomSelectedFilter();
-  }, [values, selectReference]);
-
-  useEffect(() => {
-    refreshCustomSelectedFilter();
-  }, [filters, fixedFilters]);
 
   const checkSelectDrillDownValue = (key: string) => {
     return filterDrillDownValue.field === key &&
-      filterDrillDownValue.value != ''
+      filterDrillDownValue.value !== ''
       ? true
       : false;
   };
@@ -104,46 +138,38 @@ export const CustomSearchBar = ({
     setAvancedFiltersState(state => !state);
   };
 
-  const buildCustomFilter = (values?: FilterInput[]): Filter => {
-    const newFilters = values?.map(element => ({
-      match_phrase: {
-        [element.value]: {
-          query: element.filterByKey ? element.key : element.label,
-        },
-      },
-    }));
-    const params = values.map(item =>
-      item.filterByKey ? item.key.toString() : item.label,
+  const buildCustomFilter = (values: FilterInputOption[]): Filter => {
+    const filterInput = filterInputs.find(
+      input => input.key === values[0].value,
     );
+    const presets = filterInput?.presets;
+    const query = buildFilterInputQuery(values, presets);
     const meta: FilterMeta = {
       disabled: false,
       negate: false,
-      key: values[0].value,
-      params: params,
-      alias: null,
-      type: 'phrases',
-      value: params.join(','),
+      ...buildFilterInputMeta(values, query),
+      // The pill shows the preset labels instead of the preset ids stored in the params
+      alias: presets?.length
+        ? getFilterInputAlias(filterInput.placeholder, values, presets)
+        : null,
       index: indexPattern.id,
     };
     const $state: FilterState = {
       store: FilterStateStore.APP_STATE,
     };
-    const query = {
-      bool: {
-        minimum_should_match: 1,
-        should: newFilters,
-      },
-    };
 
     return { meta, $state, query };
   };
 
-  const setPluginPlatformFilters = (values: any[], selectReference: String) => {
-    let customFilter = [];
+  const setPluginPlatformFilters = (
+    values: FilterInputOption[],
+    selectReference: string,
+  ) => {
+    let customFilter: Filter[] = [];
     const currentFilters = filters.filter(
-      item => item.meta.key != selectReference,
+      item => getFilterInputField(item, filterInputs) !== selectReference,
     );
-    if (values.length != 0) {
+    if (values.length !== 0) {
       customFilter = [buildCustomFilter(values)];
     }
     updateFilters([...currentFilters, ...customFilter]);
@@ -152,19 +178,31 @@ export const CustomSearchBar = ({
   const refreshCustomSelectedFilter = () => {
     setSelectedOptions(defaultSelectedOptions());
     // The dropdown filters could be added like fixed filters and user filters
-    const currentFilters =
-      [...filters, ...fixedFilters]
-        .filter(
-          item =>
-            item.meta.type === 'phrases' &&
-            Object.keys(selectedOptions).includes(item.meta.key),
-        )
-        .map(element => ({
-          params: element.meta.params,
-          key: element.meta.key,
-        })) || [];
+    const currentFilters = [...filters, ...fixedFilters]
+      .map(element => ({
+        params: getFilterInputParams(element, filterInputs),
+        key: getFilterInputField(element, filterInputs),
+      }))
+      .filter(item => item.params);
 
+    const getLabelUserType = element => {
+      const userTypeOptions = getCustomValueSuggestion(
+        'data.office365.UserType',
+      );
+      return userTypeOptions.find(
+        (item, index) => index.toString() === element,
+      );
+    };
     const getFilterCustom = item => {
+      const presets = filterInputs.find(
+        input => input.key === item.key,
+      )?.presets;
+      if (presets?.length) {
+        return item.params.map(element => ({
+          ...getFilterInputOption(element, item.key, presets),
+          checked: 'on',
+        }));
+      }
       // ToDo: Make this generic, without office 365 hardcode
       return item.params.map(element => ({
         checked: 'on',
@@ -177,17 +215,9 @@ export const CustomSearchBar = ({
         filterByKey: item.key === 'data.office365.UserType' ? true : false,
       }));
     };
-    const getLabelUserType = element => {
-      const userTypeOptions = getCustomValueSuggestion(
-        'data.office365.UserType',
-      );
-      return userTypeOptions.find(
-        (item, index) => index.toString() === element,
-      );
-    };
     const filterCustom =
       currentFilters.map(item => getFilterCustom(item)) || [];
-    if (filterCustom.length != 0) {
+    if (filterCustom.length !== 0) {
       filterCustom.forEach(item => {
         item.forEach(element => {
           setSelectedOptions(prevState => ({
@@ -199,18 +229,29 @@ export const CustomSearchBar = ({
     }
   };
 
-  const onChange = (values: any[], id: string) => {
+  const onChange = (values: FilterInputOption[], id: string) => {
     setSelectReference(id);
     setValues(values);
   };
 
   const onRemove = filter => {
-    const currentFilters = filters.filter(item => item.meta.key != filter);
+    const currentFilters = filters.filter(
+      item => getFilterInputField(item, filterInputs) !== filter,
+    );
     updateFilters(currentFilters);
     refreshCustomSelectedFilter();
   };
 
-  const getComponent = (item: any) => {
+  useEffect(() => {
+    setPluginPlatformFilters(values, selectReference);
+    refreshCustomSelectedFilter();
+  }, [values, selectReference]);
+
+  useEffect(() => {
+    refreshCustomSelectedFilter();
+  }, [filters, fixedFilters]);
+
+  const getComponent = (item: FilterInput) => {
     const types: { [key: string]: object } = {
       default: <></>,
       multiSelect: (
@@ -298,31 +339,5 @@ export const CustomSearchBar = ({
         />
       </div>
     </I18nProvider>
-  );
-};
-
-const QueryPopover = ({ query }) => {
-  const [isOpen, setIsOpen] = useState(false);
-
-  return (
-    <EuiPopover
-      button={
-        <EuiButtonEmpty
-          iconType='wsSearch'
-          iconSide='right'
-          size='s'
-          isDisabled={!query}
-          onClick={() => setIsOpen(state => !state)}
-        >
-          {i18n.translate('wazuh.common.customSearchBar.queryButton', {
-            defaultMessage: 'Query',
-          })}
-        </EuiButtonEmpty>
-      }
-      isOpen={isOpen}
-      closePopover={() => setIsOpen(false)}
-    >
-      {query}
-    </EuiPopover>
   );
 };
