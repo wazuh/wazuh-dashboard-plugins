@@ -124,8 +124,7 @@ models).
   **`gemini-3.5-flash-lite`**. Avoid the **`gemini-flash-latest`** alias: Google moves it to each
   new Flash release, so the model behind it changes without notice in the Settings form. In
   December 2026 it pointed to a model that answered HTTP 503 ("high demand"), and the connection
-  test failed. Preview models (`-preview`) work but can be retired on two weeks' notice. Gemini's
-  free tier also caps at **20 requests per day**, which is too low for real use — use a paid key.
+  test failed. Preview models (`-preview`) work but can be retired on two weeks' notice.
 - **AWS Bedrock gateway**: model names carry the gateway's own vendor-namespace prefix, for
   example `openai.gpt-oss-120b` or `mistral.mistral-large-3-675b-instruct` — copy the prefix
   exactly as shown in the Settings form's model suggestions; it is not optional decoration.
