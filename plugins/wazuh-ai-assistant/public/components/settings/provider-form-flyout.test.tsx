@@ -1205,8 +1205,21 @@ describe('ProviderFormFlyout — curated per-vendor model suggestions', () => {
       target: { value: 'https://generativelanguage.googleapis.com/v1beta' },
     });
 
-    expect(screen.getByText('gemini-flash-latest')).toBeInTheDocument();
-    expect(screen.getByText('gemini-3-flash-preview')).toBeInTheDocument();
+    expect(screen.getByText('gemini-3.6-flash')).toBeInTheDocument();
+    expect(screen.getByText('gemini-3.5-flash-lite')).toBeInTheDocument();
+  });
+
+  it('suggests only pinned Gemini model ids, never a moving alias', () => {
+    render(<ProviderFormFlyout {...baseProps} />);
+
+    fireEvent.change(screen.getByLabelText(/endpoint url/i), {
+      target: {
+        value: 'https://generativelanguage.googleapis.com/v1beta/openai',
+      },
+    });
+
+    // `-latest` aliases change model on every Google release; the suggestion must not.
+    expect(screen.queryByText(/-latest$/)).not.toBeInTheDocument();
   });
 
   it('suggests local Ollama models for a localhost:11434 endpoint', () => {
