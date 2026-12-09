@@ -377,19 +377,22 @@ describe('SettingsPage — Test all tests only the filtered set, throttled', () 
   });
 });
 
-describe('SettingsPage — field policy filter', () => {
-  it('shows filter input and hides non-matching fields', async () => {
+/** Opens a field policy group by its accordion button, which names the group. */
+function openFieldPolicyGroup(name: RegExp): void {
+  fireEvent.click(screen.getByRole('button', { name }));
+}
+
+describe('SettingsPage — field policy groups and labels', () => {
+  const renderWithPolicy = (
+    fieldPolicy: Array<{ field: string; action: 'allow' | 'anonymize' }>,
+  ) => {
     mockService.getAssistantSettings.mockResolvedValue({
       privacyDefaultOn: false,
       userCanOverride: true,
       privacyDefaultPerProvider: {},
-      fieldPolicy: [
-        { field: 'agent.name', action: 'allow' },
-        { field: 'source.ip', action: 'anonymize' },
-      ],
+      fieldPolicy,
       conversationRetentionDays: 0,
     });
-
     render(
       <SettingsPageWithRouter
         core={coreMock}
@@ -397,47 +400,59 @@ describe('SettingsPage — field policy filter', () => {
         initialEntries={['/settings?tab=privacy']}
       />,
     );
+  };
 
-    const filterInput = await screen.findByPlaceholderText(/filter fields/i);
-    expect(filterInput).toBeInTheDocument();
+  it('names each field by a readable label, with its id next to it', async () => {
+    renderWithPolicy([
+      { field: 'get_agents/ip', action: 'anonymize' },
+      { field: 'source.user.name', action: 'anonymize' },
+    ]);
 
-    expect(await screen.findByDisplayValue('agent.name')).toBeInTheDocument();
-    expect(screen.getByDisplayValue('source.ip')).toBeInTheDocument();
+    await screen.findByPlaceholderText(/filter fields/i);
+    // Groups start collapsed: the list opens on its group names, not on 150 rows.
+    expect(screen.queryByText('get_agents/ip')).not.toBeInTheDocument();
 
-    fireEvent.change(filterInput, { target: { value: 'agent' } });
+    openFieldPolicyGroup(/^agents$/i);
 
-    expect(screen.getByDisplayValue('agent.name')).toBeInTheDocument();
-    expect(screen.queryByDisplayValue('source.ip')).not.toBeInTheDocument();
+    expect(
+      screen.getByText('Agent IP address (agent list)'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('get_agents/ip')).toBeInTheDocument();
+    // A saved row's id is shown, not offered for editing.
+    expect(screen.queryByDisplayValue('get_agents/ip')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('combobox', {
+        name: /action for agent ip address \(agent list\)/i,
+      }),
+    ).toHaveValue('anonymize');
   });
 
-  it('shows a "no matches" message instead of an empty table when the filter matches nothing', async () => {
-    mockService.getAssistantSettings.mockResolvedValue({
-      privacyDefaultOn: false,
-      userCanOverride: true,
-      privacyDefaultPerProvider: {},
-      fieldPolicy: [{ field: 'agent.name', action: 'allow' }],
-      conversationRetentionDays: 0,
-    });
-
-    render(
-      <SettingsPageWithRouter
-        core={coreMock}
-        onProvidersChanged={jest.fn()}
-        initialEntries={['/settings?tab=privacy']}
-      />,
-    );
+  it('finds a field by its label and opens the group that holds it', async () => {
+    renderWithPolicy([
+      { field: 'wazuh.agent.host.ip', action: 'anonymize' },
+      { field: 'source.ip', action: 'anonymize' },
+    ]);
 
     const filterInput = await screen.findByPlaceholderText(/filter fields/i);
-    // The "Field"/"Action" column heads are table chrome with nothing under them once the
-    // filter matches zero rows — they must go away along with the rows, not linger empty.
-    expect(screen.getByText(/^field$/i)).toBeInTheDocument();
+    fireEvent.change(filterInput, { target: { value: 'source ip address' } });
 
+    expect(screen.getByText(/1 found/i)).toBeInTheDocument();
+    // Opened without a click, because it holds a match.
+    expect(screen.getByText('source.ip')).toBeInTheDocument();
+    expect(screen.queryByText('wazuh.agent.host.ip')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /^agents$/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows a "no matches" message when the filter matches nothing', async () => {
+    renderWithPolicy([{ field: 'wazuh.agent.name', action: 'allow' }]);
+
+    const filterInput = await screen.findByPlaceholderText(/filter fields/i);
     fireEvent.change(filterInput, { target: { value: 'asdf' } });
 
     expect(screen.getByText(/0 found/i)).toBeInTheDocument();
     expect(screen.getByText(/no fields match “asdf”/i)).toBeInTheDocument();
-    expect(screen.queryByText(/^field$/i)).not.toBeInTheDocument();
-    expect(screen.queryByDisplayValue('agent.name')).not.toBeInTheDocument();
     // The search box and "Add field" stay put — a dead-end filter shouldn't strand the admin.
     expect(filterInput).toBeInTheDocument();
     expect(
@@ -445,97 +460,58 @@ describe('SettingsPage — field policy filter', () => {
     ).toBeInTheDocument();
   });
 
-  it('caps the list at 5 rows behind "Show N more"/"Show less" — no collapsible section', async () => {
-    mockService.getAssistantSettings.mockResolvedValue({
-      privacyDefaultOn: false,
-      userCanOverride: true,
-      privacyDefaultPerProvider: {},
-      fieldPolicy: Array.from({ length: 7 }, (_, i) => ({
-        field: `field.${i}`,
-        action: 'allow' as const,
-      })),
-      conversationRetentionDays: 0,
-    });
+  it('keeps a custom field under "Other fields", named by its id', async () => {
+    renderWithPolicy([{ field: 'custom.secret', action: 'anonymize' }]);
 
-    render(
-      <SettingsPageWithRouter
-        core={coreMock}
-        onProvidersChanged={jest.fn()}
-        initialEntries={['/settings?tab=privacy']}
-      />,
-    );
-
-    // No "Field rules (N)" toggle any more — the search box and rows are visible without a click.
     await screen.findByPlaceholderText(/filter fields/i);
-    expect(
-      screen.queryByRole('button', { name: /field rules/i }),
-    ).not.toBeInTheDocument();
-    expect(screen.getByText(/7 found/i)).toBeInTheDocument();
-    expect(screen.getAllByPlaceholderText(/e\.g\. agent\.name/i)).toHaveLength(
-      5,
-    );
-    expect(
-      screen.queryByRole('button', { name: /show less/i }),
-    ).not.toBeInTheDocument();
+    openFieldPolicyGroup(/^other fields$/i);
 
-    fireEvent.click(screen.getByRole('button', { name: /show 2 more/i }));
-
-    expect(screen.getAllByPlaceholderText(/e\.g\. agent\.name/i)).toHaveLength(
-      7,
-    );
+    expect(screen.getByText('custom.secret')).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: /show .* more/i }),
-    ).not.toBeInTheDocument();
-    expect(screen.getByDisplayValue('field.0')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /show less/i }));
-
-    // Back to 5 — but the first 5 (including field.0) were never the ones hidden.
-    expect(screen.getAllByPlaceholderText(/e\.g\. agent\.name/i)).toHaveLength(
-      5,
-    );
-    expect(screen.getByDisplayValue('field.0')).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /show 2 more/i }),
+      screen.getByRole('combobox', { name: /action for custom\.secret/i }),
     ).toBeInTheDocument();
   });
 
-  it('"Add field" reveals only its own new row, not the rest of a collapsed list', async () => {
-    mockService.getAssistantSettings.mockResolvedValue({
-      privacyDefaultOn: false,
-      userCanOverride: true,
-      privacyDefaultPerProvider: {},
-      fieldPolicy: Array.from({ length: 7 }, (_, i) => ({
-        field: `field.${i}`,
-        action: 'allow' as const,
-      })),
-      conversationRetentionDays: 0,
-    });
+  it('"Add field" adds an editable row that shows even under a filter, and saves it', async () => {
+    renderWithPolicy([{ field: 'wazuh.agent.name', action: 'anonymize' }]);
 
-    render(
-      <SettingsPageWithRouter
-        core={coreMock}
-        onProvidersChanged={jest.fn()}
-        initialEntries={['/settings?tab=privacy']}
-      />,
-    );
-
-    await screen.findByPlaceholderText(/filter fields/i);
-    expect(screen.getAllByPlaceholderText(/e\.g\. agent\.name/i)).toHaveLength(
-      5,
-    );
-
+    const filterInput = await screen.findByPlaceholderText(/filter fields/i);
+    fireEvent.change(filterInput, { target: { value: 'asdf' } });
     fireEvent.click(screen.getByRole('button', { name: /add field/i }));
 
-    // 5 existing rows still capped + the 1 new blank row — 6, NOT all 8. Clicking "Add field"
-    // must never dump the rest of an already-collapsed list onto the screen.
-    const rows = screen.getAllByPlaceholderText(/e\.g\. agent\.name/i);
-    expect(rows).toHaveLength(6);
-    expect(rows[rows.length - 1]).toHaveValue('');
-    // "Show N more" still offers the 2 existing rows that stayed hidden (7 existing - 5 visible).
+    const newRow = screen.getByPlaceholderText(/e\.g\. agent\.name/i);
+    expect(newRow).toHaveValue('');
+    fireEvent.change(newRow, { target: { value: 'custom.secret' } });
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() =>
+      expect(mockService.updateAssistantSettings).toHaveBeenCalled(),
+    );
     expect(
-      screen.getByRole('button', { name: /show 2 more/i }),
-    ).toBeInTheDocument();
+      mockService.updateAssistantSettings.mock.calls[0][0].fieldPolicy,
+    ).toEqual([
+      { field: 'wazuh.agent.name', action: 'anonymize' },
+      { field: 'custom.secret', action: 'anonymize' },
+    ]);
+  });
+
+  it('removes a field from the draft by its labelled remove button', async () => {
+    renderWithPolicy([
+      { field: 'wazuh.agent.name', action: 'anonymize' },
+      { field: 'wazuh.agent.id', action: 'allow' },
+    ]);
+
+    await screen.findByPlaceholderText(/filter fields/i);
+    openFieldPolicyGroup(/^agents$/i);
+    fireEvent.click(screen.getByRole('button', { name: /remove agent id/i }));
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() =>
+      expect(mockService.updateAssistantSettings).toHaveBeenCalled(),
+    );
+    expect(
+      mockService.updateAssistantSettings.mock.calls[0][0].fieldPolicy,
+    ).toEqual([{ field: 'wazuh.agent.name', action: 'anonymize' }]);
   });
 });
 
@@ -546,7 +522,9 @@ describe('SettingsPage — field policy filter', () => {
 // implementation coercing it on load/display — that a row nobody touched still round-trips as
 // `allow-scan`, not `allow`.
 describe('SettingsPage — field policy action select (symmetry pass)', () => {
-  const renderOnPrivacyTab = () =>
+  // Every case below holds one field in the "Software and registry" group, opened here so its row
+  // renders (groups start collapsed).
+  const renderOnPrivacyTab = async () => {
     render(
       <SettingsPageWithRouter
         core={coreMock}
@@ -554,19 +532,22 @@ describe('SettingsPage — field policy action select (symmetry pass)', () => {
         initialEntries={['/settings?tab=privacy']}
       />,
     );
+    await screen.findByPlaceholderText(/filter fields/i);
+    openFieldPolicyGroup(/^software and registry$/i);
+  };
 
   it('offers exactly three action options, with no allow-scan among them', async () => {
     mockService.getAssistantSettings.mockResolvedValue({
       privacyDefaultOn: false,
       userCanOverride: true,
       privacyDefaultPerProvider: {},
-      fieldPolicy: [{ field: 'agent.name', action: 'allow' }],
+      fieldPolicy: [{ field: 'package.name', action: 'allow' }],
       conversationRetentionDays: 0,
     });
-    renderOnPrivacyTab();
+    await renderOnPrivacyTab();
 
     const actionSelect = await screen.findByRole('combobox', {
-      name: /^action$/i,
+      name: /^action for package name$/i,
     });
     const optionTexts = within(actionSelect)
       .getAllByRole('option')
@@ -582,10 +563,10 @@ describe('SettingsPage — field policy action select (symmetry pass)', () => {
       fieldPolicy: [{ field: 'package.name', action: 'allow-scan' }],
       conversationRetentionDays: 0,
     });
-    renderOnPrivacyTab();
+    await renderOnPrivacyTab();
 
     const actionSelect = await screen.findByRole('combobox', {
-      name: /^action$/i,
+      name: /^action for package name$/i,
     });
     expect(actionSelect).toHaveValue('allow');
     // Scoped to this field row specifically (not the whole document): the privacy tab's own
@@ -594,7 +575,9 @@ describe('SettingsPage — field policy action select (symmetry pass)', () => {
     // that unrelated text. What this test actually guards is narrower: THIS row's own controls
     // must not leak the internal "allow-scan" action name/wording anywhere near the collapsed
     // "Allow" display.
-    const row = actionSelect.closest('.euiFlexGroup') as HTMLElement;
+    const row = actionSelect.closest(
+      '[data-test-subj="fieldPolicyRow"]',
+    ) as HTMLElement;
     expect(row).not.toBeNull();
     expect(within(row).queryByText(/scanned/i)).not.toBeInTheDocument();
   });
@@ -607,9 +590,11 @@ describe('SettingsPage — field policy action select (symmetry pass)', () => {
       fieldPolicy: [{ field: 'package.name', action: 'allow-scan' }],
       conversationRetentionDays: 0,
     });
-    renderOnPrivacyTab();
+    await renderOnPrivacyTab();
 
-    await screen.findByRole('combobox', { name: /^action$/i });
+    await screen.findByRole('combobox', {
+      name: /^action for package name$/i,
+    });
     // Nothing about the field-policy row itself is touched — dirty state is raised through an
     // unrelated switch instead, purely to make the (otherwise legitimately disabled-while-clean)
     // Save button clickable, so the save this test inspects is genuinely a no-op on this row.
@@ -640,10 +625,10 @@ describe('SettingsPage — field policy action select (symmetry pass)', () => {
       fieldPolicy: [{ field: 'package.name', action: 'allow-scan' }],
       conversationRetentionDays: 0,
     });
-    renderOnPrivacyTab();
+    await renderOnPrivacyTab();
 
     const actionSelect = await screen.findByRole('combobox', {
-      name: /^action$/i,
+      name: /^action for package name$/i,
     });
     fireEvent.change(actionSelect, { target: { value: 'anonymize' } });
     fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
@@ -1468,14 +1453,52 @@ describe('SettingsPage — in-card layout and hierarchy', () => {
 
     // With privacy mode off, only Never send fields are dropped; nothing is masked.
     expect(
-      screen.getByText(
-        /when privacy mode is on, text typed into chat is scanned/i,
-      ),
-    ).toBeTruthy();
+      screen.getByText(/text typed into chat is scanned/i).closest('li'),
+    ).toHaveTextContent(/^privacy mode on:/i);
     expect(
-      screen.getByText(/anonymize — only while privacy mode is on/i),
-    ).toBeTruthy();
-    expect(screen.getByText(/never send — in both modes/i)).toBeTruthy();
+      screen
+        .getByText(/a pseudonym, only while privacy mode is on/i)
+        .closest('li'),
+    ).toHaveTextContent(/^anonymize:/i);
+    expect(
+      screen.getByText(/nothing, in both modes/i).closest('li'),
+    ).toHaveTextContent(/^never send:/i);
+  });
+
+  it('breaks the privacy descriptions into a lead sentence and a list, with key terms in bold', async () => {
+    render(
+      <SettingsPageWithRouter
+        core={coreMock}
+        onProvidersChanged={jest.fn()}
+        initialEntries={['/settings?tab=privacy']}
+      />,
+    );
+    await screen.findByText(/enable privacy mode by default/i);
+
+    const descriptions = Array.from(
+      document.querySelectorAll<HTMLElement>('.wzSettingsCard__description'),
+    ).filter(description => description.querySelector('ul'));
+    // Global settings (one bullet per mode) and Field policy (one bullet per action).
+    expect(
+      descriptions.map(
+        description => description.querySelectorAll('li').length,
+      ),
+    ).toEqual([2, 3]);
+    expect(
+      Array.from(descriptions[0].querySelectorAll('strong')).map(
+        bold => bold.textContent,
+      ),
+    ).toEqual([
+      'Privacy mode off',
+      'Never send',
+      'Privacy mode on',
+      'may still reach the provider unmasked',
+    ]);
+    expect(
+      Array.from(descriptions[1].querySelectorAll('strong')).map(
+        bold => bold.textContent,
+      ),
+    ).toEqual(['Allow', 'Anonymize', 'Never send']);
   });
 
   it('puts the retention field and its explanation side by side', async () => {
@@ -1500,41 +1523,73 @@ describe('SettingsPage — in-card layout and hierarchy', () => {
     expect(row.contains(help)).toBe(true);
   });
 
-  it('drops the fill on a disabled Save button', async () => {
-    // Both cards' Save buttons read the same `fill={!disabled}` expression, but each lives on its
-    // own tab, so this switches tabs between the two halves of the assertion instead of finding
-    // both buttons in one render.
+  it('saves Conversation history through the same bottom bar as Privacy', async () => {
+    mockService.getAssistantSettings.mockResolvedValue({
+      privacyDefaultOn: false,
+      userCanOverride: true,
+      privacyDefaultPerProvider: {},
+      fieldPolicy: [],
+      conversationRetentionDays: 7,
+    });
     render(
-      <SettingsPageWithRouter core={coreMock} onProvidersChanged={jest.fn()} />,
+      <SettingsPageWithRouter
+        core={coreMock}
+        onProvidersChanged={jest.fn()}
+        initialEntries={['/settings?tab=retention']}
+      />,
     );
 
-    fireEvent.click(screen.getByRole('tab', { name: /conversation history/i }));
-    const save = await screen.findByRole('button', {
-      name: /save conversation history settings/i,
-    });
-    // Nothing has been edited yet, so this is in the disabled state the audit measured as one of
-    // the two darkest slabs on the page, at ~2.2:1 against its own label.
-    expect(save).toBeDisabled();
-    expect(save.className).not.toMatch(/fill/i);
+    const days = await screen.findByRole('spinbutton');
+    // One save pattern on every tab: no button of its own inside the card, and no bar while
+    // nothing is unsaved.
+    expect(
+      screen.queryByRole('button', { name: /save conversation history/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /save changes/i }),
+    ).not.toBeInTheDocument();
 
-    fireEvent.change(await screen.findByRole('spinbutton'), {
-      target: { value: '30' },
-    });
+    fireEvent.change(days, { target: { value: '30' } });
 
-    // Dirty now: the button is both enabled and filled, i.e. fill tracks "you can press this".
-    await waitFor(() => expect(save).toBeEnabled());
-    expect(save.className).toMatch(/fill/i);
+    const save = await screen.findByRole('button', { name: /save changes/i });
+    expect(save).toBeEnabled();
+    expect(screen.getByText(/you have unsaved changes/i)).toBeInTheDocument();
 
+    // The bar belongs to the tab on screen: Privacy has nothing unsaved, so no bar there.
     fireEvent.click(
       screen.getByRole('tab', { name: /privacy & data protection/i }),
     );
-    // Privacy's own Save moved into a bottom bar (indexer-settings/index.tsx's pattern) that
-    // only mounts once there is something to save — so, unlike Retention's inline (and always
-    // rendered, just disabled) button, nothing has been edited here yet means no bar at all.
     await screen.findByText(/enable privacy mode by default/i);
     expect(
       screen.queryByRole('button', { name: /save changes/i }),
     ).not.toBeInTheDocument();
+
+    // Back on Conversation history, Cancel restores the saved number and the bar goes away.
+    fireEvent.click(screen.getByRole('tab', { name: /conversation history/i }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: /cancel changes/i }),
+    );
+    expect(screen.getByRole('spinbutton')).toHaveValue(7);
+    expect(
+      screen.queryByRole('button', { name: /save changes/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('explains when old conversations are deleted, without indexer terms', async () => {
+    render(
+      <SettingsPageWithRouter
+        core={coreMock}
+        onProvidersChanged={jest.fn()}
+        initialEntries={['/settings?tab=retention']}
+      />,
+    );
+
+    expect(
+      await screen.findByText(
+        /deleted automatically once they reach this age, counted from the day each one started/i,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/ism|data stream/i)).not.toBeInTheDocument();
   });
 
   it('shows the privacy bottom bar only while there is something unsaved, and Cancel discards it', async () => {
@@ -1575,10 +1630,9 @@ describe('SettingsPage — in-card layout and hierarchy', () => {
     // `.euiPanel--borderRadiusMedium`, so bundle order decided it — and EUI's 4px won in the
     // deployed build. Compounding the two classes the element already carries settles it.
     expect(scss()).toMatch(/\.euiPanel#\{&\}__panel/);
-    // §4.3/§4.4: the card description and the rule above the Save button stop at the reading
-    // measure instead of running the card's full 1150px.
+    // §4.3: the card description stops at the reading measure instead of running the card's full
+    // 1150px.
     expect(scss()).toMatch(/&__description \{[^}]*max-width: \$wzProseMeasure/);
-    expect(scss()).toMatch(/&__actionsRule \{[^}]*max-width: \$wzProseMeasure/);
   });
 
   it('ranks the section pill above the body text it introduces', () => {
@@ -1807,11 +1861,7 @@ describe('SettingsPage — announcing saved changes to the mounted chat', () => 
       // the page's only number input, so `spinbutton` identifies it unambiguously.
       const days = await screen.findByRole('spinbutton');
       fireEvent.change(days, { target: { value: '30' } });
-      fireEvent.click(
-        screen.getByRole('button', {
-          name: /save conversation history settings/i,
-        }),
-      );
+      fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
 
       await waitFor(() =>
         expect(mockService.updateAssistantSettings).toHaveBeenCalled(),
@@ -2045,11 +2095,7 @@ describe('SettingsPage — provider table feedback and retention validation', ()
 
     const days = await screen.findByRole('spinbutton');
     fireEvent.change(days, { target: { value: '-5' } });
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: /save conversation history settings/i,
-      }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
 
     expect(
       await screen.findByText(
@@ -2269,11 +2315,7 @@ describe('SettingsPage — provider table feedback and retention validation', ()
 
     const days = await screen.findByRole('spinbutton');
     fireEvent.change(days, { target: { value: '0' } });
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: /save conversation history settings/i,
-      }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
 
     await waitFor(() =>
       expect(mockService.updateAssistantSettings).toHaveBeenCalledWith(
@@ -2511,9 +2553,7 @@ describe('SettingsPage — settingsLocked', () => {
     fireEvent.change(days, { target: { value: '5' } });
 
     expect(
-      await screen.findByRole('button', {
-        name: /save conversation history settings/i,
-      }),
+      await screen.findByRole('button', { name: /save changes/i }),
     ).toBeDisabled();
   });
 });

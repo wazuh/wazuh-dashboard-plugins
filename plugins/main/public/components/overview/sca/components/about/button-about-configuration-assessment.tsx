@@ -1,5 +1,7 @@
 import React from 'react';
 import { i18n } from '@osd/i18n';
+import { FormattedMessage } from '@osd/i18n/react';
+import { EuiText } from '@elastic/eui';
 import {
   TAB_NAMES,
   TAB_VIEW_NAME_DASHBOARD,
@@ -10,6 +12,7 @@ import {
 import { DOCS_PATHS } from '../../../../../../common/services/docs-paths';
 import {
   AboutFlyoutButton,
+  AboutFlyoutDocsLink,
   AboutFlyoutTerms,
 } from '../../../../common/flyouts/about-flyout-button';
 import { getScaResultDefinitions } from '../../utils/result-definitions';
@@ -84,6 +87,34 @@ export const ButtonAboutConfigurationAssessment = () => (
               description,
             }))}
           />
+        ),
+      },
+      {
+        title: i18n.translate(
+          'wazuh.configurationAssessment.aboutFlyout.updatesTitle',
+          { defaultMessage: 'When results update' },
+        ),
+        content: (
+          <EuiText size='s'>
+            <p>
+              <FormattedMessage
+                id='wazuh.configurationAssessment.aboutFlyout.updatesDescription'
+                defaultMessage='Each agent scans on a set interval, every 12 hours by default, and sends only the results that changed. A fixed check shows its new result after the next scan and the next send to the server, a few minutes later. Reloading the page shows the latest results. It does not start a scan. To scan sooner, restart the agent: it scans on start by default. See how to {link}.'
+                values={{
+                  link: (
+                    <AboutFlyoutDocsLink
+                      path={DOCS_PATHS.configurationAssessmentSettings}
+                    >
+                      {i18n.translate(
+                        'wazuh.configurationAssessment.aboutFlyout.updatesLink',
+                        { defaultMessage: 'change the scan interval' },
+                      )}
+                    </AboutFlyoutDocsLink>
+                  ),
+                }}
+              />
+            </p>
+          </EuiText>
         ),
       },
     ]}

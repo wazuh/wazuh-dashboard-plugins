@@ -2,10 +2,11 @@
 
 ### Added
 
-| Issue                                                               | Comment                                                        |
-| ------------------------------------------------------------------- | -------------------------------------------------------------- |
-|                                                                     | Support for Wazuh 5.0.1                                        |
-| [#9717](https://github.com/wazuh/wazuh-dashboard-plugins/pull/9717) | Added on Server status what keeps each daemon from being ready |
+| Issue                                                                 | Comment                                                                                                                                                                    |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                       | Support for Wazuh 5.0.1                                                                                                                                                    |
+| [#9351](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9351) | Added a **When results update** section to the `Configuration Assessment` About flyout: how often agents scan, how to scan sooner and that reloading does not start a scan |
+| [#9717](https://github.com/wazuh/wazuh-dashboard-plugins/pull/9717)   | Added on Server status what keeps each daemon from being ready                                                                                                             |
 
 ### Changed
 
@@ -13,6 +14,7 @@
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | [#9594](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9594) | Renamed the Dev Tools browser tab title from "Server API console" to "Server Dev Tools" |
 | [#9606](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9606) | Explained the `-` severity of CVEs under evaluation in Vulnerability Detection          |
+| [#9474](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9474) | Gave the AI assistant field policy readable labels and clarified history retention      |
 
 ### Fixed
 
