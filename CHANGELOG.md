@@ -2,9 +2,10 @@
 
 ### Added
 
-| Issue | Comment                 |
-| ----- | ----------------------- |
-|       | Support for Wazuh 5.0.1 |
+| Issue                                                                 | Comment                                                                                                                                                                    |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                       | Support for Wazuh 5.0.1                                                                                                                                                    |
+| [#9351](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9351) | Added a **When results update** section to the `Configuration Assessment` About flyout: how often agents scan, how to scan sooner and that reloading does not start a scan |
 
 ### Changed
 
