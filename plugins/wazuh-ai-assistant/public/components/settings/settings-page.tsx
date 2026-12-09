@@ -18,7 +18,6 @@ import {
   EuiFlexGroup,
   EuiFlexItem,
   EuiFormRow,
-  EuiFieldText,
   EuiSelect,
   EuiCallOut,
   EuiSpacer,
@@ -33,15 +32,13 @@ import {
   EuiContextMenuPanel,
   EuiContextMenuItem,
   EuiFieldNumber,
-  EuiHorizontalRule,
-  EuiFieldSearch,
 } from '@elastic/eui';
 import { i18n } from '@osd/i18n';
+import { FormattedMessage } from '@osd/i18n/react';
 import { CoreStart } from '../../../../../src/core/public';
 import {
   ASSISTANT_SETTINGS_CHANGED_EVENT,
   AssistantSettings,
-  FieldPolicyAction,
   FieldPolicyEntry,
   PROVIDERS_CHANGED_EVENT,
   SettingsService,
@@ -50,6 +47,7 @@ import { ProviderInput, ProviderSummary } from '../../../common/types';
 import { useDirtyFormState } from '../../hooks/use-dirty-form-state';
 import { getWazuhCore } from '../../plugin-services';
 import { ProviderFormFlyout } from './provider-form-flyout';
+import { FieldPolicyDraftEntry, FieldPolicyList } from './field-policy-list';
 import { NoProviderPrompt } from '../chat/no-provider-prompt';
 import {
   ProviderTestOutcome,
@@ -60,50 +58,143 @@ import {
   SLOW_TEST_LATENCY_MS,
 } from './provider-status';
 
-// Exactly three selectable options — `allow-scan` is deliberately excluded here even though it
-// stays a valid STORED action: `server/tools/privacy.ts` keeps `allow-scan` in the server-side
-// `FieldPolicyAction` type so existing/default fields configured with it keep working and keep
-// their server-side injection scan; this select just no longer offers picking it. See
-// `toSelectableFieldPolicyAction` below for how an `allow-scan` row still displays (and
-// round-trips) correctly.
-type SelectableFieldPolicyAction = Exclude<FieldPolicyAction, 'allow-scan'>;
-
-const FIELD_POLICY_ACTIONS: SelectableFieldPolicyAction[] = [
-  'allow',
-  'anonymize',
-  'never',
-];
-
-const FIELD_POLICY_ACTION_LABELS: Record<SelectableFieldPolicyAction, string> =
-  {
-    allow: i18n.translate('wazuhAiAssistant.settings.privacy.action.allow', {
-      defaultMessage: 'Allow',
-    }),
-    anonymize: i18n.translate(
-      'wazuhAiAssistant.settings.privacy.action.anonymize',
-      {
-        defaultMessage: 'Anonymize',
-      },
-    ),
-    never: i18n.translate('wazuhAiAssistant.settings.privacy.action.never', {
-      defaultMessage: 'Never send',
-    }),
-  };
+/**
+ * The Privacy tab's global settings description: a lead sentence, then one bullet per privacy
+ * mode, so an admin can find what each mode does without reading a whole paragraph.
+ *
+ * NF-1 UX fix: scoped explicitly to Wazuh finding data (the field-policy pipeline this control
+ * governs) — the previous wording didn't say whose data it covered, which read as also covering
+ * whatever the user types into chat. See chat-page.tsx's matching `chat.privacy.explainOn`/
+ * `explainOff` comment for the full rationale; wording intentionally stays in sync between the two.
+ * F9: the typed-text bullet states what is and is not covered, rather than a flat "not covered".
+ * Adversarial round 2: "domain names", not "hostnames" — a fresh bare hostname is not
+ * unconditionally scanned, only a dotted domain name/FQDN is; the bare case is covered separately
+ * by "identifiers already seen in the session".
+ */
+const PrivacyGlobalDescription: React.FC = () => (
+  <>
+    <p>
+      {i18n.translate('wazuhAiAssistant.settings.privacy.descriptionLead', {
+        defaultMessage:
+          'Control whether Wazuh finding data is anonymized before reaching the configured AI provider.',
+      })}
+    </p>
+    <ul>
+      <li>
+        <FormattedMessage
+          id='wazuhAiAssistant.settings.privacy.descriptionOff'
+          defaultMessage='{mode}: hostnames, IP addresses, usernames, process command lines, and finding/rule text leave the cluster as-is. Only fields set to {neverSend} are dropped.'
+          values={{
+            mode: (
+              <strong>
+                {i18n.translate(
+                  'wazuhAiAssistant.settings.privacy.descriptionOffMode',
+                  { defaultMessage: 'Privacy mode off' },
+                )}
+              </strong>
+            ),
+            neverSend: (
+              <strong>
+                {i18n.translate(
+                  'wazuhAiAssistant.settings.privacy.descriptionNeverSend',
+                  { defaultMessage: 'Never send' },
+                )}
+              </strong>
+            ),
+          }}
+        />
+      </li>
+      <li>
+        <FormattedMessage
+          id='wazuhAiAssistant.settings.privacy.descriptionOn'
+          defaultMessage='{mode}: text typed into chat is scanned for IP addresses, domain names, and identifiers already seen in the session. Other identifiers typed into chat {unmasked}.'
+          values={{
+            mode: (
+              <strong>
+                {i18n.translate(
+                  'wazuhAiAssistant.settings.privacy.descriptionOnMode',
+                  { defaultMessage: 'Privacy mode on' },
+                )}
+              </strong>
+            ),
+            unmasked: (
+              <strong>
+                {i18n.translate(
+                  'wazuhAiAssistant.settings.privacy.descriptionUnmasked',
+                  { defaultMessage: 'may still reach the provider unmasked' },
+                )}
+              </strong>
+            ),
+          }}
+        />
+      </li>
+    </ul>
+  </>
+);
 
 /**
- * Maps a STORED action (including the no-longer-selectable `allow-scan`) to what this dropdown
- * displays/selects. `allow-scan` reads as plain "Allow" — the word "scanned" never appears here —
- * while the underlying draft value is left completely alone by this function; it is a display-only
- * mapping fed to the `<EuiSelect>`'s `value`, never written back into `fieldPolicyDraft`. A row
- * this maps is only ever actually rewritten to a new value when the admin explicitly changes it
- * (the select's own `onChange` below), so an untouched `allow-scan` row keeps that exact stored
- * value and round-trips unchanged on save.
+ * The field policy description: what the AI provider gets per field, one bullet per action.
+ *
+ * "Allow" deliberately does not promise the "real value": with privacy mode on, an allowed prose
+ * field still has known identifiers pseudonymized by the server-side scrub, so the copy avoids
+ * promising byte-verbatim delivery this product does not give.
  */
-function toSelectableFieldPolicyAction(
-  action: FieldPolicyAction,
-): SelectableFieldPolicyAction {
-  return action === 'allow-scan' ? 'allow' : action;
-}
+const FieldPolicyDescription: React.FC = () => {
+  const action = (label: string) => <strong>{label}</strong>;
+  return (
+    <>
+      <p>
+        {i18n.translate('wazuhAiAssistant.settings.privacy.fieldPolicyLead', {
+          defaultMessage: 'What the AI provider gets per field:',
+        })}
+      </p>
+      <ul>
+        <li>
+          <FormattedMessage
+            id='wazuhAiAssistant.settings.privacy.fieldPolicyAllow'
+            defaultMessage='{action}: the value. In privacy mode, known identifiers in it are still pseudonymized.'
+            values={{
+              action: action(
+                i18n.translate(
+                  'wazuhAiAssistant.settings.privacy.fieldPolicyAllowAction',
+                  { defaultMessage: 'Allow' },
+                ),
+              ),
+            }}
+          />
+        </li>
+        <li>
+          <FormattedMessage
+            id='wazuhAiAssistant.settings.privacy.fieldPolicyAnonymize'
+            defaultMessage='{action}: a pseudonym, only while privacy mode is on. With it off, the real value is sent.'
+            values={{
+              action: action(
+                i18n.translate(
+                  'wazuhAiAssistant.settings.privacy.fieldPolicyAnonymizeAction',
+                  { defaultMessage: 'Anonymize' },
+                ),
+              ),
+            }}
+          />
+        </li>
+        <li>
+          <FormattedMessage
+            id='wazuhAiAssistant.settings.privacy.fieldPolicyNever'
+            defaultMessage='{action}: nothing, in both modes.'
+            values={{
+              action: action(
+                i18n.translate(
+                  'wazuhAiAssistant.settings.privacy.fieldPolicyNeverAction',
+                  { defaultMessage: 'Never send' },
+                ),
+              ),
+            }}
+          />
+        </li>
+      </ul>
+    </>
+  );
+};
 
 interface SettingsPageProps {
   core: CoreStart;
@@ -188,7 +279,7 @@ type PrivacyDraft = Pick<
   AssistantSettings,
   'privacyDefaultOn' | 'userCanOverride' | 'privacyDefaultPerProvider'
 > & {
-  fieldPolicy: Array<FieldPolicyEntry & { _isNew?: true }>;
+  fieldPolicy: FieldPolicyDraftEntry[];
 };
 
 /** The per-provider override control's three states (UX iteration 4 item 3): `'inherit'` means
@@ -327,7 +418,8 @@ function middleTruncate(value: string, maxLength = 28): string {
  * itself is never altered. */
 const SectionCard: React.FC<{
   pillLabel: string;
-  description?: string;
+  /** A plain sentence renders as one paragraph; a node (paragraphs, a list) renders as given. */
+  description?: React.ReactNode;
   children: React.ReactNode;
 }> = ({ pillLabel, description, children }) => (
   <div className='wzSettingsCard'>
@@ -352,7 +444,11 @@ const SectionCard: React.FC<{
             color='subdued'
             className='wzSettingsCard__description'
           >
-            <p>{description}</p>
+            {typeof description === 'string' ? (
+              <p>{description}</p>
+            ) : (
+              description
+            )}
           </EuiText>
           <EuiSpacer size='m' />
         </>
@@ -573,7 +669,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   );
   const [privacySaveError, setPrivacySaveError] = useState<string | null>(null);
   const [isSavingPrivacy, setIsSavingPrivacy] = useState(false);
-  // Portal target for the privacy bottom bar (indexer-settings/index.tsx's own pattern), so it
+  // Portal target for the settings bottom bar (indexer-settings/index.tsx's own pattern), so it
   // renders fixed to the viewport rather than at this component's own place in the DOM.
   const [bottomBarHost, setBottomBarHost] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
@@ -605,32 +701,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     null,
   );
   const [isSavingRetention, setIsSavingRetention] = useState(false);
-  const [fieldPolicyFilter, setFieldPolicyFilter] = useState('');
-  const [fieldPolicyVisibleCount, setFieldPolicyVisibleCount] = useState(5);
-  // Computed once and reused for the "N found" count and the visible list below, instead of
-  // running the same `.map().filter()` chain twice.
-  const fieldPolicyMatches = fieldPolicyDraft
-    .map((entry, index) => ({ entry, index }))
-    .filter(
-      ({ entry }) =>
-        !fieldPolicyFilter ||
-        entry._isNew ||
-        entry.field.toLowerCase().includes(fieldPolicyFilter.toLowerCase()),
-    );
-  // A row added THIS session (`_isNew`) always renders, cap or no cap — same rule the filter
-  // above already gives it against a search term. That's what lets "Add field" stay a plain
-  // append with no `fieldPolicyVisibleCount` bookkeeping: the new row is never the one hidden
-  // behind "Show more", so clicking Add never needs to reveal the rest of the list to reach it.
-  const fieldPolicyExistingMatches = fieldPolicyMatches.filter(
-    ({ entry }) => !entry._isNew,
-  );
-  const fieldPolicyNewMatches = fieldPolicyMatches.filter(
-    ({ entry }) => entry._isNew,
-  );
-  const fieldPolicyVisibleMatches = [
-    ...fieldPolicyExistingMatches.slice(0, fieldPolicyVisibleCount),
-    ...fieldPolicyNewMatches,
-  ];
   const hasEmptyFieldPolicyRow = fieldPolicyDraft.some(
     entry => entry.field.trim() === '',
   );
@@ -757,6 +827,18 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     } finally {
       setIsSavingRetention(false);
     }
+  };
+
+  // The bottom bar's "Cancel changes" on the Conversation history tab: back to the number last
+  // loaded or saved, with no error left over from the discarded value.
+  const handleCancelRetentionChanges = () => {
+    if (loadedAssistantSettings) {
+      setRetentionInput(
+        String(loadedAssistantSettings.conversationRetentionDays),
+      );
+    }
+    setRetentionValidationError(null);
+    setRetentionSaveError(null);
   };
 
   const handleFieldPolicyChange = (
@@ -1640,58 +1722,73 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
   // Same fixed bottom bar the Indexer Settings page uses
   // (indexer-settings/index.tsx) instead of a save button sitting inline in
-  // a card — appears only once there's something to save, and only while
-  // the Privacy tab (the one it saves) is the one on screen.
-  const privacyBottomBar =
-    activeTabId === 'privacy' && privacy.isDirty ? (
-      <EuiBottomBar
-        data-test-subj='privacySettings-bottomBar'
-        position='sticky'
+  // a card — one save pattern for every settings tab. It appears only once
+  // the tab on screen has something to save, and saves only that tab: the
+  // Privacy and Conversation history drafts are independent save units.
+  const unsavedSection =
+    activeTabId === 'privacy' && privacy.isDirty
+      ? {
+          onCancel: () => privacy.reset(),
+          onSave: handleSavePrivacySettings,
+          isSaving: isSavingPrivacy,
+          isSaveDisabled: privacySaveDisabled,
+        }
+      : activeTabId === 'retention' && retentionDirty
+      ? {
+          onCancel: handleCancelRetentionChanges,
+          onSave: handleSaveRetentionSettings,
+          isSaving: isSavingRetention,
+          // Stays enabled for a changed-but-invalid value, so the click can explain what is wrong
+          // (see `isRetentionDirty`).
+          isSaveDisabled: false,
+        }
+      : null;
+  const settingsBottomBar = unsavedSection ? (
+    <EuiBottomBar data-test-subj='settings-bottomBar' position='sticky'>
+      <EuiFlexGroup
+        justifyContent='flexStart'
+        alignItems='center'
+        responsive={false}
+        gutterSize='s'
       >
-        <EuiFlexGroup
-          justifyContent='flexStart'
-          alignItems='center'
-          responsive={false}
-          gutterSize='s'
-        >
-          <EuiFlexItem grow={false}>
-            <p>
-              {i18n.translate('wazuhAiAssistant.settings.privacy.unsaved', {
-                defaultMessage: 'You have unsaved changes',
-              })}
-            </p>
-          </EuiFlexItem>
-          <EuiFlexItem />
-          <EuiFlexItem grow={false}>
-            <EuiButtonEmpty
-              color='ghost'
-              size='s'
-              iconType='cross'
-              onClick={() => privacy.reset()}
-            >
-              {i18n.translate('wazuhAiAssistant.settings.privacy.cancel', {
-                defaultMessage: 'Cancel changes',
-              })}
-            </EuiButtonEmpty>
-          </EuiFlexItem>
-          <EuiFlexItem grow={false}>
-            <EuiButton
-              color='secondary'
-              fill
-              size='s'
-              iconType='check'
-              onClick={handleSavePrivacySettings}
-              isLoading={isSavingPrivacy}
-              disabled={privacySaveDisabled || settingsLocked}
-            >
-              {i18n.translate('wazuhAiAssistant.settings.privacy.save', {
-                defaultMessage: 'Save changes',
-              })}
-            </EuiButton>
-          </EuiFlexItem>
-        </EuiFlexGroup>
-      </EuiBottomBar>
-    ) : null;
+        <EuiFlexItem grow={false}>
+          <p>
+            {i18n.translate('wazuhAiAssistant.settings.bottomBar.unsaved', {
+              defaultMessage: 'You have unsaved changes',
+            })}
+          </p>
+        </EuiFlexItem>
+        <EuiFlexItem />
+        <EuiFlexItem grow={false}>
+          <EuiButtonEmpty
+            color='ghost'
+            size='s'
+            iconType='cross'
+            onClick={unsavedSection.onCancel}
+          >
+            {i18n.translate('wazuhAiAssistant.settings.bottomBar.cancel', {
+              defaultMessage: 'Cancel changes',
+            })}
+          </EuiButtonEmpty>
+        </EuiFlexItem>
+        <EuiFlexItem grow={false}>
+          <EuiButton
+            color='secondary'
+            fill
+            size='s'
+            iconType='check'
+            onClick={unsavedSection.onSave}
+            isLoading={unsavedSection.isSaving}
+            disabled={unsavedSection.isSaveDisabled || settingsLocked}
+          >
+            {i18n.translate('wazuhAiAssistant.settings.bottomBar.save', {
+              defaultMessage: 'Save changes',
+            })}
+          </EuiButton>
+        </EuiFlexItem>
+      </EuiFlexGroup>
+    </EuiBottomBar>
+  ) : null;
 
   const documentationLabel = i18n.translate(
     'wazuhAiAssistant.settings.documentationLink',
@@ -1892,27 +1989,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 defaultMessage: 'Global settings',
               },
             )}
-            description={i18n.translate(
-              'wazuhAiAssistant.settings.privacy.description',
-              {
-                // NF-1 UX fix: scoped explicitly to Wazuh finding data (the field-policy pipeline
-                // this control governs) — the previous wording didn't say whose data it covered,
-                // which read as also covering whatever the user types into chat. See chat-page.tsx's
-                // matching `chat.privacy.explainOn`/`explainOff` comment for the full rationale;
-                // wording intentionally stays in sync between the two.
-                // F9: "Text typed into chat is not automatically covered by this setting" was a
-                // flat denial that under-promised and contradicted the pipeline (typed IPs/dotted
-                // FQDNs are scanned, and NF-1 additionally scans for identifiers already seen this
-                // session) — replaced with an accurate, equally short statement of what is and is
-                // not covered, in the same impersonal register as the rest of this description.
-                // Adversarial round 2: narrowed "hostnames" to "domain names" in the second
-                // sentence — a fresh bare hostname is not unconditionally scanned, only a dotted
-                // domain name/FQDN is; the bare case is covered separately by "identifiers already
-                // seen in the session".
-                defaultMessage:
-                  'Control whether Wazuh finding data is anonymized before reaching the configured AI provider. When privacy mode is off, hostnames, IP addresses, usernames, process command lines, and finding/rule text leave the cluster as-is; only fields set to Never send are dropped. When privacy mode is on, text typed into chat is scanned for IP addresses, domain names, and identifiers already seen in the session; other identifiers typed into chat may still reach the provider unmasked.',
-              },
-            )}
+            description={<PrivacyGlobalDescription />}
           >
             {settingsLoadError && (
               <>
@@ -2014,254 +2091,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     defaultMessage: 'Field policy',
                   },
                 )}
-                description={i18n.translate(
-                  'wazuhAiAssistant.settings.privacy.fieldPolicyHelp',
-                  {
-                    // "Allow" deliberately does not promise the "real value": with privacy mode
-                    // on, an allowed prose field still has known identifiers pseudonymized by the
-                    // server-side scrub, so the copy avoids promising byte-verbatim delivery this
-                    // product does not give.
-                    defaultMessage:
-                      'What the AI provider gets per field: the value (Allow — in privacy mode, known identifiers in it are still pseudonymized), a pseudonym (Anonymize — only while privacy mode is on; with it off, the real value is sent), or nothing (Never send — in both modes).',
-                  },
-                )}
+                description={<FieldPolicyDescription />}
               >
-                {fieldPolicyDraft.length > 0 && (
-                  <>
-                    <EuiFlexGroup
-                      gutterSize='s'
-                      alignItems='center'
-                      responsive={false}
-                    >
-                      <EuiFlexItem>
-                        <EuiFieldSearch
-                          compressed
-                          fullWidth
-                          placeholder={i18n.translate(
-                            'wazuhAiAssistant.settings.privacy.filterFields',
-                            { defaultMessage: 'Filter fields' },
-                          )}
-                          value={fieldPolicyFilter}
-                          onChange={e => setFieldPolicyFilter(e.target.value)}
-                          isClearable
-                        />
-                      </EuiFlexItem>
-                      <EuiFlexItem grow={false}>
-                        {/* Live match count next to the search box, not just a filtered list — an
-                          admin typing a narrow term with zero hits otherwise has no signal that the
-                          search worked at all versus the field simply not existing. */}
-                        <EuiText size='xs' color='subdued'>
-                          {i18n.translate(
-                            'wazuhAiAssistant.settings.privacy.fieldPolicyFoundCount',
-                            {
-                              defaultMessage: '{count} found',
-                              values: { count: fieldPolicyMatches.length },
-                            },
-                          )}
-                        </EuiText>
-                      </EuiFlexItem>
-                    </EuiFlexGroup>
-                    <EuiSpacer size='s' />
-                    {fieldPolicyMatches.length === 0 ? (
-                      <>
-                        {/* Distinct from the `fieldPolicyDraft.length === 0` empty state below:
-                          this one means rows EXIST but the filter matched none of them, so the
-                          message names the term rather than telling the admin to add a field. */}
-                        <EuiText size='s' color='subdued'>
-                          {i18n.translate(
-                            'wazuhAiAssistant.settings.privacy.fieldPolicyNoMatches',
-                            {
-                              defaultMessage: 'No fields match “{filter}”.',
-                              values: { filter: fieldPolicyFilter },
-                            },
-                          )}
-                        </EuiText>
-                        <EuiSpacer size='s' />
-                      </>
-                    ) : (
-                      <>
-                        <EuiFlexGroup
-                          gutterSize='s'
-                          alignItems='center'
-                          responsive={false}
-                        >
-                          <EuiFlexItem>
-                            <EuiText size='xs' color='subdued'>
-                              <strong>
-                                {i18n.translate(
-                                  'wazuhAiAssistant.settings.privacy.fieldColumnHeader',
-                                  {
-                                    defaultMessage: 'Field',
-                                  },
-                                )}
-                              </strong>
-                            </EuiText>
-                          </EuiFlexItem>
-                          <EuiFlexItem grow={false} style={{ minWidth: 160 }}>
-                            <EuiText size='xs' color='subdued'>
-                              <strong>
-                                {i18n.translate(
-                                  'wazuhAiAssistant.settings.privacy.actionColumnHeader',
-                                  { defaultMessage: 'Action' },
-                                )}
-                              </strong>
-                            </EuiText>
-                          </EuiFlexItem>
-                          <EuiFlexItem grow={false} style={{ width: 24 }} />
-                        </EuiFlexGroup>
-                        <EuiSpacer size='xs' />
-                        {fieldPolicyVisibleMatches.map(({ entry, index }) => (
-                          <React.Fragment key={index}>
-                            <EuiFlexGroup
-                              gutterSize='s'
-                              alignItems='center'
-                              responsive={false}
-                            >
-                              <EuiFlexItem>
-                                <EuiFieldText
-                                  fullWidth
-                                  compressed
-                                  placeholder={i18n.translate(
-                                    'wazuhAiAssistant.settings.privacy.fieldPlaceholder',
-                                    { defaultMessage: 'e.g. agent.name' },
-                                  )}
-                                  aria-label={i18n.translate(
-                                    'wazuhAiAssistant.settings.privacy.fieldColumnLabel',
-                                    { defaultMessage: 'Field' },
-                                  )}
-                                  value={entry.field}
-                                  onChange={event =>
-                                    handleFieldPolicyChange(index, {
-                                      field: event.target.value,
-                                    })
-                                  }
-                                />
-                              </EuiFlexItem>
-                              <EuiFlexItem
-                                grow={false}
-                                style={{ minWidth: 160 }}
-                              >
-                                <EuiSelect
-                                  compressed
-                                  aria-label={i18n.translate(
-                                    'wazuhAiAssistant.settings.privacy.actionColumnLabel',
-                                    { defaultMessage: 'Action' },
-                                  )}
-                                  options={FIELD_POLICY_ACTIONS.map(action => ({
-                                    value: action,
-                                    text: FIELD_POLICY_ACTION_LABELS[action],
-                                  }))}
-                                  value={toSelectableFieldPolicyAction(
-                                    entry.action,
-                                  )}
-                                  onChange={event =>
-                                    handleFieldPolicyChange(index, {
-                                      action: event.target
-                                        .value as FieldPolicyAction,
-                                    })
-                                  }
-                                />
-                              </EuiFlexItem>
-                              <EuiFlexItem grow={false}>
-                                <EuiButtonIcon
-                                  iconType='trash'
-                                  color='danger'
-                                  aria-label={i18n.translate(
-                                    'wazuhAiAssistant.settings.privacy.removeField',
-                                    { defaultMessage: 'Remove field' },
-                                  )}
-                                  onClick={() =>
-                                    handleRemoveFieldPolicyRow(index)
-                                  }
-                                />
-                              </EuiFlexItem>
-                            </EuiFlexGroup>
-                            <EuiSpacer size='xs' />
-                          </React.Fragment>
-                        ))}
-                        <EuiFlexGroup gutterSize='s' responsive={false}>
-                          {fieldPolicyExistingMatches.length >
-                            fieldPolicyVisibleCount && (
-                            <EuiFlexItem grow={false}>
-                              <EuiButtonEmpty
-                                size='s'
-                                iconType='arrowDown'
-                                onClick={() =>
-                                  setFieldPolicyVisibleCount(
-                                    fieldPolicyExistingMatches.length,
-                                  )
-                                }
-                              >
-                                {i18n.translate(
-                                  'wazuhAiAssistant.settings.privacy.fieldPolicyShowMore',
-                                  {
-                                    defaultMessage: 'Show {count} more',
-                                    values: {
-                                      count:
-                                        fieldPolicyExistingMatches.length -
-                                        fieldPolicyVisibleCount,
-                                    },
-                                  },
-                                )}
-                              </EuiButtonEmpty>
-                            </EuiFlexItem>
-                          )}
-                          {fieldPolicyVisibleCount > 5 && (
-                            <EuiFlexItem grow={false}>
-                              <EuiButtonEmpty
-                                size='s'
-                                iconType='arrowUp'
-                                onClick={() => setFieldPolicyVisibleCount(5)}
-                              >
-                                {i18n.translate(
-                                  'wazuhAiAssistant.settings.privacy.fieldPolicyShowLess',
-                                  { defaultMessage: 'Show less' },
-                                )}
-                              </EuiButtonEmpty>
-                            </EuiFlexItem>
-                          )}
-                        </EuiFlexGroup>
-                        <EuiSpacer size='s' />
-                      </>
-                    )}
-                    <EuiButton
-                      size='s'
-                      iconType='plusInCircle'
-                      onClick={handleAddFieldPolicyRow}
-                    >
-                      {i18n.translate(
-                        'wazuhAiAssistant.settings.privacy.addField',
-                        {
-                          defaultMessage: 'Add field',
-                        },
-                      )}
-                    </EuiButton>
-                  </>
-                )}
-
-                {fieldPolicyDraft.length === 0 && (
-                  <>
-                    <EuiText size='s' color='subdued'>
-                      {i18n.translate(
-                        'wazuhAiAssistant.settings.privacy.fieldPolicyEmpty',
-                        { defaultMessage: 'No fields configured yet.' },
-                      )}
-                    </EuiText>
-                    <EuiSpacer size='s' />
-                    <EuiButton
-                      size='s'
-                      iconType='plusInCircle'
-                      onClick={handleAddFieldPolicyRow}
-                    >
-                      {i18n.translate(
-                        'wazuhAiAssistant.settings.privacy.addField',
-                        {
-                          defaultMessage: 'Add field',
-                        },
-                      )}
-                    </EuiButton>
-                  </>
-                )}
+                <FieldPolicyList
+                  entries={fieldPolicyDraft}
+                  onChange={handleFieldPolicyChange}
+                  onRemove={handleRemoveFieldPolicyRow}
+                  onAdd={handleAddFieldPolicyRow}
+                />
               </SectionCard>
 
               <EuiSpacer size='l' />
@@ -2494,37 +2331,22 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                       {i18n.translate(
                         'wazuhAiAssistant.settings.retention.daysHelp',
                         {
+                          // Conversations are stored by the day they started and deleted a whole
+                          // day at a time once that day reaches the retention age, so the age
+                          // counts from the start, not from the latest message.
                           defaultMessage:
-                            '0 keeps every saved conversation forever. Enforcement runs on its own schedule, via an ISM policy on the underlying data stream.',
+                            '0 keeps every saved conversation forever. Otherwise, conversations are deleted automatically once they reach this age, counted from the day each one started.',
                         },
                       )}
                     </div>
                   </EuiFlexItem>
                 </EuiFlexGroup>
-
-                {/* Same two fixes as the Privacy card's own footer above (audit §4.4):
-                  the rule stops at the content measure, and `fill` comes off
-                  while the button is disabled. */}
-                <EuiHorizontalRule
-                  margin='m'
-                  className='wzSettingsCard__actionsRule'
-                />
-                <EuiButton
-                  onClick={handleSaveRetentionSettings}
-                  isLoading={isSavingRetention}
-                  isDisabled={!retentionDirty || settingsLocked}
-                  fill={retentionDirty}
-                >
-                  {i18n.translate('wazuhAiAssistant.settings.retention.save', {
-                    defaultMessage: 'Save conversation history settings',
-                  })}
-                </EuiButton>
               </>
             )}
           </SectionCard>
         </div>
-        {privacyBottomBar && bottomBarHost
-          ? createPortal(privacyBottomBar, bottomBarHost)
+        {settingsBottomBar && bottomBarHost
+          ? createPortal(settingsBottomBar, bottomBarHost)
           : null}
       </EuiPageBody>
       {isFormOpen && isActive && (

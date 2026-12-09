@@ -74,13 +74,22 @@ Create, edit, delete, and test providers, and choose the default one.
 - **User override** — whether users may toggle privacy per conversation, or the admin default is
   locked.
 - **Field policy** — per-field `Allow` / `Anonymize` / `Never send` matrix applied at the digest
-  boundary. `Never send` fields are stripped from digests even with privacy mode off.
+  boundary. `Never send` fields are stripped from digests even with privacy mode off. The page
+  groups the fields (Agents, Users and groups, Network...) and names each one by a readable label,
+  with its id next to it. The labels live in `common/field-policy-labels.ts`; a default
+  field without one fails `server/tools/field-policy-labels-coverage.test.ts`.
 
 ### Conversation history
 
 A single global retention window, in days, for every user's stored conversations (`0` = keep
 forever; default `7`). Backed by the `ai-assistant-sessions-policy` ISM policy rather than the
-settings API — see [Security](./security.md#required-indexer-permissions). The per-user cap of
+settings API — see [Security](./security.md#required-indexer-permissions). The sessions data stream
+rolls over daily and the policy deletes a backing index once it reaches the window, so a
+conversation is deleted with the day it started on, between N-1 and N days later, whatever its
+later activity.
+
+Both the Privacy and the Conversation history tabs save through the same bottom bar, shown while
+the tab on screen has unsaved changes. The per-user cap of
 500 conversations is a separate, fixed limit (see [Architecture](./architecture.md#server-side-limits)).
 
 ## HTTP API
