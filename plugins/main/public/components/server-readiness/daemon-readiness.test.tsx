@@ -294,6 +294,27 @@ describe('DaemonReadiness', () => {
     ).toBe('#/manager/?tab=logs&search=wazuh-manager-analysisd');
   });
 
+  it('quotes the manager explanation once, in the callout', () => {
+    render(
+      <DaemonReadiness
+        node={{
+          'wazuh-manager-db': {
+            ready: false,
+            running: true,
+            reason: 'Timeout',
+          },
+          ready: false,
+        }}
+      />,
+    );
+    openTile();
+    expect(rows('server-readiness-blocker')).toEqual([
+      'Status endpointTimeout',
+    ]);
+    expect(rows('server-readiness-field')).toEqual([]);
+    expect(rows('server-readiness-no-details')).toHaveLength(1);
+  });
+
   it('opens the logs inside the app, without reloading the page', () => {
     render(
       <DaemonReadiness

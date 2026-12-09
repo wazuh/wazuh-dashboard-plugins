@@ -275,7 +275,15 @@ const DaemonPopoverContent: React.FC<{
   logsUrl?: string;
 }> = ({ name, daemon, state, blockers, logsUrl }) => {
   const meta = DAEMONS[name];
-  const details = getDaemonDetails(daemon);
+  // The callout already quotes the manager's own explanation.
+  const quotesReason = blockers.some(({ detail }) => detail);
+  const details = getDaemonDetails(
+    quotesReason
+      ? Object.fromEntries(
+          Object.entries(daemon).filter(([key]) => key !== 'reason'),
+        )
+      : daemon,
+  );
   return (
     <div data-test-subj='server-readiness-popover'>
       <EuiPopoverTitle paddingSize='s'>
@@ -291,10 +299,9 @@ const DaemonPopoverContent: React.FC<{
             </EuiText>
           </EuiFlexItem>
           <EuiFlexItem grow={false}>
+            {/* The dot says the state: no spinner beside it. */}
             <EuiHealth color={HEALTH_COLORS[state]}>
-              <EuiText size='xs'>
-                <StateText state={state} />
-              </EuiText>
+              <EuiText size='xs'>{getStateLabel(state)}</EuiText>
             </EuiHealth>
           </EuiFlexItem>
         </EuiFlexGroup>
