@@ -2,6 +2,7 @@ import type { Filter } from '../../../../../../src/plugins/data/common';
 import {
   buildFilterInputClause,
   buildFilterInputMeta,
+  buildFilterInputQuery,
   FilterInputPreset,
   getFilterInputAlias,
   getFilterInputField,
@@ -128,21 +129,41 @@ describe('getFilterInputAlias', () => {
   });
 });
 
+describe('buildFilterInputQuery', () => {
+  it('matches any of the clauses of the options', () => {
+    expect(
+      buildFilterInputQuery(
+        [
+          { label: '10.0.0.1', value: 'source.ip' },
+          { label: '::1', value: 'source.ip' },
+        ],
+        presets,
+      ),
+    ).toEqual({
+      bool: {
+        // eslint-disable-next-line camelcase -- OpenSearch query DSL clause
+        minimum_should_match: 1,
+        should: [
+          // eslint-disable-next-line camelcase -- OpenSearch query DSL clause
+          { match_phrase: { 'source.ip': { query: '10.0.0.1' } } },
+          // eslint-disable-next-line camelcase -- OpenSearch query DSL clause
+          { match_phrase: { 'source.ip': { query: '::1' } } },
+        ],
+      },
+    });
+  });
+});
+
 describe('buildFilterInputMeta', () => {
   const query = { bool: { should: [presets[0].query] } };
 
-  it('builds a custom filter that keeps the preset for a preset', () => {
+  it('builds a custom filter for a preset', () => {
     expect(
       buildFilterInputMeta(
         [{ label: 'Any network', value: 'source.ip', presetId: 'any-network' }],
         query,
       ),
-    ).toEqual({
-      key: 'query',
-      type: 'custom',
-      value: JSON.stringify(query),
-      filterInputPreset: { field: 'source.ip', id: 'any-network' },
-    });
+    ).toEqual({ key: 'query', type: 'custom', value: JSON.stringify(query) });
   });
 
   it('builds a phrases filter for typed values', () => {
@@ -164,20 +185,48 @@ describe('buildFilterInputMeta', () => {
 });
 
 describe('getFilterInputField and getFilterInputParams', () => {
-  const fields = ['source.ip', 'source.port'];
-  const filter = (meta: Record<string, unknown>) =>
-    ({ meta, query: {} } as unknown as Filter);
+  const inputs = [{ key: 'source.ip', presets }, { key: 'source.port' }];
+  const filter = (meta: Record<string, unknown>, query = {}) =>
+    ({ meta, query } as unknown as Filter);
+  const presetQuery = buildFilterInputQuery(
+    [{ label: 'Any network', value: 'source.ip', presetId: 'any-network' }],
+    presets,
+  );
 
   it('reads a preset filter after the filter manager maps it as custom', () => {
-    const presetFilter = filter({
-      key: 'query',
-      type: 'custom',
-      params: undefined,
-      filterInputPreset: { field: 'source.ip', id: 'any-network' },
-    });
+    const presetFilter = filter(
+      { key: 'query', type: 'custom', params: undefined },
+      presetQuery,
+    );
 
-    expect(getFilterInputField(presetFilter)).toBe('source.ip');
-    expect(getFilterInputParams(presetFilter, fields)).toEqual(['any-network']);
+    expect(getFilterInputField(presetFilter, inputs)).toBe('source.ip');
+    expect(getFilterInputParams(presetFilter, inputs)).toEqual(['any-network']);
+  });
+
+  it('reads a preset filter after it is edited, as the editor rebuilds its meta', () => {
+    const editedFilter = filter(
+      {
+        index: 'wazuh-states-inventory-ports*',
+        type: 'custom',
+        disabled: false,
+        negate: false,
+        alias: 'Source IP: Any network',
+      },
+      JSON.parse(JSON.stringify(presetQuery)),
+    );
+
+    expect(getFilterInputField(editedFilter, inputs)).toBe('source.ip');
+    expect(getFilterInputParams(editedFilter, inputs)).toEqual(['any-network']);
+  });
+
+  it('ignores a custom filter whose query is not a preset', () => {
+    const customFilter = filter(
+      { key: 'query', type: 'custom' },
+      { bool: { should: [{ term: { 'source.ip': '10.0.0.1' } }] } },
+    );
+
+    expect(getFilterInputField(customFilter, inputs)).toBe('query');
+    expect(getFilterInputParams(customFilter, inputs)).toBeUndefined();
   });
 
   it('reads the params of a typed values filter', () => {
@@ -187,27 +236,58 @@ describe('getFilterInputField and getFilterInputParams', () => {
       params: ['10.0.0.1'],
     });
 
-    expect(getFilterInputField(phrasesFilter)).toBe('source.ip');
-    expect(getFilterInputParams(phrasesFilter, fields)).toEqual(['10.0.0.1']);
+    expect(getFilterInputField(phrasesFilter, inputs)).toBe('source.ip');
+    expect(getFilterInputParams(phrasesFilter, inputs)).toEqual(['10.0.0.1']);
+  });
+
+  it('does not restore negated or disabled filters as selected', () => {
+    const meta = { key: 'source.ip', type: 'phrases', params: ['10.0.0.1'] };
+    const presetMeta = { key: 'query', type: 'custom' };
+
+    expect(
+      getFilterInputParams(filter({ ...meta, negate: true }), inputs),
+    ).toBeUndefined();
+    expect(
+      getFilterInputParams(filter({ ...meta, disabled: true }), inputs),
+    ).toBeUndefined();
+    expect(
+      getFilterInputParams(
+        filter({ ...presetMeta, negate: true }, presetQuery),
+        inputs,
+      ),
+    ).toBeUndefined();
+    expect(
+      getFilterInputParams(
+        filter({ ...presetMeta, disabled: true }, presetQuery),
+        inputs,
+      ),
+    ).toBeUndefined();
+    // They are still filters of the input, so selecting a value replaces them
+    expect(
+      getFilterInputField(
+        filter({ ...presetMeta, negate: true }, presetQuery),
+        inputs,
+      ),
+    ).toBe('source.ip');
   });
 
   it('ignores the filters of other fields or types', () => {
     expect(
       getFilterInputParams(
         filter({ key: 'process.pid', type: 'phrases', params: ['1'] }),
-        fields,
+        inputs,
       ),
     ).toBeUndefined();
     expect(
       getFilterInputParams(
         filter({ key: 'query', type: 'query_string', params: undefined }),
-        fields,
+        inputs,
       ),
     ).toBeUndefined();
     expect(
       getFilterInputParams(
         filter({ key: 'source.ip', type: 'phrase', params: { query: 'x' } }),
-        fields,
+        inputs,
       ),
     ).toBeUndefined();
   });

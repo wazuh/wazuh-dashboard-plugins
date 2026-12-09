@@ -26,8 +26,8 @@ import { tUseSearchBarProps } from '../search-bar/use-search-bar';
 import { WzSearchBar } from '../search-bar/search-bar';
 import { MultiSelectInput } from './components/multi-select-input';
 import {
-  buildFilterInputClause,
   buildFilterInputMeta,
+  buildFilterInputQuery,
   FilterInputOption,
   FilterInputPreset,
   getFilterInputAlias,
@@ -143,16 +143,7 @@ export const CustomSearchBar = ({
       input => input.key === values[0].value,
     );
     const presets = filterInput?.presets;
-    const newFilters = values.map(element =>
-      buildFilterInputClause(element, presets),
-    );
-    const query = {
-      bool: {
-        // eslint-disable-next-line camelcase -- OpenSearch query DSL clause
-        minimum_should_match: 1,
-        should: newFilters,
-      },
-    };
+    const query = buildFilterInputQuery(values, presets);
     const meta: FilterMeta = {
       disabled: false,
       negate: false,
@@ -176,7 +167,7 @@ export const CustomSearchBar = ({
   ) => {
     let customFilter: Filter[] = [];
     const currentFilters = filters.filter(
-      item => getFilterInputField(item) !== selectReference,
+      item => getFilterInputField(item, filterInputs) !== selectReference,
     );
     if (values.length !== 0) {
       customFilter = [buildCustomFilter(values)];
@@ -187,11 +178,10 @@ export const CustomSearchBar = ({
   const refreshCustomSelectedFilter = () => {
     setSelectedOptions(defaultSelectedOptions());
     // The dropdown filters could be added like fixed filters and user filters
-    const inputFields = Object.keys(selectedOptions);
     const currentFilters = [...filters, ...fixedFilters]
       .map(element => ({
-        params: getFilterInputParams(element, inputFields),
-        key: getFilterInputField(element),
+        params: getFilterInputParams(element, filterInputs),
+        key: getFilterInputField(element, filterInputs),
       }))
       .filter(item => item.params);
 
@@ -246,7 +236,7 @@ export const CustomSearchBar = ({
 
   const onRemove = filter => {
     const currentFilters = filters.filter(
-      item => getFilterInputField(item) !== filter,
+      item => getFilterInputField(item, filterInputs) !== filter,
     );
     updateFilters(currentFilters);
     refreshCustomSelectedFilter();

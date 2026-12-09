@@ -1,4 +1,5 @@
 import { i18n } from '@osd/i18n';
+import { isEqual } from 'lodash';
 import type { Filter } from '../../../../../../src/plugins/data/common';
 
 /**
@@ -85,6 +86,22 @@ export const getFilterInputOption = (
 };
 
 /**
+ * Build the query of the filter of a quick filter input: any of the clauses of the options.
+ * @param options selected options, either one preset or the typed values
+ * @param presets presets of the filter input
+ */
+export const buildFilterInputQuery = (
+  options: FilterInputOption[],
+  presets?: FilterInputPreset[],
+) => ({
+  bool: {
+    // eslint-disable-next-line camelcase -- OpenSearch query DSL clause
+    minimum_should_match: 1,
+    should: options.map(option => buildFilterInputClause(option, presets)),
+  },
+});
+
+/**
  * Get the text of the filter pill of an input with presets: the preset label and the values it
  * matches, or the selected values.
  * @param filterName name of the filter input
@@ -118,22 +135,43 @@ export const getFilterInputAlias = (
   });
 };
 
-/**
- * Meta of a filter added by a preset: the field of the filter input and the preset id. The filter
- * is a custom one, so editing it shows its real query. The filter manager of the platform rewrites
- * the key and params of a custom filter, but keeps any other meta property.
- */
-export interface FilterInputPresetMeta {
-  field: string;
-  id: string;
+/** Field and presets of a quick filter input. */
+export interface FilterInputDefinition {
+  key: string;
+  presets?: FilterInputPreset[];
 }
 
-const getPresetMeta = (filter: Filter): FilterInputPresetMeta | undefined =>
-  filter.meta?.filterInputPreset;
+/**
+ * Find the input and preset that added a filter. A preset filter is a custom filter, recognized by
+ * its query: the filter editor of the platform rebuilds the meta of a custom filter when it is
+ * edited, so any property stored there would be lost.
+ */
+const findFilterInputPreset = (
+  filter: Filter,
+  inputs: FilterInputDefinition[],
+): { field: string; id: string } | undefined => {
+  if (filter.meta?.type !== 'custom') {
+    return undefined;
+  }
+
+  for (const { key: field, presets = [] } of inputs) {
+    const preset = presets.find(({ id, label }) =>
+      isEqual(
+        filter.query,
+        buildFilterInputQuery([{ label, value: field, presetId: id }], presets),
+      ),
+    );
+    if (preset) {
+      return { field, id: preset.id };
+    }
+  }
+
+  return undefined;
+};
 
 /**
- * Build the meta properties that identify a filter of a quick filter input: a custom filter with
- * the preset meta for a preset, a phrases filter with the stored params otherwise.
+ * Build the meta properties that identify a filter of a quick filter input: a custom filter for a
+ * preset, a phrases filter with the stored params otherwise.
  * @param options selected options, either one preset or the typed values
  * @param query query of the filter
  */
@@ -142,44 +180,50 @@ export const buildFilterInputMeta = (
   query: Record<string, unknown>,
 ) => {
   const field = options[0].value;
-  const presetId = options.length === 1 ? options[0].presetId : undefined;
+  const isPreset = options.length === 1 && Boolean(options[0].presetId);
 
-  if (presetId) {
-    return {
-      key: 'query',
-      type: 'custom',
-      value: JSON.stringify(query),
-      filterInputPreset: { field, id: presetId },
-    };
+  if (isPreset) {
+    return { key: 'query', type: 'custom', value: JSON.stringify(query) };
   }
 
   const params = options.map(getFilterInputParam);
   return { key: field, type: 'phrases', params, value: params.join(',') };
 };
 
-/** Get the field of the filter input that added a filter. */
-export const getFilterInputField = (filter: Filter): string | undefined =>
-  getPresetMeta(filter)?.field ?? filter.meta?.key;
+/**
+ * Get the field of the filter input that added a filter.
+ * @param filter filter to check
+ * @param inputs filter inputs
+ */
+export const getFilterInputField = (
+  filter: Filter,
+  inputs: FilterInputDefinition[],
+): string | undefined =>
+  findFilterInputPreset(filter, inputs)?.field ?? filter.meta?.key;
 
 /**
- * Get the values stored for the filter of a quick filter input: the preset id for a preset, the
- * phrases params otherwise. Undefined when the filter does not come from one of the inputs.
+ * Get the values to show as selected in a quick filter input: the preset id for a preset, the
+ * phrases params otherwise. Undefined when the filter does not come from one of the inputs, or
+ * when it is negated or disabled, as the input cannot show it.
  * @param filter filter to check
- * @param fields fields of the filter inputs
+ * @param inputs filter inputs
  */
 export const getFilterInputParams = (
   filter: Filter,
-  fields: string[],
+  inputs: FilterInputDefinition[],
 ): string[] | undefined => {
-  const field = getFilterInputField(filter);
-
-  if (!field || !fields.includes(field)) {
+  if (filter.meta?.negate || filter.meta?.disabled) {
     return undefined;
   }
 
-  const presetMeta = getPresetMeta(filter);
-  if (presetMeta) {
-    return [presetMeta.id];
+  const preset = findFilterInputPreset(filter, inputs);
+  if (preset) {
+    return [preset.id];
+  }
+
+  const field = filter.meta?.key;
+  if (!field || !inputs.some(input => input.key === field)) {
+    return undefined;
   }
 
   return filter.meta.type === 'phrases' ? filter.meta.params : undefined;
