@@ -116,7 +116,7 @@ const OUT_OF_CREDITS_MARKERS = [
  * Providers that report the condition on some other status are matched by body text instead. That
  * check is deliberately not status-gated, since they disagree on which status to use.
  */
-function isOutOfCreditsBody(status: number, bodyText: string): boolean {
+export function isOutOfCreditsBody(status: number, bodyText: string): boolean {
   if (status === 402) {
     return true;
   }
@@ -569,6 +569,8 @@ export async function* fetchProviderWithRetry(
       yield {
         type: 'error',
         message: defaultMessage,
+        // Lets the browser explain the rejection. Not for a 2xx without a body, which ends here too.
+        ...(response.ok ? {} : { providerStatus: response.status }),
       };
       return undefined;
     }

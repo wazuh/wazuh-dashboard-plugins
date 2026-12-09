@@ -11,6 +11,9 @@ import {
 } from './message-bubble';
 import { TableSpec } from '../../../common/types';
 
+/** The element with this `data-test-subj`, or `null`. */
+const subj = (id: string) => document.querySelector(`[data-test-subj="${id}"]`);
+
 const noopResolveDiscoverUrl = () => Promise.resolve(null);
 const noopResolveSecurityAnalyticsUrl = () => null;
 
@@ -885,7 +888,7 @@ describe('MessageBubble — image safety', () => {
         resolveSecurityAnalyticsUrl={noopResolveSecurityAnalyticsUrl}
       />,
     );
-    fireEvent.click(screen.getByText('Show reason'));
+    fireEvent.click(screen.getByText('Show details'));
 
     expect(
       screen.getByText('Provider responded with HTTP 500: boom', {
@@ -970,7 +973,7 @@ describe('AssistantMarkdown — raw HTML and link targets', () => {
         resolveSecurityAnalyticsUrl={noopResolveSecurityAnalyticsUrl}
       />,
     );
-    fireEvent.click(screen.getByText('Show reason'));
+    fireEvent.click(screen.getByText('Show details'));
 
     expectEveryLine(container);
   });
@@ -1163,7 +1166,7 @@ describe('MessageBubble — failed turn honesty', () => {
       screen.queryByText('provider stream failed: 502 upstream'),
     ).toBeNull();
 
-    const toggle = screen.getByText('Show reason');
+    const toggle = screen.getByText('Show details');
     expect(toggle.closest('button')?.getAttribute('aria-expanded')).toBe(
       'false',
     );
@@ -1173,7 +1176,7 @@ describe('MessageBubble — failed turn honesty', () => {
     ).toBeInTheDocument();
     expect(
       screen
-        .getByText('Hide reason')
+        .getByText('Hide details')
         .closest('button')
         ?.getAttribute('aria-expanded'),
     ).toBe('true');
@@ -1219,6 +1222,57 @@ describe('MessageBubble — failed turn honesty', () => {
     expect(screen.queryByText('Response interrupted')).toBeNull();
   });
 
+  it('explains a missing API key and offers Edit provider before Retry', () => {
+    const onEditProvider = jest.fn();
+    render(
+      <MessageBubble
+        message={baseMessage({
+          role: 'assistant',
+          content: '',
+          failureReason: 'Provider responded with HTTP 401: invalid x-api-key',
+          failureStatus: 401,
+          providerId: 'p1',
+        })}
+        onEditProvider={onEditProvider}
+        onRetry={jest.fn()}
+        resolveDiscoverUrl={noopResolveDiscoverUrl}
+        resolveSecurityAnalyticsUrl={noopResolveSecurityAnalyticsUrl}
+      />,
+    );
+
+    expect(subj('wzFailedTurnSummary')).not.toBeNull();
+    // The provider's own text stays under "Show details".
+    expect(screen.queryByText(/invalid x-api-key/)).toBeNull();
+    const buttons = screen
+      .getAllByRole('button')
+      .map(button => button.textContent);
+    expect(buttons.indexOf('Edit provider')).toBeGreaterThan(-1);
+    expect(buttons.indexOf('Edit provider')).toBeLessThan(
+      buttons.indexOf('Retry'),
+    );
+    fireEvent.click(screen.getByText('Edit provider'));
+    expect(onEditProvider).toHaveBeenCalledWith('p1');
+  });
+
+  it.each([429, 500])('offers no Edit provider for a %i', status => {
+    render(
+      <MessageBubble
+        message={baseMessage({
+          role: 'assistant',
+          content: '',
+          failureReason: `Provider responded with HTTP ${status}: oops`,
+          failureStatus: status,
+          providerId: 'p1',
+        })}
+        onEditProvider={jest.fn()}
+        resolveDiscoverUrl={noopResolveDiscoverUrl}
+        resolveSecurityAnalyticsUrl={noopResolveSecurityAnalyticsUrl}
+      />,
+    );
+
+    expect(subj('wzFailedTurnEditProvider')).toBeNull();
+  });
+
   it('shows no marker at all while the turn is still streaming', () => {
     render(
       <MessageBubble
@@ -1250,7 +1304,7 @@ describe('MessageBubble — failed turn honesty', () => {
       />,
     );
 
-    fireEvent.click(screen.getByText('Show reason'));
+    fireEvent.click(screen.getByText('Show details'));
     // Regex, not an exact string: EuiLink appends its own "External link" icon aria-label and
     // "(opens in a new tab or window)" screen-reader text onto the accessible name whenever
     // target="_blank".
@@ -1278,7 +1332,7 @@ describe('MessageBubble — failed turn honesty', () => {
       />,
     );
 
-    fireEvent.click(screen.getByText('Show reason'));
+    fireEvent.click(screen.getByText('Show details'));
     expect(container.querySelector('img')).toBeNull();
     expect(container.querySelector('script')).toBeNull();
     expect(container.innerHTML).not.toContain('onerror');

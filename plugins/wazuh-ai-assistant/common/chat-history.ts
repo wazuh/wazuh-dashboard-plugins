@@ -53,6 +53,8 @@ export interface ChatHistoryMessage {
   interrupted?: boolean;
   /** The turn failed outright, with this reason — see `PersistedChatMessage.failureReason`. */
   failureReason?: string;
+  /** The provider's HTTP status for that failure — see `PersistedChatMessage.failureStatus`. */
+  failureStatus?: number;
   /** Which provider produced this message — see `PersistedChatMessage.providerId`. */
   providerId?: string;
   providerName?: string;
@@ -322,6 +324,9 @@ export function toPersistedMessages(
               0,
               CONVERSATION_MAX_FAILURE_REASON_LENGTH,
             ),
+            ...(message.failureStatus
+              ? { failureStatus: message.failureStatus }
+              : {}),
           }
         : {}),
       ...(message.providerId ? { providerId: message.providerId } : {}),
@@ -495,7 +500,12 @@ export function reconstructConversation(
       // Inverse of `toPersistedMessages`' own stamping above: a reloaded transcript keeps both its
       // failure markers and each answer's provider provenance.
       ...(message.failureReason
-        ? { failureReason: message.failureReason }
+        ? {
+            failureReason: message.failureReason,
+            ...(message.failureStatus
+              ? { failureStatus: message.failureStatus }
+              : {}),
+          }
         : {}),
       ...(message.providerId ? { providerId: message.providerId } : {}),
       ...(message.providerName ? { providerName: message.providerName } : {}),

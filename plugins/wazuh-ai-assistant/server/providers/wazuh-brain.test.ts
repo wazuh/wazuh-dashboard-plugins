@@ -316,6 +316,31 @@ test('WazuhBrainAdapter.chatStream: an out-of-credits response with no override 
   const message = (events[0] as { message: string }).message;
   assert.match(message, /Provider responded with HTTP 400/);
   assert.match(message, /credit balance is too low/i);
+  // A drained balance is not a status the browser explains.
+  assert.equal('providerStatus' in events[0], false);
+});
+
+test('WazuhBrainAdapter.chatStream: a rejected key carries its status next to the provider text', async () => {
+  const events = await withFakeFetch(
+    (() =>
+      Promise.resolve(
+        new Response(JSON.stringify({ error: { message: 'bad key' } }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )) as unknown as typeof fetch,
+    () =>
+      drain(
+        new WazuhBrainAdapter().chatStream(
+          BASE_CONFIG,
+          [userMessage('status?')],
+          new AbortController().signal,
+        ),
+      ),
+  );
+  assert.equal(events.length, 1);
+  assert.equal(events[0].type, 'error');
+  assert.equal((events[0] as { providerStatus?: number }).providerStatus, 401);
 });
 
 test('WazuhBrainAdapter.chatStream: an out-of-credits response with an override configured yields the configured message', async () => {

@@ -211,6 +211,12 @@ interface SettingsPageProps {
   /** True while the URL carries `?addProvider=true`: opens the create-provider flyout. */
   autoOpenCreateForm?: boolean;
   onCreateFormOpenChange?: (open: boolean) => void;
+  /** Set while the URL carries `?editProvider=<id>` (the chat's "Edit provider" on a failed turn):
+   * opens the edit form of that provider once the list has loaded. */
+  autoOpenEditProviderId?: string;
+  /** The edit form opened by `autoOpenEditProviderId` closed, or that provider no longer exists:
+   * the caller drops the parameter from the URL. */
+  onAutoEditDone?: () => void;
 }
 
 /** Announces a saved assistant-settings document to every mounted ChatPage (including the header
@@ -558,6 +564,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   isActive = true,
   autoOpenCreateForm,
   onCreateFormOpenChange,
+  autoOpenEditProviderId,
+  onAutoEditDone,
 }) => {
   // This page is always rendered as a descendant of the app's own <Router> (application.tsx), so
   // these hooks latch onto that ambient context without this component needing a `history`/
@@ -1088,6 +1096,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     // both correctly in a single step instead of two races.
     if (editingProvider === null) {
       onCreateFormOpenChange?.(false);
+    } else if (autoOpenEditProviderId) {
+      onAutoEditDone?.();
     }
     if (tabBeforeCreateForm !== null) {
       const targetTab = tabBeforeCreateForm;
@@ -1118,6 +1128,32 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoOpenCreateForm]);
+
+  // `?editProvider=<id>`: opens that provider's form once per arrival of the id, after the list has
+  // loaded. A provider deleted since the turn failed just drops the parameter.
+  const autoOpenedEditIdRef = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!autoOpenEditProviderId) {
+      autoOpenedEditIdRef.current = undefined;
+      return;
+    }
+    if (
+      !providersLoaded ||
+      autoOpenedEditIdRef.current === autoOpenEditProviderId
+    ) {
+      return;
+    }
+    autoOpenedEditIdRef.current = autoOpenEditProviderId;
+    const provider = providers.find(
+      candidate => candidate.id === autoOpenEditProviderId,
+    );
+    if (provider) {
+      openEditForm(provider);
+    } else {
+      onAutoEditDone?.();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoOpenEditProviderId, providersLoaded, providers]);
 
   // Defined before `handleSubmit`, which also calls it once a first provider passes its test.
   const handleSetDefault = async (provider: ProviderSummary) => {

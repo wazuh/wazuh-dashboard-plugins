@@ -23,6 +23,9 @@ import {
   StreamEvent,
 } from '../../../common/types';
 
+/** The element with this `data-test-subj`, or `null`. */
+const subj = (id: string) => document.querySelector(`[data-test-subj="${id}"]`);
+
 /**
  * First colocated coverage for `chat-page.tsx`, aimed squarely at the ABANDONED-TURN path — what
  * happens to a turn that is still streaming when the user switches conversation, starts a new one,
@@ -3736,7 +3739,7 @@ describe('ChatPage — a failed turn stays visible after the next question', () 
     await waitFor(() =>
       expect(screen.getByText('Something went wrong')).toBeInTheDocument(),
     );
-    fireEvent.click(screen.getByText('Show reason'));
+    fireEvent.click(screen.getByText('Show details'));
 
     // Banner and expanded reason both show the text around the image.
     expect(
@@ -3786,6 +3789,179 @@ describe('ChatPage — a failed turn stays visible after the next question', () 
     // the failed turn itself was NOT rewritten out of the middle.
     expect(screen.getAllByText('any agents down?').length).toBe(2);
     expect(screen.getByText('This turn failed')).toBeInTheDocument();
+  });
+});
+
+describe('ChatPage — provider failures point to the fix', () => {
+  const RAW_401 =
+    'Provider responded with HTTP 401: {"error":"invalid x-api-key"}';
+
+  async function failWith401(overrides = {}) {
+    const stream = createControllableStream();
+    mockStreamChat.mockImplementation(
+      (_providerId, _messages, signal: AbortSignal) => stream.generate(signal),
+    );
+    renderChatPage(overrides);
+    await sendMessage('any agents down?');
+    stream.push({ type: 'error', message: RAW_401, providerStatus: 401 });
+    stream.end();
+    await waitFor(() =>
+      expect(screen.getByText('Something went wrong')).toBeInTheDocument(),
+    );
+  }
+
+  it('shows the sentence in the callout and the turn, with the raw text under Show details', async () => {
+    const onEditProvider = jest.fn();
+    await failWith401({ onEditProvider });
+
+    const sentence =
+      'The provider needs a valid API key. Set it in the provider settings.';
+    await waitFor(() => expect(screen.getAllByText(sentence)).toHaveLength(2));
+    expect(screen.queryByText(/invalid x-api-key/)).toBeNull();
+    fireEvent.click(subj('wzErrorCalloutDetailsToggle') as HTMLElement);
+    expect(screen.getByText(/invalid x-api-key/)).toBeInTheDocument();
+
+    // Offered once the probe says the settings are not locked.
+    await waitFor(() =>
+      expect(
+        subj('wzErrorCalloutEditProvider') as HTMLElement,
+      ).toBeInTheDocument(),
+    );
+    expect(mockSettingsService.getSettingsAccess).toHaveBeenCalledTimes(1);
+    fireEvent.click(subj('wzErrorCalloutEditProvider') as HTMLElement);
+    fireEvent.click(subj('wzFailedTurnEditProvider') as HTMLElement);
+    expect(onEditProvider.mock.calls).toEqual([[PROVIDER.id], [PROVIDER.id]]);
+  });
+
+  it('asks for the administrator and offers no Edit provider when settings are locked', async () => {
+    mockSettingsService.getSettingsAccess.mockResolvedValue({
+      managerSessionOk: true,
+      message: null,
+      defaultApiHostId: null,
+      apiKeyEncryptionEnabled: true,
+      settingsLocked: true,
+    });
+    await failWith401({ onEditProvider: jest.fn() });
+
+    const lockedSentence =
+      'The provider needs a valid API key. Ask your administrator to set it.';
+    await waitFor(() =>
+      expect(screen.getAllByText(lockedSentence)).toHaveLength(2),
+    );
+    expect(subj('wzErrorCalloutEditProvider')).toBeNull();
+    expect(subj('wzFailedTurnEditProvider')).toBeNull();
+  });
+
+  it('keeps the raw text while the lock is not known, so a locked deployment never reads "Set it" first', async () => {
+    mockSettingsService.getSettingsAccess.mockReturnValue(
+      new Promise(() => {}),
+    );
+    await failWith401({ onEditProvider: jest.fn() });
+
+    await waitFor(() =>
+      expect(mockSettingsService.getSettingsAccess).toHaveBeenCalled(),
+    );
+    expect(screen.getByText(/invalid x-api-key/)).toBeInTheDocument();
+    expect(screen.queryByText(/The provider needs a valid API key/)).toBeNull();
+    expect(subj('wzErrorCalloutEditProvider')).toBeNull();
+    expect(subj('wzFailedTurnEditProvider')).toBeNull();
+  });
+
+  it('probes the lock again on the next failure when the probe failed', async () => {
+    mockSettingsService.getSettingsAccess.mockRejectedValueOnce(
+      new Error('manager down'),
+    );
+    const first = createControllableStream();
+    const second = createControllableStream();
+    mockStreamChat
+      .mockImplementationOnce((_providerId, _messages, signal: AbortSignal) =>
+        first.generate(signal),
+      )
+      .mockImplementationOnce((_providerId, _messages, signal: AbortSignal) =>
+        second.generate(signal),
+      );
+    renderChatPage({ onEditProvider: jest.fn() });
+
+    await sendMessage('any agents down?');
+    first.push({ type: 'error', message: RAW_401, providerStatus: 401 });
+    first.end();
+    // Fail-open: the sentence and the button, like the Settings page.
+    await waitFor(() =>
+      expect(
+        subj('wzErrorCalloutEditProvider') as HTMLElement,
+      ).toBeInTheDocument(),
+    );
+    expect(mockSettingsService.getSettingsAccess).toHaveBeenCalledTimes(1);
+
+    await sendMessage('and now?');
+    second.push({
+      type: 'error',
+      message: 'Provider responded with HTTP 404: no such model',
+      providerStatus: 404,
+    });
+    second.end();
+    await waitFor(() =>
+      expect(mockSettingsService.getSettingsAccess).toHaveBeenCalledTimes(2),
+    );
+  });
+
+  it('gives each mounted chat its own details id', async () => {
+    await failWith401({ onEditProvider: jest.fn() });
+
+    await waitFor(() =>
+      expect(subj('wzErrorCalloutDetailsToggle') as HTMLElement).toBeTruthy(),
+    );
+    const detailsId = (
+      subj('wzErrorCalloutDetailsToggle') as HTMLElement
+    ).getAttribute('aria-controls');
+    expect(detailsId).toMatch(/^wzChatErrorDetails/);
+    expect(detailsId).not.toBe('wzChatErrorDetails');
+  });
+
+  it('offers no Edit provider when the caller cannot open Settings', async () => {
+    await failWith401();
+
+    await waitFor(() =>
+      expect(mockSettingsService.getSettingsAccess).toHaveBeenCalled(),
+    );
+    expect(subj('wzErrorCalloutEditProvider')).toBeNull();
+    expect(subj('wzFailedTurnEditProvider')).toBeNull();
+  });
+
+  it('saves the status with the failed turn', async () => {
+    await failWith401();
+
+    await waitFor(() =>
+      expect(mockConversationsService.update).toHaveBeenCalled(),
+    );
+    const answer = lastSavedMessages(mockConversationsService.update).find(
+      message => message.role === 'assistant',
+    );
+    expect(answer?.failureReason).toBe(RAW_401);
+    expect(answer?.failureStatus).toBe(401);
+  });
+
+  it('keeps the raw text and does not probe the settings for a status it does not explain', async () => {
+    const stream = createControllableStream();
+    mockStreamChat.mockImplementation(
+      (_providerId, _messages, signal: AbortSignal) => stream.generate(signal),
+    );
+    renderChatPage({ onEditProvider: jest.fn() });
+    await sendMessage('any agents down?');
+    stream.push({
+      type: 'error',
+      message: 'Provider responded with HTTP 500: oops',
+      providerStatus: 500,
+    });
+    stream.end();
+
+    await waitFor(() =>
+      expect(
+        screen.getByText('Provider responded with HTTP 500: oops'),
+      ).toBeInTheDocument(),
+    );
+    expect(subj('wzErrorCalloutDetailsToggle')).toBeNull();
+    expect(mockSettingsService.getSettingsAccess).not.toHaveBeenCalled();
   });
 });
 

@@ -25,6 +25,7 @@ import { ResultTable, ResultTableProvenanceChip } from './result-table';
 import { DiscoverLink, ResolveDiscoverUrl } from './discover-link';
 import { ResolveSecurityAnalyticsUrl } from './security-analytics-link';
 import { describeProvenance, describeToolCall } from './tool-call-label';
+import { describeProviderFailure, editProviderLabel } from './provider-failure';
 
 const isHttpUrl = (url: unknown): boolean =>
   typeof url === 'string' && /^https?:\/\//i.test(url);
@@ -261,15 +262,32 @@ export const InterruptedTurnNotice: React.FC<{
  *
  * Collapsed by default: a provider error can be a paragraph of upstream JSON, and a transcript is
  * not a log viewer. The one-line summary is always visible; the reason itself is one click away and
- * wired with `aria-expanded`/`aria-controls`, like the query chips in the meta row.
+ * wired with `aria-expanded`/`aria-controls`, like the query chips in the meta row. A common
+ * provider rejection (`status`) also gets a plain sentence with the fix, always visible, and an
+ * "Edit provider" action when the fix is in the provider settings.
  */
 export const FailedTurnNotice: React.FC<{
   reason: string;
+  /** `UiChatMessage.failureStatus`: a common one gets a sentence, `reason` stays as the details. */
+  status?: number;
+  /** See `describeProviderFailure`. */
+  settingsLocked?: boolean | null;
   detailsId: string;
+  /** Shown only when the fix is in the provider settings. */
+  onEditProvider?: () => void;
   onRetry?: () => void;
   retryLabel?: string;
-}> = ({ reason, detailsId, onRetry, retryLabel }) => {
+}> = ({
+  reason,
+  status,
+  settingsLocked = false,
+  detailsId,
+  onEditProvider,
+  onRetry,
+  retryLabel,
+}) => {
   const [isOpen, setIsOpen] = useState(false);
+  const failure = describeProviderFailure(status, settingsLocked);
   return (
     <div data-test-subj='wzFailedTurnNotice'>
       <EuiFlexGroup
@@ -300,13 +318,26 @@ export const FailedTurnNotice: React.FC<{
           >
             {isOpen
               ? i18n.translate('wazuhAiAssistant.chat.turnFailedHideReason', {
-                  defaultMessage: 'Hide reason',
+                  defaultMessage: 'Hide details',
                 })
               : i18n.translate('wazuhAiAssistant.chat.turnFailedShowReason', {
-                  defaultMessage: 'Show reason',
+                  defaultMessage: 'Show details',
                 })}
           </EuiButtonEmpty>
         </EuiFlexItem>
+        {failure?.fixedInProviderSettings && onEditProvider && (
+          <EuiFlexItem grow={false}>
+            <EuiButtonEmpty
+              size='xs'
+              flush='both'
+              iconType='gear'
+              onClick={onEditProvider}
+              data-test-subj='wzFailedTurnEditProvider'
+            >
+              {editProviderLabel()}
+            </EuiButtonEmpty>
+          </EuiFlexItem>
+        )}
         {onRetry && (
           <EuiFlexItem grow={false}>
             <EuiButtonEmpty
@@ -324,6 +355,11 @@ export const FailedTurnNotice: React.FC<{
           </EuiFlexItem>
         )}
       </EuiFlexGroup>
+      {failure && (
+        <EuiText size='xs' data-test-subj='wzFailedTurnSummary'>
+          <p>{failure.summary}</p>
+        </EuiText>
+      )}
       {isOpen && (
         <div id={detailsId} style={{ margin: '4px 0 0' }}>
           <EuiText size='xs' color='subdued'>
@@ -382,6 +418,8 @@ export interface UiChatMessage {
    * next question cleared — see `common/types.ts`'s `PersistedChatMessage.failureReason`.
    */
   failureReason?: string;
+  /** The provider's HTTP status for that failure — see `PersistedChatMessage.failureStatus`. */
+  failureStatus?: number;
   /** Which provider produced this answer, stamped at turn start and shown in the meta row — see
    * `common/types.ts`'s `PersistedChatMessage.providerId`. */
   providerId?: string;
@@ -410,6 +448,10 @@ interface MessageBubbleProps {
   onRetry?: () => void;
   /** Label for the `onRetry` action — see `InterruptedTurnNotice.retryLabel`. */
   retryLabel?: string;
+  /** Bound to `message.providerId` here, so every bubble gets the same function (memo). */
+  onEditProvider?: (providerId: string) => void;
+  /** See `FailedTurnNotice.settingsLocked`. */
+  settingsLocked?: boolean | null;
   /** Passed straight through to this message's ResultTable — see that component's own doc
    * comment on the same-named prop for how it steps the table's initial page size. Threaded here
    * from MessageList, which gets it from chat-page.tsx's real `ResizeObserver` measurement; it
@@ -524,10 +566,13 @@ const MessageBubbleComponent: React.FC<MessageBubbleProps> = ({
   resolveSecurityAnalyticsUrl,
   onRetry,
   retryLabel,
+  onEditProvider,
+  settingsLocked,
   transcriptHeightPx,
   onTableRowsPerPageChange,
 }) => {
   const isUser = message.role === 'user';
+  const failedProviderId = message.providerId;
   const isWaitingForFirstToken =
     !isUser && message.isStreaming === true && message.content === '';
   const toolCalls = message.toolCalls ?? [];
@@ -888,7 +933,14 @@ const MessageBubbleComponent: React.FC<MessageBubbleProps> = ({
           <EuiFlexItem grow={false}>
             <FailedTurnNotice
               reason={message.failureReason}
+              status={message.failureStatus}
+              settingsLocked={settingsLocked}
               detailsId={`wzFailedTurnReason-${message.id}`}
+              onEditProvider={
+                onEditProvider && failedProviderId
+                  ? () => onEditProvider(failedProviderId)
+                  : undefined
+              }
               onRetry={onRetry}
               retryLabel={retryLabel}
             />
