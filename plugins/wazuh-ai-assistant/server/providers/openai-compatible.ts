@@ -4,6 +4,7 @@ import {
   ChatMessage,
   ProviderConfig,
   StreamEvent,
+  StreamUsage,
   ToolCall,
   ToolSpec,
 } from '../../common/types';
@@ -120,9 +121,11 @@ export class OpenAiCompatibleAdapter implements ProviderAdapter {
         // number this plugin has recorded so far came from Groq. Amazon Bedrock's
         // chat-completions endpoint does not: without this, every turn reports `usage: null` and
         // token accounting (including the stage-1 router's own spend) reads blank. Providers
-        // that don't recognise the field ignore it, and the `if (parsed.usage)` exit below is
-        // unchanged either way -- note that frame arrives with an EMPTY `choices` array, which
-        // the per-choice handling above already tolerates (`parsed.choices?.[0]` is undefined).
+        // that don't recognise the field ignore it. The OpenAI contract sends usage as a
+        // terminal frame with an EMPTY `choices` array, which the per-choice handling below
+        // tolerates (`parsed.choices?.[0]` is undefined). Not every provider follows it: Gemini's
+        // OpenAI-compatible endpoint also puts `usage` on its CONTENT chunks, so `usage` alone
+        // never ends the stream -- see the usage handling in the chunk loop below.
         stream_options: { include_usage: true },
         messages: messages.map(toOpenAiMessage),
       };
@@ -216,6 +219,15 @@ export class OpenAiCompatibleAdapter implements ProviderAdapter {
     // reaching the tail means neither arrived, and a `finish_reason` is then the only remaining
     // evidence that the provider meant to stop.
     let sawFinishReason = false;
+    // The latest `usage` the provider reported on this stream, reported on whichever exit ends it.
+    // The usage-only terminal frame (empty `choices`) is one source, but providers that attach
+    // `usage` to content chunks too (Gemini) end through `[DONE]` or the stream end instead, and
+    // their usage must not be lost there. The latest value wins: it counts the most tokens.
+    let lastUsage: StreamUsage | undefined;
+    /** The `done` event of every exit, with the latest usage when the provider sent any. Kept
+     * without a `usage` key otherwise, the shape the no-usage exits always had. */
+    const doneEvent = (): StreamEvent =>
+      lastUsage ? { type: 'done', usage: lastUsage } : { type: 'done' };
     // Inline-markup filter: some reasoning models (qwen3.x, measured 6/8 leaked answers) put
     // their `<think>...</think>` deliberation, and
     // sometimes `<tool_call>`/`<function=...>`/`<parameter=...>` text standing in for a real tool
@@ -290,7 +302,7 @@ export class OpenAiCompatibleAdapter implements ProviderAdapter {
             toolCallsFinalized = toolCallsFinalized || finalized.length > 0;
           }
           yield* reasoningFallback(toolCallsFinalized);
-          yield { type: 'done' };
+          yield doneEvent();
           return;
         }
         let parsed: {
@@ -405,6 +417,17 @@ export class OpenAiCompatibleAdapter implements ProviderAdapter {
           // the two blocks below is what actually yields 'done' for this call.
         }
         if (parsed.usage) {
+          lastUsage = {
+            inputTokens: parsed.usage.prompt_tokens,
+            outputTokens: parsed.usage.completion_tokens,
+          };
+        }
+        // Only a usage frame with NO choices ends the stream: the OpenAI-contract terminal frame
+        // `stream_options.include_usage` requests, which nothing follows but `[DONE]`. A content
+        // chunk that also carries `usage` (Gemini sends it on every chunk) is not terminal:
+        // ending there cut every Gemini answer after its first delta. Such a stream ends through
+        // `[DONE]` or the stream end, which both report `lastUsage`.
+        if (parsed.usage && !parsed.choices?.length) {
           if (!toolCallsFinalized) {
             yield* flushInlineMarkupFilter();
             const finalized = finalizeToolCalls(toolCalls, messageExtras);
@@ -418,13 +441,7 @@ export class OpenAiCompatibleAdapter implements ProviderAdapter {
             toolCallsFinalized = toolCallsFinalized || finalized.length > 0;
           }
           yield* reasoningFallback(toolCallsFinalized);
-          yield {
-            type: 'done',
-            usage: {
-              inputTokens: parsed.usage.prompt_tokens,
-              outputTokens: parsed.usage.completion_tokens,
-            },
-          };
+          yield doneEvent();
           return;
         }
       }
@@ -468,7 +485,7 @@ export class OpenAiCompatibleAdapter implements ProviderAdapter {
         toolCallsFinalized = toolCallsFinalized || finalized.length > 0;
       }
       yield* reasoningFallback(toolCallsFinalized);
-      yield { type: 'done' };
+      yield doneEvent();
     } catch (error) {
       if (signal.aborted) {
         return;

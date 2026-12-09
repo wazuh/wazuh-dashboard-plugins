@@ -443,7 +443,11 @@ const VENDOR_MODEL_SUGGESTIONS: Array<{
   {
     match: 'generativelanguage',
     forType: 'openai_compatible',
-    models: ['gemini-flash-latest', 'gemini-3-flash-preview'],
+    // Pinned stable ids only. `gemini-flash-latest` is an alias Google moves to each new Flash
+    // release, so the model behind a suggestion would change without the admin knowing; in
+    // December 2026 it pointed to a model that answered HTTP 503 "high demand", and the connection
+    // test failed. Preview ids are left out too: Google can retire them on two weeks' notice.
+    models: ['gemini-3.6-flash', 'gemini-3.5-flash-lite'],
     keyRequiredHost: /(^|\.)generativelanguage\.googleapis\.com$/,
   },
   {
