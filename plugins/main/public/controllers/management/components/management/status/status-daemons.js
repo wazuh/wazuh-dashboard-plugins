@@ -14,7 +14,10 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import { EuiPanel } from '@elastic/eui';
 import { connect } from 'react-redux';
-import { DaemonReadiness } from '../../../../../components/server-readiness';
+import {
+  DaemonReadiness,
+  getServerLogsUrl,
+} from '../../../../../components/server-readiness';
 
 export const WzStatusDaemons = ({ state }) => (
   <EuiPanel>
@@ -22,6 +25,9 @@ export const WzStatusDaemons = ({ state }) => (
       node={Object.fromEntries(
         state.listDaemons.map(({ key, value }) => [key, value]),
       )}
+      getLogsUrl={daemon =>
+        getServerLogsUrl({ node: state.selectedNode, search: daemon })
+      }
     />
   </EuiPanel>
 );
@@ -31,6 +37,7 @@ WzStatusDaemons.propTypes = {
     listDaemons: PropTypes.arrayOf(
       PropTypes.shape({ key: PropTypes.string, value: PropTypes.any }),
     ).isRequired,
+    selectedNode: PropTypes.string,
   }).isRequired,
 };
 
