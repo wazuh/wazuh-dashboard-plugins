@@ -713,6 +713,170 @@ test('chatStream: buffered reasoning ahead of a finish_reason:"tool_calls" round
   );
 });
 
+// --- usage on content chunks (Gemini) ------------------------------------------------------------
+// Gemini's OpenAI-compatible endpoint puts `usage` on its content chunks as well, not only on a
+// terminal frame with empty `choices`. Treating any chunk with `usage` as terminal cut every Gemini
+// answer after its first delta, so only a usage frame with no choices may end the stream; the
+// others are recorded and reported on the exit that does end it.
+
+/** A Gemini-style content chunk: one delta plus the running `usage` count. */
+function geminiChunk(
+  content: string,
+  completionTokens: number,
+  finishReason?: string,
+): Record<string, unknown> {
+  return {
+    choices: [
+      {
+        index: 0,
+        delta: { role: 'assistant', content },
+        ...(finishReason ? { finish_reason: finishReason } : {}),
+      },
+    ],
+    usage: { prompt_tokens: 13767, completion_tokens: completionTokens },
+  };
+}
+
+function runChat(body: string): Promise<StreamEvent[]> {
+  return withFakeFetch(body, () => {
+    const adapter = new OpenAiCompatibleAdapter();
+    const controller = new AbortController();
+    return drain(
+      adapter.chatStream(
+        BASE_CONFIG,
+        [userMessage('which agents are active?')],
+        controller.signal,
+      ),
+    );
+  });
+}
+
+function answerText(events: StreamEvent[]): string {
+  return events
+    .filter(event => event.type === 'delta')
+    .map(event => (event as { content: string }).content)
+    .join('');
+}
+
+test('chatStream: usage on every content chunk does not end the answer after its first delta', async () => {
+  const events = await runChat(
+    sseBody([
+      geminiChunk('The quick brown fox', 17),
+      geminiChunk(' jumps over the lazy dog', 17),
+      geminiChunk(' near the river bank.', 17, 'stop'),
+    ]),
+  );
+  assert.equal(
+    answerText(events),
+    'The quick brown fox jumps over the lazy dog near the river bank.',
+    'every delta must reach the client, not only the first one',
+  );
+  assert.deepEqual(
+    events.map(event => event.type),
+    ['delta', 'delta', 'delta', 'done'],
+    'exactly one done, after the last delta',
+  );
+  assert.deepEqual(
+    (events[3] as Extract<StreamEvent, { type: 'done' }>).usage,
+    {
+      inputTokens: 13767,
+      outputTokens: 17,
+    },
+  );
+});
+
+test('chatStream: the latest usage seen on content chunks is the one reported', async () => {
+  const events = await runChat(
+    sseBody([
+      geminiChunk('Two agents', 3),
+      geminiChunk(' are active.', 6, 'stop'),
+    ]),
+  );
+  const done = events.find(event => event.type === 'done');
+  assert.deepEqual((done as Extract<StreamEvent, { type: 'done' }>).usage, {
+    inputTokens: 13767,
+    outputTokens: 6,
+  });
+});
+
+test('chatStream: usage on content chunks is still reported when the provider omits [DONE]', async () => {
+  // Same chunks, but the body ends without the sentinel: the clean stream-end exit must carry the
+  // recorded usage too.
+  const body = [
+    geminiChunk('All agents', 4),
+    geminiChunk(' are active.', 7, 'stop'),
+  ]
+    .map(chunk => `data: ${JSON.stringify(chunk)}\n\n`)
+    .join('');
+  const events = await runChat(body);
+  assert.equal(answerText(events), 'All agents are active.');
+  assert.deepEqual(
+    events.map(event => event.type),
+    ['delta', 'delta', 'done'],
+  );
+  assert.deepEqual(
+    (events[2] as Extract<StreamEvent, { type: 'done' }>).usage,
+    {
+      inputTokens: 13767,
+      outputTokens: 7,
+    },
+  );
+});
+
+test('chatStream: usage on content chunks is not proof the answer ended (dropped-stream guard)', async () => {
+  // Cut mid-answer: no finish_reason and no [DONE]. A usage count on the chunks must not make the
+  // partial text look complete.
+  const body = [geminiChunk('There were', 9), geminiChunk(' 24 brute', 9)]
+    .map(chunk => `data: ${JSON.stringify(chunk)}\n\n`)
+    .join('');
+  const events = await runChat(body);
+  assert.deepEqual(
+    events.map(event => event.type),
+    ['delta', 'delta', 'error'],
+  );
+  assert.equal(
+    (events[2] as { message: string }).message,
+    PROVIDER_STREAM_TRUNCATED_MESSAGE,
+  );
+});
+
+test('chatStream: a tool-call round with usage on its chunks emits one tool_call and one done', async () => {
+  const events = await runChat(
+    sseBody([
+      {
+        choices: [
+          {
+            index: 0,
+            delta: {
+              role: 'assistant',
+              tool_calls: [
+                {
+                  index: 0,
+                  id: 'call_1',
+                  function: { name: 'get_agents', arguments: '{}' },
+                },
+              ],
+            },
+            finish_reason: 'tool_calls',
+          },
+        ],
+        usage: { prompt_tokens: 812, completion_tokens: 41 },
+      },
+    ]),
+  );
+  assert.deepEqual(
+    events.map(event => event.type),
+    ['tool_call', 'done'],
+  );
+  assert.deepEqual(
+    (events[1] as Extract<StreamEvent, { type: 'done' }>).usage,
+    {
+      inputTokens: 812,
+      outputTokens: 41,
+    },
+  );
+});
+
 // --- temperature rejection: retry-once + per-process cache ---------------------------------------
 // Seen live against a Bedrock `openai_compatible` gateway serving `openai.gpt-oss-120b`, which
 // answers HTTP 400 "`temperature` is deprecated for this model" whenever the stage-1 router's
