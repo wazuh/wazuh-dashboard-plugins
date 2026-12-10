@@ -335,14 +335,20 @@ is logged and the dashboard starts anyway, because the AI Assistant is optional.
 indexer, so every node reads the same encrypted API keys, but only a node with the key that
 encrypted them can decrypt them. On any other node, testing the provider or chatting with it fails
 with `Provider API key could not be decrypted. Check the server encryption key configuration.` Share
-the key before saving any provider, in one of two ways:
+the key before saving any provider. If providers are already saved, copy the keystore from the node
+they were saved through; the API keys saved through any other node must be entered again. There are
+two ways to share it:
 
-- Copy `/etc/wazuh-dashboard/opensearch_dashboards.keystore` from the first node to the others,
-  owned by `root:wazuh-dashboard` with mode `0640`, and restart them. This copies every keystore
-  entry, the [session cookie password](#session-cookie-password) among them.
-- Set the same value on every node and restart each one. The value must be the base64 encoding of exactly
-  32 bytes, for example the output of `openssl rand -base64 32`. Keep it in a file that only root
-  can read and feed it to the keystore on stdin, as root:
+- Copy `/etc/wazuh-dashboard/opensearch_dashboards.keystore` from the node the providers were saved
+  through (or any node, if none is saved yet) to the others, owned by `root:wazuh-dashboard` with
+  mode `0640`, and restart them. This copies every keystore entry: the
+  [session cookie password](#session-cookie-password), and also the `kibanaserver` and
+  `wazuh-internal-client` passwords, so use it only when every node connects to the indexer and the
+  Server API with the same credentials.
+- Set the same value on every node and restart each one. The value must be the base64 encoding of
+  exactly 32 bytes, for example the output of `openssl rand -base64 32`: any other value makes the
+  dashboard fail at start, not only the AI Assistant. Keep it in a file that only root can read and
+  feed it to the keystore on stdin, as root:
 
   ```bash
   sudo /usr/share/wazuh-dashboard/bin/opensearch-dashboards-keystore add \
