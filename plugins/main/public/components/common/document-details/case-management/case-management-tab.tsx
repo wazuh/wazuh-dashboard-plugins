@@ -883,7 +883,7 @@ export const CaseManagementTab: React.FC<CaseManagementTabProps> = ({
             >
               {i18n.translate('wazuh.common.caseManagementCleanModal.body', {
                 defaultMessage:
-                  'This action removes the case data from the finding.',
+                  'This action removes the case data from the finding, comments included, and cannot be undone. To keep the case for history, set its status to Deleted instead.',
               })}
             </EuiConfirmModal>
           </EuiOutsideClickDetector>
