@@ -212,7 +212,9 @@ export const getCtiTokenRoute = (router: IRouter) => {
   );
 
   // Cancels a pending device-flow activation so a new one can be started.
-  // A completed registration is never cleared here.
+  // A completed registration is never cleared here. Only this dashboard stops
+  // waiting: the Wazuh Console offers no way to revoke the code, so it stays
+  // valid there until it expires, and a new start gets the same code back.
   router.delete(
     {
       path: routes.token,

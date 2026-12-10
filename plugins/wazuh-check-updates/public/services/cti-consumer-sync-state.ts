@@ -1,5 +1,6 @@
 import { i18n } from '@osd/i18n';
 import type { CtiConsumer } from '../../common/cti-consumers';
+import type { CtiSubscriptionPlan } from '../../common/cti-registration-status-api';
 
 // `status` has no validated enum — the server route passes it through
 // verbatim. 'ready', 'running' and 'failed' are the only literal values given
@@ -73,6 +74,24 @@ export type FeedSyncSummary =
   | 'retryPending'
   | 'failed'
   | 'unknown';
+
+/**
+ * Whether the feeds still hold the catalog of another plan than the one the environment
+ * is on: the plan changed in the Wazuh Console and the indexer has not switched the feeds
+ * yet. The indexer looks the plan up at its next sync cycle, then moves every changing
+ * consumer to the new catalog (`is_public` included) in a single write and reports it
+ * `running`. Until that cycle the consumers keep the previous catalog and read as
+ * `ready`, which alone would say the feeds are up to date.
+ */
+export function isPlanChangePending(
+  consumers: CtiConsumer[],
+  plan: CtiSubscriptionPlan | undefined,
+): boolean {
+  if (!plan) {
+    return false;
+  }
+  return consumers.some(consumer => consumer.is_public !== plan.is_public);
+}
 
 /** Overall sync state of the feed, led by the state that most needs attention. */
 export function getFeedSyncSummary(consumers: CtiConsumer[]): FeedSyncSummary {

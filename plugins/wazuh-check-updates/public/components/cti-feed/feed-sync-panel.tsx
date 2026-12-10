@@ -44,12 +44,33 @@ interface SummaryView {
 
 /**
  * `checking`: an update is known to be running, but no feed shows it syncing yet (it
- * may never, when there is nothing new).
+ * may never, when there is nothing new). `planChangePending`: the plan changed, but the
+ * feeds still hold the content of the previous one (see `isPlanChangePending`).
  */
-type PanelSummary = FeedSyncSummary | 'checking';
+type PanelSummary = FeedSyncSummary | 'checking' | 'planChangePending';
 
-function getSummaryView(summary: PanelSummary): SummaryView {
+function getSummaryView(
+  summary: PanelSummary,
+  planName: string | undefined,
+): SummaryView {
   switch (summary) {
+    case 'planChangePending':
+      return {
+        iconType: 'clock',
+        iconColor: 'primary',
+        title: planName
+          ? i18n.translate(
+              'wazuhCheckUpdates.ctiFeed.sync.planChangePendingTitle',
+              {
+                defaultMessage: 'The {planName} feed content is on its way',
+                values: { planName },
+              },
+            )
+          : i18n.translate(
+              'wazuhCheckUpdates.ctiFeed.sync.planChangePendingNoNameTitle',
+              { defaultMessage: 'The content of the new plan is on its way' },
+            ),
+      };
     case 'checking':
       return {
         iconType: 'refresh',
@@ -290,6 +311,13 @@ export interface FeedSyncPanelProps {
   /** What each feed has delivered, shown in its row. */
   contentCounts?: FeedContentCounts | null;
   contentLoading?: boolean;
+  /**
+   * The plan changed and the feeds still hold the content of the previous one: the
+   * summary says the new content is coming instead of "up to date".
+   */
+  planChangePending?: boolean;
+  /** Name of the plan the environment is on, for the plan change summary. */
+  planName?: string;
 }
 
 export const FeedSyncPanel: React.FC<FeedSyncPanelProps> = ({
@@ -304,13 +332,20 @@ export const FeedSyncPanel: React.FC<FeedSyncPanelProps> = ({
   onUpdateRunning,
   contentCounts = null,
   contentLoading = false,
+  planChangePending = false,
+  planName,
 }) => {
-  // An update known to be running leads, until a feed shows it (or something failed).
+  // Feeds that read as done or idle, while a change is still to come.
+  const settled = summary === 'upToDate' || summary === 'pending';
+  // A pending plan change leads: the feeds are not up to date with the plan. Then an
+  // update known to be running, until a feed shows it (or something failed).
   const panelSummary: PanelSummary =
-    updateInProgress && (summary === 'upToDate' || summary === 'pending')
+    planChangePending && settled
+      ? 'planChangePending'
+      : updateInProgress && settled
       ? 'checking'
       : summary;
-  const view = getSummaryView(panelSummary);
+  const view = getSummaryView(panelSummary, planName);
   const [selectedFeedKey, setSelectedFeedKey] = useState<string | null>(null);
   // Looked up on every render so the details follow the latest read.
   const selectedFeed = selectedFeedKey
@@ -418,6 +453,24 @@ export const FeedSyncPanel: React.FC<FeedSyncPanelProps> = ({
               </h3>
             </EuiFlexItem>
           </EuiFlexGroup>
+          {panelSummary === 'planChangePending' ? (
+            <>
+              <EuiSpacer size='s' />
+              <EuiText
+                size='s'
+                color='subdued'
+                data-test-subj='ctiFeedSyncPlanChangePending'
+              >
+                {i18n.translate(
+                  'wazuhCheckUpdates.ctiFeed.sync.planChangePendingDescription',
+                  {
+                    defaultMessage:
+                      'The plan of this environment changed in the Wazuh Console. The indexer switches the feeds to the new plan at its next sync, which can take several minutes; until then, the feeds below keep the content of the previous plan.',
+                  },
+                )}
+              </EuiText>
+            </>
+          ) : null}
           {consumers.length > 0 ? (
             <>
               <EuiSpacer size='l' />

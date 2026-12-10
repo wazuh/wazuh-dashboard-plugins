@@ -335,7 +335,10 @@ export const OverviewTab = ({
               }
               tooltip={i18n.translate(
                 'wazuh.ctiExplorer.overview.tidRecordsTooltip',
-                { defaultMessage: 'Browse the translation rules' },
+                {
+                  defaultMessage:
+                    'Translation rules adjust the vendor and product names that agents report to the names the CVE records use. TID stands for translation ID. Click to browse the rules.',
+                },
               )}
               onClick={() => onBrowseVulnerabilities('TID')}
               testSubj='tid'

@@ -121,7 +121,7 @@ export interface CtiStatusRequestOptions {
 
 export async function hydrateCtiFlowFromServer({
   asSystemRequest = false,
-}: CtiStatusRequestOptions = {}): Promise<void> {
+}: CtiStatusRequestOptions = {}): Promise<CtiRegistrationStatusApiBody> {
   const body = await getCore().http.get<CtiRegistrationStatusApiBody>(
     routes.ctiRegistrationStatus,
     { asSystemRequest },
@@ -131,6 +131,7 @@ export async function hydrateCtiFlowFromServer({
   // After `applyStatusBody`, whose reset would drop it: the card shows the environment
   // ID in every state.
   ctiFlowState.setEnvironmentUid(body.environment_uid);
+  return body;
 }
 
 type CtiRegistrationStatusResult = { statusCode: number; message: string };
@@ -138,7 +139,9 @@ type CtiRegistrationStatusResult = { statusCode: number; message: string };
 async function requestCtiRegistrationStatus(
   options: CtiStatusRequestOptions,
 ): Promise<CtiRegistrationStatusResult> {
-  await hydrateCtiFlowFromServer(options);
+  // Read before the status read, which drops a code the server found expired.
+  const hadPendingCode = Boolean(ctiFlowState.getDeviceCode());
+  const body = await hydrateCtiFlowFromServer(options);
 
   try {
     if (ctiFlowState.isRegistered()) {
@@ -152,6 +155,15 @@ async function requestCtiRegistrationStatus(
       return {
         statusCode: statusCodes.SUCCESS,
         message: CTI_REGISTRATION_SUCCESS_STATUS_MESSAGE,
+      };
+    }
+
+    // The code this page was waiting for expired unconfirmed: report it instead of
+    // going back to "not registered" with no message.
+    if (hadPendingCode && body.codeExpired) {
+      return {
+        statusCode: statusCodes.REGISTRATION_FAILED,
+        message: 'expired_token',
       };
     }
 

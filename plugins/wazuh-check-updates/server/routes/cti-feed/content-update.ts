@@ -1,5 +1,9 @@
 import { IRouter } from 'opensearch-dashboards/server';
-import { contentManagerRoutes, routes } from '../../../common/constants';
+import {
+  CTI_CONTENT_UPDATE_PRIVILEGE,
+  contentManagerRoutes,
+  routes,
+} from '../../../common/constants';
 
 interface ContentManagerError {
   statusCode?: number;
@@ -33,10 +37,16 @@ export const getCtiFeedContentUpdateRoute = (router: IRouter) => {
         });
       } catch (error) {
         const { statusCode, message, meta } = error as ContentManagerError;
-        const reason = meta?.body?.message || message || String(error);
+        const status = meta?.statusCode ?? statusCode ?? 500;
+        // The security exception names the user and its backend roles: keep them out
+        // of the browser, which only needs to know a privilege is missing.
+        const reason =
+          status === 403
+            ? `missing privilege ${CTI_CONTENT_UPDATE_PRIVILEGE}`
+            : meta?.body?.message || message || String(error);
 
         return response.customError({
-          statusCode: meta?.statusCode ?? statusCode ?? 500,
+          statusCode: status,
           body: {
             message: `Could not update the CTI content: ${reason}`,
           },

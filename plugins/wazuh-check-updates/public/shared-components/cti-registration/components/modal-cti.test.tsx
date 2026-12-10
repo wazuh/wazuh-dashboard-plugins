@@ -21,7 +21,7 @@ import { ctiFlowState } from '../../../services/cti-flow-state';
 import {
   CTI_DEFAULT_DEVICE_CODE_EXPIRES_IN_SEC,
   CTI_DEFAULT_DEVICE_POLL_INTERVAL_SEC,
-  CTI_ENVIRONMENT_EXISTS_HELP_DELAY_SEC,
+  CTI_PENDING_HELP_DELAY_SEC,
   statusCodes,
 } from '../../../../common/constants';
 import { fetchCtiRegistrationPermission } from '../../../services/cti-registration-permission';
@@ -390,6 +390,10 @@ describe('ModalCti component', () => {
     expect(
       document.querySelector('[data-test-subj="ctiCancelConfirmMessage"]'),
     ).toBeInTheDocument();
+    // The code stays valid in the Wazuh Console after the cancel.
+    expect(
+      document.querySelector('[data-test-subj="ctiCancelConfirmCodeValidity"]'),
+    ).toHaveTextContent('stays valid in the Wazuh Console until');
 
     // Escape again backs out of the confirmation.
     act(() => {
@@ -453,13 +457,11 @@ describe('ModalCti component', () => {
       ).toBeInTheDocument();
     });
     expect(
-      document.querySelector(
-        '[data-test-subj="ctiRegistrationEnvironmentExistsHelp"]',
-      ),
+      document.querySelector('[data-test-subj="ctiRegistrationPendingHelp"]'),
     ).not.toBeInTheDocument();
   });
 
-  describe('environment already exists in the Wazuh Console', () => {
+  describe('help while the code stays pending', () => {
     const restorePendingFlow = (pendingForSec: number) => {
       mockRefetchStatus.mockImplementation(() => {
         ctiFlowState.setDeviceCode('dc-pending');
@@ -477,15 +479,13 @@ describe('ModalCti component', () => {
     };
 
     const queryHelp = () =>
-      document.querySelector(
-        '[data-test-subj="ctiRegistrationEnvironmentExistsHelp"]',
-      );
+      document.querySelector('[data-test-subj="ctiRegistrationPendingHelp"]');
 
     afterEach(() => {
       jest.useRealTimers();
     });
 
-    it('explains the rejection once the code has been pending past the delay', async () => {
+    it('explains what can hold the code up once it has been pending past the delay', async () => {
       jest.useFakeTimers();
       render(
         <ModalCti
@@ -507,9 +507,7 @@ describe('ModalCti component', () => {
       });
 
       act(() => {
-        jest.advanceTimersByTime(
-          (CTI_ENVIRONMENT_EXISTS_HELP_DELAY_SEC - 1) * 1000,
-        );
+        jest.advanceTimersByTime((CTI_PENDING_HELP_DELAY_SEC - 1) * 1000);
       });
       expect(queryHelp()).not.toBeInTheDocument();
 
@@ -517,13 +515,49 @@ describe('ModalCti component', () => {
         jest.advanceTimersByTime(1000);
       });
       expect(queryHelp()).toHaveTextContent(
-        'Did the Wazuh Console show "Environment already exists"?',
+        'Still waiting for the Wazuh Console',
       );
-      expect(queryHelp()).toHaveTextContent('CTI > Deployments');
+      // First where to confirm the code, then the rejection only as an "if".
+      expect(
+        document.querySelector(
+          '[data-test-subj="ctiRegistrationPendingHelpConfirm"]',
+        ),
+      ).toHaveTextContent('check that the code field shows');
+      expect(
+        document.querySelector(
+          '[data-test-subj="ctiRegistrationPendingHelpDeploymentExists"]',
+        ),
+      ).toHaveTextContent('If the Wazuh Console showed');
+      expect(queryHelp()).not.toHaveTextContent('Environment already exists');
+      expect(queryHelp()).toHaveTextContent('CTI Feeds > Deployments');
+      expect(queryHelp()).toHaveTextContent(
+        'Deleting the deployment also drops the subscription assigned to it.',
+      );
+    });
+
+    it('shows until when the user code is valid', async () => {
+      render(
+        <ModalCti
+          handleModalToggle={handleModalToggleMock}
+          statusCTI={defaultStatusCti}
+          refetchStatus={mockRefetchStatus}
+        />,
+      );
+      fireEvent.click(await screen.findByRole('button', { name: 'Register' }));
+
+      expect(
+        await waitFor(() => {
+          const line = document.querySelector(
+            '[data-test-subj="ctiRegistrationCodeValidUntil"]',
+          );
+          expect(line).toBeInTheDocument();
+          return line;
+        }),
+      ).toHaveTextContent('The user code is valid until');
     });
 
     it('shows the help right away when a restored code is already past the delay', async () => {
-      restorePendingFlow(CTI_ENVIRONMENT_EXISTS_HELP_DELAY_SEC + 30);
+      restorePendingFlow(CTI_PENDING_HELP_DELAY_SEC + 30);
 
       render(
         <ModalCti
@@ -539,7 +573,7 @@ describe('ModalCti component', () => {
     });
 
     it('names the deployment to delete and asks for the same code again', async () => {
-      restorePendingFlow(CTI_ENVIRONMENT_EXISTS_HELP_DELAY_SEC + 30);
+      restorePendingFlow(CTI_PENDING_HELP_DELAY_SEC + 30);
       ctiFlowState.setEnvironmentUid('env-uuid-1');
 
       render(
@@ -561,14 +595,16 @@ describe('ModalCti component', () => {
       expect(
         screen.getByRole('button', { name: 'Copy deployment ID' }),
       ).toBeInTheDocument();
-      expect(queryHelp()).toHaveTextContent('Enter the same user code again.');
+      expect(queryHelp()).toHaveTextContent(
+        'Confirm the same user code again in the Wazuh Console.',
+      );
       expect(
         screen.queryByRole('button', { name: /new code/i }),
       ).not.toBeInTheDocument();
     });
 
     it('asks to delete this deployment when its ID is unknown', async () => {
-      restorePendingFlow(CTI_ENVIRONMENT_EXISTS_HELP_DELAY_SEC + 30);
+      restorePendingFlow(CTI_PENDING_HELP_DELAY_SEC + 30);
 
       render(
         <ModalCti
@@ -580,7 +616,7 @@ describe('ModalCti component', () => {
 
       await waitFor(() => {
         expect(queryHelp()).toHaveTextContent(
-          'In the Wazuh Console, go to CTI > Deployments and delete this deployment.',
+          'In the organization that holds it, go to CTI Feeds > Deployments of the Wazuh Console and delete this deployment.',
         );
       });
       expect(
@@ -608,7 +644,7 @@ describe('ModalCti component', () => {
           '[data-test-subj="ctiRegistrationFailedMessage"]',
         ),
       ).toHaveTextContent(
-        'The user code expired before the activation was completed in Wazuh Cyber Threat Intelligence.',
+        'The user code expired before it was confirmed in the Wazuh Console. Close this dialog and register again to get a new code.',
       );
     });
 
@@ -735,6 +771,12 @@ describe('ModalCti component', () => {
 
       expect(await screen.findByText(MISSING_PRIVILEGE)).toBeInTheDocument();
       expect(screen.getByText('Missing privileges:')).toBeInTheDocument();
+      // Who can register, and whom to ask.
+      expect(
+        document.querySelector(
+          '[data-test-subj="ctiRegistrationPermissionDeniedWhoCan"]',
+        ),
+      ).toHaveTextContent('Ask your administrator');
     });
 
     it('offers no action either way while the probe is in flight', async () => {

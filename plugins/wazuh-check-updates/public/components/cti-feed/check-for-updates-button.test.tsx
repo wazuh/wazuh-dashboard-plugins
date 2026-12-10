@@ -24,12 +24,13 @@ configure({ testIdAttribute: 'data-test-subj' });
 const mockRequest = requestCtiContentUpdate as jest.Mock;
 const addSuccess = jest.fn();
 const addError = jest.fn();
+const addDanger = jest.fn();
 
 describe('CheckForUpdatesButton', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     (getCore as jest.Mock).mockReturnValue({
-      notifications: { toasts: { addSuccess, addError } },
+      notifications: { toasts: { addSuccess, addError, addDanger } },
     });
   });
 
@@ -104,5 +105,27 @@ describe('CheckForUpdatesButton', () => {
     await waitFor(() => expect(addError).toHaveBeenCalledTimes(1));
     expect(onRequested).not.toHaveBeenCalled();
     expect(onUpdateRunning).not.toHaveBeenCalled();
+  });
+
+  test('explains a missing privilege in plain words, with no error details', async () => {
+    mockRequest.mockRejectedValue({
+      response: { status: 403 },
+      body: {
+        statusCode: 403,
+        message: 'Could not update the CTI content: missing privilege',
+      },
+    });
+    render(<CheckForUpdatesButton onRequested={jest.fn()} />);
+
+    fireEvent.click(screen.getByTestId('ctiFeedCheckForUpdatesButton'));
+
+    await waitFor(() => expect(addDanger).toHaveBeenCalledTimes(1));
+    expect(addError).not.toHaveBeenCalled();
+    const toast = addDanger.mock.calls[0][0];
+    expect(toast.title).toBe('Could not check for updates');
+    expect(toast.text).toContain('all_access');
+    expect(toast.text).toContain(
+      'cluster:admin/content_manager/update/trigger',
+    );
   });
 });

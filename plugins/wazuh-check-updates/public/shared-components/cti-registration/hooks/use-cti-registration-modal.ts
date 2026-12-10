@@ -7,12 +7,20 @@ import {
 } from '../../../services/cti-registration-status';
 import { getCtiRegistrationStatusPollIntervalSec } from '../../../plugin-services';
 import { sessionExpiry } from '../../../services/session-expiry';
+import {
+  getPendingCtiActivation,
+  notifyCtiActivationCancelled,
+  rememberCtiActivationCancelledOnUnload,
+  takeCtiActivationCancelledOnUnload,
+} from '../../../services/cti-cancelled-activation';
 
 /**
  * Registration status plus the state of the registration modal. Closing the
  * modal during a pending activation cancels it, whichever close path is used
  * (button, X, overlay or Escape). Reloading or closing the tab asks for
- * confirmation first and cancels it too.
+ * confirmation first and cancels it too. Either way the user is told that the user
+ * code stays valid in the Wazuh Console until it expires: after a page unload, by the
+ * next page load.
  */
 export interface UseCtiRegistrationModalOptions {
   /** See `UseCtiStatusOptions.refreshOnFocus`. */
@@ -28,7 +36,9 @@ export const useCtiRegistrationModal = (
   const { statusCTI, loading, deviceFlowActive, refetchStatus } = useCtiStatus(
     deviceFlowNonce,
     getCtiRegistrationStatusPollIntervalSec(),
-    { refreshOnFocus },
+    {
+      refreshOnFocus,
+    },
   );
 
   const cancelPendingActivation = useCallback(async () => {
@@ -45,6 +55,14 @@ export const useCtiRegistrationModal = (
 
   const activationInProgress =
     isModalOpen && deviceFlowActive && !ctiFlowState.isRegistered();
+
+  // The browser's "Leave site?" prompt cannot say what leaving does, so the page that
+  // loads next reports the activation the unload cancelled.
+  useEffect(() => {
+    notifyCtiActivationCancelled(takeCtiActivationCancelledOnUnload(), {
+      onPageLeave: true,
+    });
+  }, []);
 
   useEffect(() => {
     if (!activationInProgress) {
@@ -65,6 +83,7 @@ export const useCtiRegistrationModal = (
     // activation stays pending on the server until its code expires.
     const cancelOnPageHide = () => {
       if (!sessionExpiry.isExpired()) {
+        rememberCtiActivationCancelledOnUnload(getPendingCtiActivation());
         cancelCtiRegistrationOnUnload();
       }
     };
@@ -72,6 +91,9 @@ export const useCtiRegistrationModal = (
     const resetOnPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) {
         setIsModalOpen(false);
+        notifyCtiActivationCancelled(takeCtiActivationCancelledOnUnload(), {
+          onPageLeave: true,
+        });
         void cancelPendingActivation();
       }
     };
@@ -89,6 +111,8 @@ export const useCtiRegistrationModal = (
 
   const toggleModal = useCallback(() => {
     if (activationInProgress) {
+      // Read before the cancel resets the flow state.
+      notifyCtiActivationCancelled(getPendingCtiActivation());
       void cancelPendingActivation();
     }
     setIsModalOpen(open => !open);

@@ -147,6 +147,11 @@ export const ctiFlowState = {
     deviceAuthExpiresAt = Date.now() + Math.floor(expiresInSec) * 1000;
   },
 
+  /** When the current device code expires (epoch ms), or `null` when unknown. */
+  getDeviceAuthExpiresAtMs(): number | null {
+    return deviceAuthExpiresAt;
+  },
+
   isDeviceAuthExpired(): boolean {
     return deviceAuthExpiresAt != null && Date.now() > deviceAuthExpiresAt;
   },

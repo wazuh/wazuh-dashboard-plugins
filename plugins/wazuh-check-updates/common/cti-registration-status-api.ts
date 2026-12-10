@@ -66,8 +66,13 @@ export interface CtiRegistrationStatusApiBody {
   /** Seconds since the device code was issued. */
   pending_for_sec?: number;
   /**
+   * The pending device code expired before it was confirmed in the Wazuh Console. Sent once,
+   * by the read that finds it expired and drops it, so the browser can say so.
+   */
+  codeExpired?: boolean;
+  /**
    * Environment UID sent as `client_id`. The Wazuh Console shows it as the deployment ID, which
-   * identifies the deployment to delete after an "Environment already exists" rejection.
+   * identifies the deployment to delete after a "Deployment already exists" rejection.
    * Returned in every state.
    */
   environment_uid?: string;
