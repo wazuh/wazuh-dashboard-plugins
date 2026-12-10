@@ -131,15 +131,19 @@ describe('FeedSyncPanel', () => {
     ).toHaveTextContent('The feeds keep the content they already have.');
   });
 
-  test('notes when the scheduled synchronization is disabled', () => {
+  test('marks the panel when the scheduled synchronization is disabled', async () => {
     renderPanel([consumer()], { scheduledSyncDisabled: true });
 
     expect(screen.getByTestId('ctiFeedSyncSummaryTitle')).toHaveTextContent(
       'All feeds are up to date',
     );
+    const badge = screen.getByTestId('ctiFeedScheduledSyncDisabled');
+    expect(badge).toHaveTextContent('Scheduled sync off');
+
+    fireEvent.focus(badge);
     expect(
-      screen.getByTestId('ctiFeedScheduledSyncDisabled'),
-    ).toHaveTextContent('Scheduled synchronization is disabled in the indexer');
+      await screen.findByText(/feeds get new content only when an update/),
+    ).toBeInTheDocument();
   });
 
   test('does not note the scheduled synchronization by default', () => {

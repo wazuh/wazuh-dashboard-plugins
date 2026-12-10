@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { i18n } from '@osd/i18n';
 import {
+  EuiBadge,
   EuiButton,
   EuiButtonIcon,
   EuiCallOut,
@@ -14,6 +15,7 @@ import {
   EuiSpacer,
   EuiText,
   EuiTitle,
+  EuiToolTip,
 } from '@elastic/eui';
 import type { CtiConsumer } from '../../../common/cti-consumers';
 import {
@@ -370,13 +372,43 @@ export const FeedSyncPanel: React.FC<FeedSyncPanelProps> = ({
         responsive={false}
       >
         <EuiFlexItem>
-          <EuiTitle size='xs'>
-            <h2>
-              {i18n.translate('wazuhCheckUpdates.ctiFeed.sync.title', {
-                defaultMessage: 'Feed sync',
-              })}
-            </h2>
-          </EuiTitle>
+          <EuiFlexGroup gutterSize='s' alignItems='center' responsive={false}>
+            <EuiFlexItem grow={false}>
+              <EuiTitle size='xs'>
+                <h2>
+                  {i18n.translate('wazuhCheckUpdates.ctiFeed.sync.title', {
+                    defaultMessage: 'Feed sync',
+                  })}
+                </h2>
+              </EuiTitle>
+            </EuiFlexItem>
+            {scheduledSyncDisabled ? (
+              <EuiFlexItem grow={false}>
+                <EuiToolTip
+                  position='right'
+                  content={i18n.translate(
+                    'wazuhCheckUpdates.ctiFeed.sync.scheduledSyncDisabled',
+                    {
+                      defaultMessage:
+                        'Scheduled synchronization is disabled in the indexer: the feeds get new content only when an update is requested.',
+                    },
+                  )}
+                >
+                  <EuiBadge
+                    color='hollow'
+                    iconType='pause'
+                    tabIndex={0}
+                    data-test-subj='ctiFeedScheduledSyncDisabled'
+                  >
+                    {i18n.translate(
+                      'wazuhCheckUpdates.ctiFeed.sync.scheduledSyncOff',
+                      { defaultMessage: 'Scheduled sync off' },
+                    )}
+                  </EuiBadge>
+                </EuiToolTip>
+              </EuiFlexItem>
+            ) : null}
+          </EuiFlexGroup>
           <EuiText size='s' color='subdued'>
             {i18n.translate('wazuhCheckUpdates.ctiFeed.sync.description', {
               defaultMessage:
@@ -455,24 +487,6 @@ export const FeedSyncPanel: React.FC<FeedSyncPanelProps> = ({
                   data-test-subj='ctiFeedSyncSummaryDescription'
                 >
                   <p>{view.description}</p>
-                </EuiText>
-              ) : null}
-              {scheduledSyncDisabled ? (
-                <EuiText
-                  size='xs'
-                  color='subdued'
-                  data-test-subj='ctiFeedScheduledSyncDisabled'
-                >
-                  <p>
-                    <EuiIcon type='pause' size='s' aria-hidden />{' '}
-                    {i18n.translate(
-                      'wazuhCheckUpdates.ctiFeed.sync.scheduledSyncDisabled',
-                      {
-                        defaultMessage:
-                          'Scheduled synchronization is disabled in the indexer: the feeds get new content only when an update is requested.',
-                      },
-                    )}
-                  </p>
                 </EuiText>
               ) : null}
             </EuiFlexItem>

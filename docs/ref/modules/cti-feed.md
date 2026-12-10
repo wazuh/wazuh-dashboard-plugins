@@ -72,7 +72,8 @@ they already have.
 
 When the scheduled synchronization is disabled in the indexer
 (`plugins.content_manager.catalog.update_on_schedule: false`, as on offline installations), a
-note under the summary says so: the feeds get new content only when an update is requested. The
+**Scheduled sync off** badge next to the panel title says so. Its tooltip explains that the feeds
+get new content only when an update is requested. The
 dashboard server reads the effective value of the setting, whether it comes from the indexer
 configuration file or from the cluster settings API.
 
