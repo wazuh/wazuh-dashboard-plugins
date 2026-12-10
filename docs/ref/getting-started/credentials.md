@@ -331,6 +331,29 @@ straight into the keystore:
 The key is never written to any other file and never printed. If it cannot be generated, a warning
 is logged and the dashboard starts anyway, because the AI Assistant is optional.
 
+**Several dashboard nodes on the same indexer must share one key.** The providers are stored in the
+indexer, so every node reads the same encrypted API keys, but only a node with the key that
+encrypted them can decrypt them. On any other node, testing the provider or chatting with it fails
+with `Provider API key could not be decrypted. Check the server encryption key configuration.` Share
+the key before saving any provider, in one of two ways:
+
+- Copy `/etc/wazuh-dashboard/opensearch_dashboards.keystore` from the first node to the others,
+  owned by `root:wazuh-dashboard` with mode `0640`, and restart them. This copies every keystore
+  entry, the [session cookie password](#session-cookie-password) among them.
+- Set the same value on every node and restart each one. The value must be the base64 encoding of exactly
+  32 bytes, for example the output of `openssl rand -base64 32`. Keep it in a file that only root
+  can read and feed it to the keystore on stdin, as root:
+
+  ```bash
+  sudo /usr/share/wazuh-dashboard/bin/opensearch-dashboards-keystore add \
+    wazuh_ai_assistant.encryptionKey --force --stdin --allow-root < /root/ai-key
+  sudo systemctl restart wazuh-dashboard
+  ```
+
+  The package has already generated a key, so `--force` is required to replace it. The keystore
+  tool cannot print the current key, so this always sets a new one: the API keys saved before can
+  no longer be decrypted, and must be entered again in **AI Assistant > Settings > Providers**.
+
 ## Session cookie password
 
 The dashboard seals the session cookie with `opensearch_security.cookie.password`. The security
@@ -348,7 +371,8 @@ The value is stored only in the keystore and is never printed. If it cannot be g
 is logged and the dashboard starts anyway, but it then keeps the built-in default until you set one.
 
 **Several nodes behind a load balancer must share one value.** A request that lands on a node with a
-different value cannot open the session cookie, and the user is logged out. The value must be 32
+different value cannot open the session cookie, and the user is logged out. Those nodes must also
+share the [AI Assistant encryption key](#ai-assistant-encryption-key). The cookie password must be 32
 characters or more and must not look like JSON (a number, `true`, a quoted string...); a value that
 breaks these rules makes the dashboard fail its configuration validation at start. Keep it in a file
 that only root can read and feed it to the keystore on stdin, as root, so it never appears in a
