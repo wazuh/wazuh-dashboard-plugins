@@ -19,11 +19,7 @@ import { ErrorHandler } from '../../../../../react-services/error-management';
 import './register-agent.scss';
 import { Steps } from '../steps/steps';
 import { InputForm } from '../../../../common/form';
-import {
-  getGroups,
-  getMasterConfiguration,
-  resolveRegistrationPassword,
-} from '../../services/register-agent-services';
+import { getGroups } from '../../services/register-agent-services';
 import { useForm } from '../../../../common/form/hooks';
 import { FormConfiguration } from '../../../../common/form/types';
 import { useSelector } from 'react-redux';
@@ -89,20 +85,14 @@ export const RegisterAgent = compose(
   const [serverEndpointOverrides] = useState(getServerEndpointOverrides);
   const [wazuhVersion, setWazuhVersion] = useState('');
   const [loading, setLoading] = useState(false);
-  const [wazuhPassword, setWazuhPassword] = useState('');
   const [groups, setGroups] = useState([]);
-  const [needsPassword, setNeedsPassword] = useState<boolean>(false);
   const [enrollmentToken, setEnrollmentToken] =
     useState<EnrollmentToken | null>(null);
-  const [missingPasswordReadPermissions] = useUserPermissionsRequirements([
-    [{ action: 'cluster:update_config', resource: 'node:id:*' }],
-  ]);
-  const canReadAuthdPassword = !missingPasswordReadPermissions;
   /* Minting a token is how the wizard deploys an agent. A server that does not
   know the action -- one older than the mint endpoint, or whose RBAC policy
   predates it -- reports it as missing here, which is also what a user without
-  the permission gets. Both can still paste a stored token, and fall back to
-  the enrollment password path until they do. */
+  the permission gets. Both can still paste a stored token, and get no command
+  until they do. */
   const [missingEnrollmentTokenPermissions] = useUserPermissionsRequirements([
     [{ action: 'enrollment_token:create', resource: '*:*:*' }],
   ]);
@@ -264,28 +254,13 @@ export const RegisterAgent = compose(
     certificateNames,
   );
 
-  const getMasterConfig = async () => {
-    return await getMasterConfiguration();
-  };
-
   useEffect(() => {
     const fetchData = async () => {
       // Resolve all the
-      const [wazuhVersionResult, masterConfigResult, groupsResult] =
-        await Promise.allSettled([
-          getWazuhAPIVersion('RegisterAgent.getWazuhVersion'),
-          getMasterConfig(),
-          getGroups(),
-        ]);
-
-      // Handle master config
-      if (masterConfigResult.status === 'fulfilled') {
-        const { needsPassword, password } = resolveRegistrationPassword(
-          masterConfigResult.value.auth,
-        );
-        setNeedsPassword(needsPassword);
-        setWazuhPassword(password);
-      }
+      const [wazuhVersionResult, groupsResult] = await Promise.allSettled([
+        getWazuhAPIVersion('RegisterAgent.getWazuhVersion'),
+        getGroups(),
+      ]);
 
       // Handle wazuh version
       if (wazuhVersionResult.status === 'fulfilled') {
@@ -300,7 +275,7 @@ export const RegisterAgent = compose(
       }
 
       // Handle individual errors
-      const errors = [wazuhVersionResult, masterConfigResult, groupsResult]
+      const errors = [wazuhVersionResult, groupsResult]
         .filter(result => result.status === 'rejected')
         .map(result => result.reason);
 
@@ -397,9 +372,6 @@ export const RegisterAgent = compose(
                   <EuiFlexItem>
                     <Steps
                       form={form}
-                      needsPassword={needsPassword}
-                      wazuhPassword={wazuhPassword}
-                      canReadAuthdPassword={canReadAuthdPassword}
                       canCreateEnrollmentToken={canCreateEnrollmentToken}
                       enrollmentToken={enrollmentToken}
                       onEnrollmentTokenChange={setEnrollmentToken}

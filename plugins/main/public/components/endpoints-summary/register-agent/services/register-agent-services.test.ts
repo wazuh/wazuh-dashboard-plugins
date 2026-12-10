@@ -1,4 +1,3 @@
-/* eslint-disable camelcase -- Wazuh Server API response fixtures use snake_case */
 import * as RegisterAgentService from './register-agent-services';
 
 jest.mock('../../../../react-services', () => ({
@@ -7,59 +6,6 @@ jest.mock('../../../../react-services', () => ({
     apiReq: jest.fn(),
   }),
 }));
-
-describe('resolveRegistrationPassword', () => {
-  it('reads a native boolean as the server reports it since 5.0.0', () => {
-    expect(
-      RegisterAgentService.resolveRegistrationPassword({
-        auth: { use_password: true },
-        'authd.pass': 'a-password',
-      }),
-    ).toEqual({ needsPassword: true, password: 'a-password' });
-  });
-
-  it('keeps reading the legacy yes/no dialect', () => {
-    expect(
-      RegisterAgentService.resolveRegistrationPassword({
-        auth: { use_password: 'yes' },
-        'authd.pass': 'a-password',
-      }),
-    ).toEqual({ needsPassword: true, password: 'a-password' });
-  });
-
-  it('needs no password when the server says so in either dialect', () => {
-    expect(
-      RegisterAgentService.resolveRegistrationPassword({
-        auth: { use_password: false },
-        'authd.pass': 'a-password',
-      }),
-    ).toEqual({ needsPassword: false, password: '' });
-    expect(
-      RegisterAgentService.resolveRegistrationPassword({
-        auth: { use_password: 'no' },
-      }),
-    ).toEqual({ needsPassword: false, password: '' });
-  });
-
-  it('still needs a password when the configuration does not expose it', () => {
-    expect(
-      RegisterAgentService.resolveRegistrationPassword({
-        auth: { use_password: true },
-      }),
-    ).toEqual({ needsPassword: true, password: '' });
-  });
-
-  it('needs no password when the auth configuration could not be read', () => {
-    expect(RegisterAgentService.resolveRegistrationPassword()).toEqual({
-      needsPassword: false,
-      password: '',
-    });
-    expect(RegisterAgentService.resolveRegistrationPassword({})).toEqual({
-      needsPassword: false,
-      password: '',
-    });
-  });
-});
 
 describe('parseRegisterAgentFormValues', () => {
   const osOptions = [
@@ -115,8 +61,6 @@ describe('parseRegisterAgentFormValues - enrollment token interaction', () => {
       operatingSystem: { name: '', architecture: '' },
       optionalParams: {
         enrollmentToken: 'eyJ2ZXIiOjEs',
-        wazuhPassword: '',
-        serverAddress: '',
         agentName: '',
         agentGroups: '',
         sslVerification: true,
@@ -140,10 +84,9 @@ describe('parseRegisterAgentFormValues - enrollment token interaction', () => {
     expect(result.optionalParams).not.toHaveProperty('enrollmentTokenMaxUses');
   });
 
-  /* The installer refuses a token supplied together with a password or an
-  endpoint that contradicts the token's own address, so neither is emitted
-  beside a token. */
-  it('drops the endpoint and the password when a token is in use', () => {
+  /* The token names the manager, so the endpoint fields only parameterize the
+  mint request and never reach the command generator. */
+  it('leaves the endpoint fields out of the optional parameters', () => {
     const result = RegisterAgentService.parseRegisterAgentFormValues(
       baseValues,
       osOptions,
@@ -151,8 +94,9 @@ describe('parseRegisterAgentFormValues - enrollment token interaction', () => {
     );
 
     expect(result.optionalParams.enrollmentToken).toBe('eyJ2ZXIiOjEs');
-    expect(result.optionalParams.serverAddress).toBe('');
-    expect(result.optionalParams.wazuhPassword).toBe('');
+    expect(result.optionalParams).not.toHaveProperty('serverAddress');
+    expect(result.optionalParams).not.toHaveProperty('serverPort');
+    expect(result.optionalParams).not.toHaveProperty('serverPath');
   });
 
   it('keeps verification turned off beside a token', () => {
@@ -163,16 +107,5 @@ describe('parseRegisterAgentFormValues - enrollment token interaction', () => {
     );
 
     expect(result.optionalParams.sslVerification).toBe(false);
-  });
-
-  it('keeps composing the endpoint when no token is in use', () => {
-    const result = RegisterAgentService.parseRegisterAgentFormValues(
-      baseValues,
-      osOptions,
-    );
-
-    expect(result.optionalParams.serverAddress).toBe(
-      'manager.example.com:1517',
-    );
   });
 });
