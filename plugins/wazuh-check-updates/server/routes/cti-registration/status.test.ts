@@ -203,6 +203,37 @@ describe('CTI registration status route', () => {
     });
   });
 
+  test(`GET ${routes.ctiRegistrationStatus} reports an expired code once and drops it`, async () => {
+    CtiRegistrationStore.getInstance().setInProgress('env-uuid-1', {
+      ...parseDeviceAuthorizationForStore({
+        device_code: 'dc-old',
+        user_code: 'WZH-0',
+        verification_uri: 'https://example.test/register',
+        expires_in: 600,
+        interval: 5,
+      }),
+      deviceAuthExpiresAtMs: Date.now() - 1000,
+    });
+
+    const first = await supertest(innerServer.listener)
+      .get(routes.ctiRegistrationStatus)
+      .expect(200);
+    expect(first.body).toMatchObject({
+      registrationComplete: false,
+      inProgress: false,
+      codeExpired: true,
+    });
+    expect(first.body.user_code).toBeUndefined();
+
+    const second = await supertest(innerServer.listener)
+      .get(routes.ctiRegistrationStatus)
+      .expect(200);
+    expect(second.body.codeExpired).toBeUndefined();
+    expect(CtiRegistrationStore.getInstance().getStatus('env-uuid-1')).toBe(
+      undefined,
+    );
+  });
+
   test(`GET ${routes.ctiRegistrationStatus} when registration completed`, async () => {
     mockedGetCtiSubscriptionStatus.mockResolvedValueOnce({
       message: {
@@ -322,7 +353,10 @@ describe('CTI registration status route', () => {
       expect(mockedTriggerContentUpdateOnChange).toHaveBeenCalledWith(
         mockWazuhClient,
         'env-uuid-1',
-        { message: null, status: null },
+        {
+          message: null,
+          status: null,
+        },
       );
     });
 

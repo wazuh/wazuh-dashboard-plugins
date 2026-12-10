@@ -31,6 +31,18 @@ describe('PlanCards', () => {
     );
   });
 
+  test('links the Feeds page of the Wazuh Console for the details of each feed', () => {
+    render(<PlanCards currentPlan='open' />);
+
+    expect(screen.getByTestId('ctiFeedPlanCardsCompare')).toHaveTextContent(
+      'You can view the specifications and plan details for each feed on the Feeds',
+    );
+    expect(screen.getByTestId('ctiFeedPlanCardsFeedsLink')).toHaveAttribute(
+      'href',
+      'https://console.cloud.wazuh.com/cti/feeds',
+    );
+  });
+
   test('marks no card when the plan is unknown', () => {
     render(<PlanCards currentPlan={null} />);
 
