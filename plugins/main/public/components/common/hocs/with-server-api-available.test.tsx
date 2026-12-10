@@ -10,7 +10,6 @@ const mockServerAPIAvailableChanged$ = mockServerAPIAvailable$.pipe(
   distinctUntilChanged(),
 );
 const mockSetupAPI = jest.fn();
-const mockRefresh = jest.fn();
 
 jest.mock('../../../react-services', () => ({
   WzRequest: {
@@ -22,7 +21,6 @@ jest.mock('../../../react-services', () => ({
     },
     setupAPI: () => mockSetupAPI(),
   },
-  WzAuthentication: { refresh: () => mockRefresh() },
 }));
 
 const Page = withServerAPIAvailable(() => <div>Groups table</div>);
@@ -32,7 +30,6 @@ describe('withServerAPIAvailable', () => {
   beforeEach(() => {
     mockServerAPIAvailable$.next(false);
     mockSetupAPI.mockReset();
-    mockRefresh.mockReset().mockResolvedValue(undefined);
   });
 
   it('renders the page when the server API is available', () => {
@@ -45,7 +42,7 @@ describe('withServerAPIAvailable', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('shows the page again when Retry finds the API, after loading the user token', async () => {
+  it('shows the page again when Retry finds the API', async () => {
     mockSetupAPI.mockImplementation(() => {
       mockServerAPIAvailable$.next(true);
       return Promise.resolve();
@@ -59,11 +56,10 @@ describe('withServerAPIAvailable', () => {
     });
 
     expect(mockSetupAPI).toHaveBeenCalledTimes(1);
-    expect(mockRefresh).toHaveBeenCalledTimes(1);
     expect(screen.getByText('Groups table')).toBeInTheDocument();
   });
 
-  it('keeps the prompt and skips the token refresh when the API is still down', async () => {
+  it('keeps the prompt when the API is still down', async () => {
     mockSetupAPI.mockResolvedValue(undefined);
     render(<Page />);
 
@@ -72,20 +68,12 @@ describe('withServerAPIAvailable', () => {
     });
 
     expect(mockSetupAPI).toHaveBeenCalledTimes(1);
-    expect(mockRefresh).not.toHaveBeenCalled();
     expect(retryButton()).not.toBeDisabled();
     expect(screen.queryByText('Groups table')).not.toBeInTheDocument();
   });
 
-  it('lets the user retry again when the token refresh fails', async () => {
-    mockSetupAPI.mockImplementation(() => {
-      mockServerAPIAvailable$.next(true);
-      return Promise.resolve();
-    });
-    mockRefresh.mockImplementation(() => {
-      mockServerAPIAvailable$.next(false);
-      return Promise.reject(new Error('Error getting the authorization token'));
-    });
+  it('lets the user retry again when the API check throws', async () => {
+    mockSetupAPI.mockRejectedValue(new Error('Health check unavailable'));
     render(<Page />);
 
     await act(async () => {

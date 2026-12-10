@@ -2,18 +2,10 @@ import React, { useState } from 'react';
 import { EuiButton, EuiEmptyPrompt } from '@elastic/eui';
 import { i18n } from '@osd/i18n';
 import { useSelector } from 'react-redux';
-import { WzAuthentication, WzRequest } from '../../../react-services';
+import { WzRequest } from '../../../react-services';
 import { useIsMounted } from '../hooks/use-is-mounted';
 import { useSelectedServerApi } from '../hooks/use-selected-server-api';
 import { useServerApiAvailable } from '../hooks/use-server-api-available';
-
-// Same checks as the app start: select a reachable API, then load the user's token and permissions.
-const retryServerAPI = async () => {
-  await WzRequest.setupAPI();
-  if (WzRequest.serverAPIAvailable$.getValue()) {
-    await WzAuthentication.refresh();
-  }
-};
 
 const PromptServerAPIUnavailable = () => {
   const [isRetrying, setIsRetrying] = useState(false);
@@ -22,9 +14,10 @@ const PromptServerAPIUnavailable = () => {
   const onRetry = async () => {
     setIsRetrying(true);
     try {
-      await retryServerAPI();
+      // Same check as the app start; selecting the API also refreshes the user's token
+      await WzRequest.setupAPI();
     } catch {
-      // setupAPI and refresh already notify the failure
+      // setupAPI already notifies the failure
     } finally {
       if (isComponentMounted()) {
         setIsRetrying(false);
