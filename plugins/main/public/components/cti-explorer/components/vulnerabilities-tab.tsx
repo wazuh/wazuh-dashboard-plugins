@@ -401,7 +401,7 @@ export const VulnerabilitiesTab = ({
               <p>
                 {i18n.translate('wazuh.ctiExplorer.vulnerabilities.caption', {
                   defaultMessage:
-                    'Most recently published first; translation rules, newest delivered first. The records are stored without being indexed, except the CVSS scores of their CNA: they can be listed, filtered by severity and found by their full id, but their content cannot be searched.',
+                    'CVE records are listed newest published first, and translation rules newest received first. You can filter CVE records by severity and open any record by its full id, but you cannot search the text of the records.',
                 })}
               </p>
             </EuiText>
@@ -436,7 +436,7 @@ export const VulnerabilitiesTab = ({
                 'wazuh.ctiExplorer.vulnerabilities.idInvalid',
                 {
                   defaultMessage:
-                    'Enter a full record id, such as CVE-2024-6387 or TID-0048.',
+                    'Enter a full record id: a CVE id such as CVE-2024-6387, or a translation rule id such as TID-0048.',
                 },
               )}
             >

@@ -17,7 +17,7 @@ export const renderCtiFeedApp = (
   core.chrome.setBreadcrumbs([
     {
       text: i18n.translate('wazuhCheckUpdates.ctiFeed.page.breadcrumb', {
-        defaultMessage: 'CTI feed',
+        defaultMessage: 'CTI Feed',
       }),
     },
   ]);

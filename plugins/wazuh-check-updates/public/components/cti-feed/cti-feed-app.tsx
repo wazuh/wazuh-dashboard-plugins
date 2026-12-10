@@ -18,6 +18,8 @@ import { useFeedContentCounts } from './hooks/use-feed-content-counts';
 import { CheckForUpdatesAbout } from './check-for-updates-about';
 import { CheckForUpdatesButton } from './check-for-updates-button';
 import { CtiTimestamp } from './cti-timestamp';
+import { ctiFlowState } from '../../services/cti-flow-state';
+import { isPlanChangePending } from '../../services/cti-consumer-sync-state';
 
 export interface CtiFeedAppProps {
   /** Opens the registration modal on mount. */
@@ -68,6 +70,11 @@ export const CtiFeedApp: React.FC<CtiFeedAppProps> = ({
     }, [followRunningUpdate, refetchSync]),
   );
 
+  // The plan as the Wazuh Console reports it now. The page re-renders when it changes:
+  // the registration status follows the flow state.
+  const plan = ctiFlowState.getSubscription()?.message?.plan;
+  const planChangePending = isPlanChangePending(sync.consumers, plan);
+
   // The status read turns the card to Open feed; the change above refreshes the feeds.
   const refetchStatus = registration.refetchStatus;
   const onRegistrationCleared = useCallback(() => {
@@ -80,7 +87,7 @@ export const CtiFeedApp: React.FC<CtiFeedAppProps> = ({
         <EuiPageHeader
           className='ctiFeed__header'
           pageTitle={i18n.translate('wazuhCheckUpdates.ctiFeed.page.title', {
-            defaultMessage: 'CTI feed',
+            defaultMessage: 'CTI Feed',
           })}
           description={i18n.translate(
             'wazuhCheckUpdates.ctiFeed.page.description',
@@ -160,6 +167,8 @@ export const CtiFeedApp: React.FC<CtiFeedAppProps> = ({
               checkNotRecorded={sync.checkNotRecorded}
               contentCounts={content.counts}
               contentLoading={content.loading}
+              planChangePending={planChangePending}
+              planName={plan?.name}
             />
           </EuiFlexItem>
         </EuiFlexGroup>

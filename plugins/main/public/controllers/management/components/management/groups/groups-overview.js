@@ -40,7 +40,12 @@ import { WzRequest, WzUserPermissions } from '../../../../../react-services';
 import { getToasts } from '../../../../../kibana-services';
 import GroupsHandler from './utils/groups-handler';
 import { getGroupConfigurationFile } from './utils/group-configuration';
-import { SEARCH_BAR_WQL_VALUE_SUGGESTIONS_COUNT } from '../../../../../../common/constants';
+import {
+  SEARCH_BAR_WQL_VALUE_SUGGESTIONS_COUNT,
+  UI_LOGGER_LEVELS,
+} from '../../../../../../common/constants';
+import { UI_ERROR_SEVERITIES } from '../../../../../react-services/error-orchestrator/types';
+import { getErrorOrchestrator } from '../../../../../react-services/common-services';
 import NavigationService from '../../../../../react-services/navigation-service';
 
 export class WzGroupsOverview extends Component {
@@ -189,10 +194,9 @@ export class WzGroupsOverview extends Component {
 
   async removeItems(items) {
     try {
-      const promises = items.map(
-        async (item, i) => await GroupsHandler.deleteGroup(item.name),
+      await Promise.all(
+        items.map(item => GroupsHandler.deleteGroup(item.name)),
       );
-      await Promise.all(promises);
       getToasts().add({
         color: 'success',
         title: i18n.translate(
@@ -208,16 +212,38 @@ export class WzGroupsOverview extends Component {
         toastLifeTimeMs: 3000,
       });
     } catch (error) {
-      getToasts().add({
-        color: 'danger',
-        title: i18n.translate(
-          'wazuh.endpointGroups.overview.deleteErrorTitle',
-          {
-            defaultMessage: 'Error',
-          },
-        ),
-        text: error,
-        toastLifeTimeMs: 3000,
+      const groupName = items.map(({ name }) => name).join(', ');
+      // A timed-out request may still be applied by the server
+      const timedOut = error?.code === 'ECONNABORTED';
+      getErrorOrchestrator().handleError({
+        context: `${WzGroupsOverview.name}.removeItems`,
+        level: UI_LOGGER_LEVELS.ERROR,
+        severity: UI_ERROR_SEVERITIES.BUSINESS,
+        store: true,
+        error: {
+          error,
+          message: timedOut
+            ? i18n.translate(
+                'wazuh.endpointGroups.overview.deleteTimeoutText',
+                {
+                  defaultMessage:
+                    'The server may still delete it. Refresh the table to check.',
+                },
+              )
+            : error.message || error,
+          title: timedOut
+            ? i18n.translate(
+                'wazuh.endpointGroups.overview.deleteTimeoutTitle',
+                {
+                  defaultMessage: 'Deleting the {groupName} group timed out',
+                  values: { groupName },
+                },
+              )
+            : i18n.translate('wazuh.endpointGroups.overview.deleteErrorTitle', {
+                defaultMessage: 'Could not delete the {groupName} group',
+                values: { groupName },
+              }),
+        },
       });
     } finally {
       this.reloadTable();

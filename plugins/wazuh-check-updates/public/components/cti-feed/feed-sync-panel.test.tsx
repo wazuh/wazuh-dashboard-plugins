@@ -101,6 +101,35 @@ describe('FeedSyncPanel', () => {
       .forEach(badge => expect(badge).toHaveTextContent('Up to date'));
   });
 
+  test('says the content of a new plan is coming, not that the feeds are up to date', () => {
+    renderPanel([consumer(), consumer({ type: 'cti:catalog:consumer:iocs' })], {
+      planChangePending: true,
+      planName: 'Professional',
+      updateInProgress: true,
+    });
+
+    expect(screen.getByTestId('ctiFeedSyncSummaryTitle')).toHaveTextContent(
+      'The Professional feed content is on its way',
+    );
+    expect(
+      screen.getByTestId('ctiFeedSyncPlanChangePending'),
+    ).toHaveTextContent(
+      'the feeds below keep the content of the previous plan',
+    );
+  });
+
+  test('shows the sync itself once the feeds switch to the new plan', () => {
+    renderPanel(
+      [consumer({ status: 'running', local_offset: 0, remote_offset: 50 })],
+      { planChangePending: true, planName: 'Professional' },
+    );
+
+    expect(screen.getByTestId('ctiFeedSyncSummaryTitle')).toHaveTextContent(
+      'Syncing new content',
+    );
+    expect(screen.queryByTestId('ctiFeedSyncPlanChangePending')).toBeNull();
+  });
+
   test('names the catalog each feed comes from', () => {
     renderPanel([
       consumer({ name: 'private-ruleset-5', is_public: false }),

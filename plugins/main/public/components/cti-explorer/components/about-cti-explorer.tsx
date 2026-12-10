@@ -15,7 +15,7 @@ export const AboutCtiExplorer = () => (
       <p>
         {i18n.translate('wazuh.ctiExplorer.aboutFlyout.whatItShows', {
           defaultMessage:
-            'CTI Explorer shows what the Cyber Threat Intelligence (CTI) feed delivered to the indexer: the indicators of compromise (IOCs) that malware detection matches events against, and the vulnerability records that vulnerability detection scores packages with. It shows feed knowledge only: to find the events that matched an IOC, hunt for it in Threat Hunting.',
+            'CTI Explorer shows what the Cyber Threat Intelligence (CTI) feed delivered to the indexer: the indicators of compromise (IOCs) that malware detection matches events against, the CVE records that vulnerability detection scores packages with, and the translation rules (TID, for translation ID) that adjust the vendor and product names that agents report to the names the CVE records use. It shows feed knowledge only: to find the events that matched an IOC, hunt for it in Threat Hunting.',
         })}
       </p>
     }
