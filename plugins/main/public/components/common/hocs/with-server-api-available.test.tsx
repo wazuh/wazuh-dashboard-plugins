@@ -19,7 +19,7 @@ jest.mock('../../../react-services', () => ({
     get serverAPIAvailableChanged$() {
       return mockServerAPIAvailableChanged$;
     },
-    setupAPI: () => mockSetupAPI(),
+    setupAPI: (...args: unknown[]) => mockSetupAPI(...args),
   },
 }));
 
@@ -55,7 +55,7 @@ describe('withServerAPIAvailable', () => {
       fireEvent.click(retryButton());
     });
 
-    expect(mockSetupAPI).toHaveBeenCalledTimes(1);
+    expect(mockSetupAPI).toHaveBeenCalledWith({ notifyUnavailable: true });
     expect(screen.getByText('Groups table')).toBeInTheDocument();
   });
 

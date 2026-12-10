@@ -153,7 +153,9 @@ export class WzRequest {
     } catch {}
   }
 
-  static async setupAPI() {
+  static async setupAPI({
+    notifyUnavailable = false,
+  }: { notifyUnavailable?: boolean } = {}) {
     const methods = [
       this.setupAPIInCookie,
       this.setupAPIHealthCheck,
@@ -170,6 +172,10 @@ export class WzRequest {
     }
 
     this.serverAPIAvailable$.next(false);
+    // At app start the token refresh that follows already reports the outage
+    if (!notifyUnavailable) {
+      return;
+    }
     const isCCS = store.getState()?.appStateReducers?.isCCS ?? false;
     // One warning at a time, dropped as soon as a request reaches the API again
     if (this.noServerAPIToast) {

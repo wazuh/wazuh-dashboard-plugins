@@ -234,14 +234,16 @@ describe('WzRequest.setupAPI', () => {
     expect(mockToastAdd).not.toHaveBeenCalled();
   });
 
-  it('Should notify and mark the API as unavailable when no API answers', async () => {
+  it('Should notify on Retry and mark the API as unavailable when no API answers', async () => {
     WzRequest.serverAPIAvailable$.next(true);
     jest.spyOn(ApiCheck, 'checkStored').mockRejectedValue(new Error('down'));
     const toast = { id: 'no-api' };
     mockToastAdd.mockReturnValueOnce(toast);
     mockToastRemove.mockClear();
 
-    await expect(WzRequest.setupAPI()).resolves.toBeUndefined();
+    await expect(
+      WzRequest.setupAPI({ notifyUnavailable: true }),
+    ).resolves.toBeUndefined();
 
     expect(WzRequest.serverAPIAvailable$.getValue()).toBe(false);
     expect(mockToastAdd).toHaveBeenCalledWith(
@@ -252,6 +254,17 @@ describe('WzRequest.setupAPI', () => {
     WzRequest.serverAPIAvailable$.next(true);
 
     expect(mockToastRemove).toHaveBeenCalledWith(toast);
+  });
+
+  it('Should mark the API as unavailable without a warning at app start', async () => {
+    WzRequest.serverAPIAvailable$.next(true);
+    jest.spyOn(ApiCheck, 'checkStored').mockRejectedValue(new Error('down'));
+
+    await expect(WzRequest.setupAPI()).resolves.toBeUndefined();
+
+    expect(WzRequest.serverAPIAvailable$.getValue()).toBe(false);
+    expect(mockToastAdd).not.toHaveBeenCalled();
+    WzRequest.serverAPIAvailable$.next(true);
   });
 
   it('Should try the next host and notify when the API from the health check is down', async () => {
@@ -273,7 +286,9 @@ describe('WzRequest.setupAPI', () => {
     jest.spyOn(ApiCheck, 'checkStored').mockRejectedValue(new Error('down'));
 
     try {
-      await expect(WzRequest.setupAPI()).resolves.toBeUndefined();
+      await expect(
+        WzRequest.setupAPI({ notifyUnavailable: true }),
+      ).resolves.toBeUndefined();
     } finally {
       mockCore.healthCheck = healthCheck;
     }
@@ -297,8 +312,8 @@ describe('WzRequest.setupAPI', () => {
       .mockReturnValueOnce(secondToast);
     mockToastRemove.mockClear();
 
-    await WzRequest.setupAPI();
-    await WzRequest.setupAPI();
+    await WzRequest.setupAPI({ notifyUnavailable: true });
+    await WzRequest.setupAPI({ notifyUnavailable: true });
 
     expect(mockToastRemove).toHaveBeenCalledTimes(1);
     expect(mockToastRemove).toHaveBeenCalledWith(firstToast);

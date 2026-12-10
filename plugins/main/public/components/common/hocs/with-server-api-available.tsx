@@ -15,7 +15,7 @@ const PromptServerAPIUnavailable = () => {
     setIsRetrying(true);
     try {
       // Same check as the app start; selecting the API also refreshes the user's token
-      await WzRequest.setupAPI();
+      await WzRequest.setupAPI({ notifyUnavailable: true });
     } catch {
       // setupAPI already notifies the failure
     } finally {
