@@ -36,34 +36,12 @@ export default class GroupsHandler {
    * Delete a group
    * @param {String} name
    */
-  static async deleteGroup(name) {
-    try {
-      const result = await WzRequest.apiReq('DELETE', `/groups`, {
-        params: {
-          groups_list: name,
-        },
-      });
-      return result;
-    } catch (error) {
-      const options = {
-        context: `${GroupsHandler.name}.deleteGroup`,
-        level: UI_LOGGER_LEVELS.ERROR,
-        severity: UI_ERROR_SEVERITIES.BUSINESS,
-        store: true,
-        error: {
-          error: error,
-          message: error.message || error,
-          title: i18n.translate(
-            'wazuh.endpointGroups.handler.deleteGroupErrorTitle',
-            {
-              defaultMessage: 'Error deleting the group: {errorMessage}',
-              values: { errorMessage: error.message || error },
-            },
-          ),
-        },
-      };
-      getErrorOrchestrator().handleError(options);
-    }
+  static deleteGroup(name) {
+    return WzRequest.apiReq('DELETE', `/groups`, {
+      params: {
+        groups_list: name,
+      },
+    });
   }
 
   /**
