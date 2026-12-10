@@ -51,14 +51,6 @@ describe('InstallCommandOptions', () => {
     expect(localPackageButton()).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('names the password option when the command carries a password', () => {
-    renderOptions({ secret: 'password' });
-
-    expect(
-      screen.getByRole('button', { name: 'Show password' }),
-    ).toBeInTheDocument();
-  });
-
   it('toggles each option on its own', () => {
     const { onShowSecretChange, onLocalPackageChange } = renderOptions({
       showSecret: true,

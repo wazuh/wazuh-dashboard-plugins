@@ -13,11 +13,6 @@ import {
   getWindowsLocalInstallCommand,
   getMacOsLocalInstallCommand,
 } from '../../services/register-agent-os-commands-services';
-import {
-  scapeSpecialCharsForLinux,
-  scapeSpecialCharsForMacOS,
-  scapeSpecialCharsForWindows,
-} from '../../services/wazuh-password-service';
 import { IOSDefinition, tOptionalParams } from '../register-commands/types';
 import { PLUGIN_MAJOR_VERSION } from '../../../../../../common/constants';
 import {
@@ -77,10 +72,8 @@ export type tOperatingSystem = ILinuxOSTypes | IMacOSTypes | IWindowsOSTypes;
 
 export type tOptionalParameters =
   | 'enrollmentToken'
-  | 'serverAddress'
   | 'agentName'
   | 'agentGroups'
-  | 'wazuhPassword'
   | 'sslVerification';
 
 ///////////////////////////////////////////////////////////////////
@@ -254,8 +247,8 @@ export const osCommandsDefinitions = [
 export const optionalParamsDefinitions: tOptionalParams<tOptionalParameters> = {
   /* The token the manager minted for this deployment. It already names the
   manager (`adr`) and pins its CA, so the installer takes the connection target
-  and the trust anchor from it and the wizard emits no endpoint, CA or password
-  variable beside it -- the installer refuses a token any of those contradict.
+  and the trust anchor from it. It is the only way the 5.0 installer registers
+  an agent, so the wizard shows no command without one.
   The token text is unpadded base64url, so the single quotes that wrap every
   other value here are enough on the three shells. */
   enrollmentToken: {
@@ -263,17 +256,6 @@ export const optionalParamsDefinitions: tOptionalParams<tOptionalParameters> = {
     getParamCommand: props => {
       const { property, value } = props;
       return value ? `${property}='${value}'` : '';
-    },
-  },
-  /* The installer takes the whole connection target -- host, optional port and
-  optional path prefix -- in one variable, which is what the agent writes into
-  its `<manager><endpoint>`. The wizard composes the value from its three
-  inputs before it gets here. */
-  serverAddress: {
-    property: 'WAZUH_MANAGER_ENDPOINT',
-    getParamCommand: (props, selectedOS) => {
-      const { property, value } = props;
-      return value !== '' ? `${property}='${value}'` : '';
     },
   },
   agentName: {
@@ -292,30 +274,6 @@ export const optionalParamsDefinitions: tOptionalParams<tOptionalParameters> = {
         parsedValue = value.length > 0 ? value.join(',') : '';
       }
       return parsedValue ? `${property}='${parsedValue}'` : '';
-    },
-  },
-  wazuhPassword: {
-    property: 'WAZUH_REGISTRATION_PASSWORD',
-    getParamCommand: (props, selectedOS) => {
-      const { property, value } = props;
-      if (!value) {
-        return '';
-      }
-      if (selectedOS) {
-        let osName = selectedOS.name.toLocaleLowerCase();
-        switch (osName) {
-          case 'linux':
-            return `${property}=$'${scapeSpecialCharsForLinux(value)}'`;
-          case 'macos':
-            return `${property}='${scapeSpecialCharsForMacOS(value)}'`;
-          case 'windows':
-            return `${property}='${scapeSpecialCharsForWindows(value)}'`;
-          default:
-            return `${property}=$'${value}'`;
-        }
-      }
-
-      return value !== '' ? `${property}=$'${value}'` : '';
     },
   },
   /* An unset `<verification_mode>` resolves to `full` against the CA the

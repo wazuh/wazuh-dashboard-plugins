@@ -8,7 +8,6 @@ import {
 import React, { Fragment, useEffect, useState } from 'react';
 import { i18n } from '@osd/i18n';
 import { tOperatingSystem } from '../../core/config/os-commands-definitions';
-import { osdfucatePasswordInCommand } from '../../services/wazuh-password-service';
 import { obfuscateEnrollmentTokenInCommand } from '../../services/enrollment-token-command-service';
 
 interface ICommandSectionProps {
@@ -16,7 +15,6 @@ interface ICommandSectionProps {
   showCommand: boolean;
   onCopy: () => void;
   os?: tOperatingSystem['name'];
-  password?: string;
   enrollmentToken?: string;
   /* The secret is obfuscated until the operator asks to see it. */
   showSecret?: boolean;
@@ -27,8 +25,6 @@ export default function CommandOutput(props: ICommandSectionProps) {
     commandText,
     showCommand,
     onCopy,
-    os,
-    password,
     enrollmentToken,
     showSecret = false,
   } = props;
@@ -40,27 +36,15 @@ export default function CommandOutput(props: ICommandSectionProps) {
 
   const [commandToShow, setCommandToShow] = useState(commandText);
 
-  /* Both the enrollment password and the enrollment token authenticate the
-  agent, so neither is rendered in the clear until the operator asks for it.
-  Only one of them is ever in the command: the installer refuses a token that
-  carries a credential together with a password. */
-  const haveSecret = Boolean(password || enrollmentToken);
-
+  /* The enrollment token authenticates the agent, so it is not rendered in the
+  clear until the operator asks for it. */
   useEffect(() => {
-    if (!commandText || !haveSecret || showSecret) {
-      setCommandToShow(commandText);
-      return;
-    }
-
-    let obfuscated = commandText;
-    if (password) {
-      obfuscated = osdfucatePasswordInCommand(password, obfuscated, os);
-    }
-    if (enrollmentToken) {
-      obfuscated = obfuscateEnrollmentTokenInCommand(obfuscated);
-    }
-    setCommandToShow(obfuscated);
-  }, [password, enrollmentToken, commandText, showSecret, os]);
+    setCommandToShow(
+      commandText && enrollmentToken && !showSecret
+        ? obfuscateEnrollmentTokenInCommand(commandText)
+        : commandText,
+    );
+  }, [enrollmentToken, commandText, showSecret]);
 
   return (
     <Fragment>

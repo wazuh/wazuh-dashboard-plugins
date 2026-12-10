@@ -62,6 +62,16 @@ it('defines no CA variable for any operating system', () => {
   expect(properties).not.toContain('WAZUH_REGISTRATION_CA');
 });
 
+/* The 5.0 installer ignores the 4.x registration variables: the token alone
+names the manager and carries the credential. */
+it('defines neither the endpoint nor the password variable', () => {
+  const properties = Object.values(optionalParamsDefinitions).map(
+    ({ property }) => property,
+  );
+  expect(properties).not.toContain('WAZUH_MANAGER_ENDPOINT');
+  expect(properties).not.toContain('WAZUH_REGISTRATION_PASSWORD');
+});
+
 describe('Linux install commands - GPG key', () => {
   const linuxOptions = osCommandsDefinitions.find(
     ({ name }) => name === 'LINUX',

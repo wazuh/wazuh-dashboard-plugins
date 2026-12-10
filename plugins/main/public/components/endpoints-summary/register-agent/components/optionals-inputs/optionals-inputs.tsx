@@ -19,11 +19,10 @@ import { PLUGIN_VERSION_SHORT } from '../../../../../../common/constants';
 import '../group-input/group-input.scss';
 interface OptionalsInputsProps {
   formFields: UseFormReturn['fields'];
-  usesEnrollmentToken: boolean;
 }
 
 const OptionalsInputs = (props: OptionalsInputsProps) => {
-  const { formFields, usesEnrollmentToken } = props;
+  const { formFields } = props;
   const [isPopoverAgentName, setIsPopoverAgentName] = useState(false);
   const onButtonAgentName = () =>
     setIsPopoverAgentName(isPopoverAgentName => !isPopoverAgentName);
@@ -78,11 +77,7 @@ const OptionalsInputs = (props: OptionalsInputsProps) => {
       <EuiFlexGroup gutterSize='s' wrap>
         {OPTIONAL_PARAMETERS_TEXT.map((data, index) => (
           <EuiFlexItem key={index}>
-            <EuiText className='stepSubtitle'>
-              {usesEnrollmentToken
-                ? data.subtitleEnrollmentToken
-                : data.subtitle}
-            </EuiText>
+            <EuiText className='stepSubtitle'>{data.subtitle}</EuiText>
           </EuiFlexItem>
         ))}
       </EuiFlexGroup>

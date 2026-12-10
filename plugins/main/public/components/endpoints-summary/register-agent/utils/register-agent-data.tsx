@@ -52,13 +52,6 @@ export const OPTIONAL_PARAMETERS_TEXT = [
       defaultMessage: 'Optional settings',
     }),
     subtitle: i18n.translate(
-      'wazuh.endpointsSummary.optionalSettingsStep.subtitle',
-      {
-        defaultMessage:
-          'The agent verifies the manager certificate only against a manager CA placed on the endpoint by hand. The deployment also uses the hostname as the agent name. Optionally, you can turn the verification off and use a different agent name in the fields below.',
-      },
-    ),
-    subtitleEnrollmentToken: i18n.translate(
       'wazuh.endpointsSummary.optionalSettingsStep.subtitleEnrollmentToken',
       {
         defaultMessage:

@@ -13,14 +13,7 @@ export const getAllOptionals = (
 ) => {
   // create paramNameOrderList, which is an array of the keys of optionals add interface
   const paramNameOrderList: (keyof IOptionalParameters<tOptionalParameters>)[] =
-    [
-      'enrollmentToken',
-      'serverAddress',
-      'wazuhPassword',
-      'agentGroups',
-      'agentName',
-      'sslVerification',
-    ];
+    ['enrollmentToken', 'agentGroups', 'agentName', 'sslVerification'];
 
   if (!optionals) return '';
   let paramsText = Object.entries(paramNameOrderList).reduce(
@@ -41,14 +34,7 @@ export const getAllOptionalsMacos = (
 ) => {
   // create paramNameOrderList, which is an array of the keys of optionals add interface
   const paramNameOrderList: (keyof IOptionalParameters<tOptionalParameters>)[] =
-    [
-      'enrollmentToken',
-      'serverAddress',
-      'agentGroups',
-      'agentName',
-      'wazuhPassword',
-      'sslVerification',
-    ];
+    ['enrollmentToken', 'agentGroups', 'agentName', 'sslVerification'];
 
   if (!optionals) return '';
 
@@ -203,25 +189,8 @@ export const getMacOsLocalInstallCommand = (
 ) => {
   const { optionals, packageName } = props;
 
-  let optionalsForCommand = { ...optionals };
-  if (optionalsForCommand?.wazuhPassword) {
-    /**
-     * We use the JSON.stringify to prevent that the scaped specials characters will be removed
-     * and maintain the format of the password
-      The JSON.stringify maintain the password format but adds " to wrap the characters
-    */
-    const scapedPasswordLength = JSON.stringify(
-      optionalsForCommand?.wazuhPassword,
-    ).length;
-    // We need to remove the " added by JSON.stringify
-    optionalsForCommand.wazuhPassword = `${JSON.stringify(
-      optionalsForCommand?.wazuhPassword,
-    ).substring(1, scapedPasswordLength - 1)}`;
-  }
-
   // Set macOS installation script with environment variables
-  const optionalsText =
-    optionalsForCommand && getAllOptionalsMacos(optionalsForCommand);
+  const optionalsText = optionals && getAllOptionalsMacos(optionals);
   const macOSInstallationOptions = transformOptionalsParamatersMacOSCommand(
     optionalsText || '',
   );

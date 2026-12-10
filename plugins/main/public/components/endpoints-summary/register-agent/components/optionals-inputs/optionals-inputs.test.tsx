@@ -31,37 +31,21 @@ const formFields = {
   agentGroups: { value: [] },
 } as unknown as UseFormReturn['fields'];
 
-const renderOptionals = (usesEnrollmentToken: boolean) =>
-  render(
-    <OptionalsInputs
-      formFields={formFields}
-      usesEnrollmentToken={usesEnrollmentToken}
-    />,
-  );
+const renderOptionals = () =>
+  render(<OptionalsInputs formFields={formFields} />);
 
 describe('OptionalsInputs', () => {
-  it('explains the token bootstrap when an enrollment token is used', () => {
-    renderOptionals(true);
+  it('explains the token bootstrap', () => {
+    renderOptionals();
     expect(
       screen.getByText(/checks with the enrollment token\. The deployment/),
     ).toBeInTheDocument();
   });
 
-  it('points to a CA placed by hand for the password flow', () => {
-    renderOptionals(false);
-    expect(
-      screen.getByText(/only against a manager CA placed on the endpoint/),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/enrollment token/)).not.toBeInTheDocument();
-  });
-
   /* The 5.0 installer ignores WAZUH_REGISTRATION_CA, so no CA path is asked. */
-  it.each([true, false])(
-    'offers no manager CA path (token: %p)',
-    usesEnrollmentToken => {
-      renderOptionals(usesEnrollmentToken);
-      expect(screen.queryByText(/manager-ca\.pem/)).not.toBeInTheDocument();
-      expect(screen.queryByText(/CA file/)).not.toBeInTheDocument();
-    },
-  );
+  it('offers no manager CA path', () => {
+    renderOptionals();
+    expect(screen.queryByText(/manager-ca\.pem/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/CA file/)).not.toBeInTheDocument();
+  });
 });
