@@ -63,6 +63,9 @@ export class WzRequest {
   static wazuhConfig: any;
   static serverAPIAvailable$ = new BehaviorSubject(true);
   static recoveringPrimaryApi: Promise<boolean> | null = null;
+  static noServerAPIToast: ReturnType<
+    ReturnType<typeof getToasts>['add']
+  > | null = null;
   static serverAPIAvailableChanged$ = this.serverAPIAvailable$.pipe(
     distinctUntilChanged(),
   );
@@ -165,7 +168,20 @@ export class WzRequest {
 
     this.serverAPIAvailable$.next(false);
     const isCCS = store.getState()?.appStateReducers?.isCCS ?? false;
-    getToasts.add({
+    // One warning at a time, dropped as soon as a request reaches the API again
+    if (this.noServerAPIToast) {
+      getToasts().remove(this.noServerAPIToast);
+    } else {
+      this.serverAPIAvailableChanged$
+        .pipe(first(isAvailable => isAvailable))
+        .subscribe(() => {
+          if (this.noServerAPIToast) {
+            getToasts().remove(this.noServerAPIToast);
+          }
+          this.noServerAPIToast = null;
+        });
+    }
+    this.noServerAPIToast = getToasts().add({
       color: 'danger',
       text: isCCS ? MESSAGES.NO_API_AVAILABLE_CCS : MESSAGES.NO_API_AVAILABLE,
       toastLifeTimeMs: 120000,

@@ -1,4 +1,5 @@
 import axios, { AxiosRequestConfig, AxiosResponse } from 'axios';
+import { of } from 'rxjs';
 import { WzRequest } from './wz-request';
 import { AppState } from './app-state';
 import { ApiCheck } from './wz-api-check';
@@ -6,6 +7,11 @@ import { WzAuthentication } from './wz-authentication';
 
 jest.mock('axios');
 const mockToastAdd = jest.fn();
+const mockToastRemove = jest.fn();
+const mockCore = {
+  http: { get: jest.fn() },
+  healthCheck: { status$: of({ checks: [] }) },
+};
 jest.mock('../kibana-services', () => ({
   ...(jest.requireActual('../kibana-services') as object),
   getHttp: jest.fn().mockReturnValue({
@@ -14,7 +20,8 @@ jest.mock('../kibana-services', () => ({
   getWazuhCorePlugin: () => ({
     configuration: { get: jest.fn().mockResolvedValue(20000) },
   }),
-  getToasts: () => ({ add: mockToastAdd }),
+  getToasts: () => ({ add: mockToastAdd, remove: mockToastRemove }),
+  getCore: () => mockCore,
 }));
 jest.mock('./app-state');
 jest.mock('./wz-authentication', () => ({ WzAuthentication: {} }));
@@ -199,5 +206,73 @@ describe('WzRequest.genericReq', () => {
         'osd-system-request': 'true',
       });
     });
+  });
+});
+
+describe('WzRequest.setupAPI', () => {
+  beforeEach(() => {
+    mockToastAdd.mockClear();
+    mockCore.http.get.mockRejectedValue(new Error('down'));
+    AppState.getCurrentAPI = jest
+      .fn()
+      .mockReturnValue(JSON.stringify({ id: 'mocked-api-id' }));
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('Should mark the API as available when the selected API answers', async () => {
+    WzRequest.serverAPIAvailable$.next(false);
+    jest.spyOn(ApiCheck, 'checkStored').mockResolvedValue({
+      data: { data: { cluster_info: { cluster: 'wazuh' } } },
+    });
+
+    await WzRequest.setupAPI();
+
+    expect(WzRequest.serverAPIAvailable$.getValue()).toBe(true);
+    expect(mockToastAdd).not.toHaveBeenCalled();
+  });
+
+  it('Should notify and mark the API as unavailable when no API answers', async () => {
+    WzRequest.serverAPIAvailable$.next(true);
+    jest.spyOn(ApiCheck, 'checkStored').mockRejectedValue(new Error('down'));
+    const toast = { id: 'no-api' };
+    mockToastAdd.mockReturnValueOnce(toast);
+    mockToastRemove.mockClear();
+
+    await expect(WzRequest.setupAPI()).resolves.toBeUndefined();
+
+    expect(WzRequest.serverAPIAvailable$.getValue()).toBe(false);
+    expect(mockToastAdd).toHaveBeenCalledWith(
+      expect.objectContaining({ color: 'danger' }),
+    );
+    expect(mockToastRemove).not.toHaveBeenCalled();
+
+    WzRequest.serverAPIAvailable$.next(true);
+
+    expect(mockToastRemove).toHaveBeenCalledWith(toast);
+  });
+
+  it('Should keep a single warning when the API is still down on a retry', async () => {
+    WzRequest.serverAPIAvailable$.next(true);
+    jest.spyOn(ApiCheck, 'checkStored').mockRejectedValue(new Error('down'));
+    const firstToast = { id: 'first' };
+    const secondToast = { id: 'second' };
+    mockToastAdd
+      .mockReturnValueOnce(firstToast)
+      .mockReturnValueOnce(secondToast);
+    mockToastRemove.mockClear();
+
+    await WzRequest.setupAPI();
+    await WzRequest.setupAPI();
+
+    expect(mockToastRemove).toHaveBeenCalledTimes(1);
+    expect(mockToastRemove).toHaveBeenCalledWith(firstToast);
+
+    WzRequest.serverAPIAvailable$.next(true);
+
+    expect(mockToastRemove).toHaveBeenCalledTimes(2);
+    expect(mockToastRemove).toHaveBeenLastCalledWith(secondToast);
   });
 });
