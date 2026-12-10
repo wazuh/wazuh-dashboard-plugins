@@ -254,6 +254,39 @@ describe('WzRequest.setupAPI', () => {
     expect(mockToastRemove).toHaveBeenCalledWith(toast);
   });
 
+  it('Should try the next host and notify when the API from the health check is down', async () => {
+    const healthCheck = mockCore.healthCheck;
+    mockCore.healthCheck = {
+      status$: of({
+        checks: [
+          {
+            name: 'server-api:connection-compatibility',
+            status: 'finished',
+            data: [
+              { id: 'checked-api', connection: true, compatibility: true },
+            ],
+          },
+        ],
+      }),
+    };
+    WzRequest.serverAPIAvailable$.next(true);
+    jest.spyOn(ApiCheck, 'checkStored').mockRejectedValue(new Error('down'));
+
+    try {
+      await expect(WzRequest.setupAPI()).resolves.toBeUndefined();
+    } finally {
+      mockCore.healthCheck = healthCheck;
+    }
+
+    expect(ApiCheck.checkStored).toHaveBeenCalledWith('checked-api');
+    expect(mockCore.http.get).toHaveBeenCalledWith('/hosts/apis');
+    expect(WzRequest.serverAPIAvailable$.getValue()).toBe(false);
+    expect(mockToastAdd).toHaveBeenCalledWith(
+      expect.objectContaining({ color: 'danger' }),
+    );
+    WzRequest.serverAPIAvailable$.next(true);
+  });
+
   it('Should keep a single warning when the API is still down on a retry', async () => {
     WzRequest.serverAPIAvailable$.next(true);
     jest.spyOn(ApiCheck, 'checkStored').mockRejectedValue(new Error('down'));
