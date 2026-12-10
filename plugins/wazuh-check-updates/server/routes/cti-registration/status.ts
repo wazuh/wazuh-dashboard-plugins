@@ -91,12 +91,15 @@ export const getCtiRegistrationStatusRoute = (router: IRouter) => {
           return response.ok({ body: completedBody });
         }
 
+        // The code expired unconfirmed: drop it, and say so once so the dialog that
+        // waited for it can tell the user instead of resetting with no message.
         if (Date.now() > rec.deviceAuthExpiresAtMs) {
           store.clear(environmentUuid);
           return response.ok({
             body: await withSubscriptionFields(wazuhClient, environmentUuid, {
               registrationComplete: false,
               inProgress: false,
+              codeExpired: true,
             }),
           });
         }

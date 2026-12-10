@@ -32,7 +32,7 @@ describe('renderCtiFeedApp', () => {
   test('sets the breadcrumb and renders the app', () => {
     const { element, setBreadcrumbs, unmount } = mount();
 
-    expect(setBreadcrumbs).toHaveBeenCalledWith([{ text: 'CTI feed' }]);
+    expect(setBreadcrumbs).toHaveBeenCalledWith([{ text: 'CTI Feed' }]);
     expect(element.textContent).toBe('false');
     act(() => unmount());
     expect(element.textContent).toBe('');

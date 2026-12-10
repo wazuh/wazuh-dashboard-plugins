@@ -44,11 +44,12 @@ export const CTI_MAX_DEVICE_POLL_INTERVAL_SEC = 24 * 60 * SECONDS_PER_MINUTE;
 export const CTI_DEFAULT_DEVICE_CODE_EXPIRES_IN_SEC = 30 * SECONDS_PER_MINUTE;
 
 /**
- * Seconds a device code stays pending before the registration modal explains the
- * "Environment already exists" rejection. The Wazuh Console never reports that rejection to
- * the token endpoint, so the help is shown once a normal activation should be done.
+ * Seconds a device code stays pending before the registration modal explains what can hold
+ * it up: a code not confirmed yet, or the "Deployment already exists" rejection. The Wazuh
+ * Console never reports that rejection to the token endpoint, so the help is shown once a
+ * normal activation should be done.
  */
-export const CTI_ENVIRONMENT_EXISTS_HELP_DELAY_SEC = 60;
+export const CTI_PENDING_HELP_DELAY_SEC = 60;
 
 /**
  * Body returned to the browser on successful device-token poll.
@@ -75,7 +76,16 @@ export const WAZUH_CTI_CONSOLE_HREF = 'https://console.cloud.wazuh.com';
 export const ctiConsolePaths = {
   /** The deployments registered to the organization, with their subscriptions. */
   deployments: '/cti/deployments',
+  /** The feeds, with the delay and the price of each one. */
+  feeds: '/cti/feeds',
 } as const;
+
+/**
+ * Indexer privilege that "Check for updates" needs: the indexer evaluates the content
+ * update as the current user.
+ */
+export const CTI_CONTENT_UPDATE_PRIVILEGE =
+  'cluster:admin/content_manager/update/trigger';
 
 /**
  * Default base URL of the Wazuh Cyber Threat Intelligence Console API (server-side OAuth device

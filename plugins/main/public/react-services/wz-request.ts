@@ -63,6 +63,9 @@ export class WzRequest {
   static wazuhConfig: any;
   static serverAPIAvailable$ = new BehaviorSubject(true);
   static recoveringPrimaryApi: Promise<boolean> | null = null;
+  static noServerAPIToast: ReturnType<
+    ReturnType<typeof getToasts>['add']
+  > | null = null;
   static serverAPIAvailableChanged$ = this.serverAPIAvailable$.pipe(
     distinctUntilChanged(),
   );
@@ -106,19 +109,22 @@ export class WzRequest {
         first.connection && first.compatibility ? first.id : null;
 
       if (availableApiID) {
-        const response = await ApiCheck.checkStored(availableApiID);
-        if (response?.data?.data?.cluster_info) {
-          // WORKAROUND: this sets the API according to the return taking into account the warning
-          const apiID = response?.data?.idChanged || availableApiID;
-          AppState.setClusterInfo(response?.data?.data?.cluster_info);
-          AppState.setCurrentAPI(
-            JSON.stringify({
-              name: response?.data?.data?.cluster_info?.cluster,
-              id: apiID,
-            }),
-          );
-          return true;
-        }
+        // The health check result may be stale: a failure here falls through to the next method
+        try {
+          const response = await ApiCheck.checkStored(availableApiID);
+          if (response?.data?.data?.cluster_info) {
+            // WORKAROUND: this sets the API according to the return taking into account the warning
+            const apiID = response?.data?.idChanged || availableApiID;
+            AppState.setClusterInfo(response?.data?.data?.cluster_info);
+            AppState.setCurrentAPI(
+              JSON.stringify({
+                name: response?.data?.data?.cluster_info?.cluster,
+                id: apiID,
+              }),
+            );
+            return true;
+          }
+        } catch {}
       }
     }
   }
@@ -147,7 +153,9 @@ export class WzRequest {
     } catch {}
   }
 
-  static async setupAPI() {
+  static async setupAPI({
+    notifyUnavailable = false,
+  }: { notifyUnavailable?: boolean } = {}) {
     const methods = [
       this.setupAPIInCookie,
       this.setupAPIHealthCheck,
@@ -164,8 +172,25 @@ export class WzRequest {
     }
 
     this.serverAPIAvailable$.next(false);
+    // At app start the token refresh that follows already reports the outage
+    if (!notifyUnavailable) {
+      return;
+    }
     const isCCS = store.getState()?.appStateReducers?.isCCS ?? false;
-    getToasts.add({
+    // One warning at a time, dropped as soon as a request reaches the API again
+    if (this.noServerAPIToast) {
+      getToasts().remove(this.noServerAPIToast);
+    } else {
+      this.serverAPIAvailableChanged$
+        .pipe(first(isAvailable => isAvailable))
+        .subscribe(() => {
+          if (this.noServerAPIToast) {
+            getToasts().remove(this.noServerAPIToast);
+          }
+          this.noServerAPIToast = null;
+        });
+    }
+    this.noServerAPIToast = getToasts().add({
       color: 'danger',
       text: isCCS ? MESSAGES.NO_API_AVAILABLE_CCS : MESSAGES.NO_API_AVAILABLE,
       toastLifeTimeMs: 120000,

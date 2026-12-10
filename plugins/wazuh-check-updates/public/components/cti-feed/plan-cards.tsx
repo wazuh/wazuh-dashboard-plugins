@@ -1,13 +1,20 @@
 import React from 'react';
 import { i18n } from '@osd/i18n';
+import { FormattedMessage } from '@osd/i18n/react';
 import {
   EuiBadge,
   EuiFlexGroup,
   EuiFlexItem,
+  EuiLink,
   EuiPanel,
+  EuiSpacer,
   EuiText,
   EuiTitle,
 } from '@elastic/eui';
+import {
+  ctiConsolePaths,
+  WAZUH_CTI_CONSOLE_HREF,
+} from '../../../common/constants';
 
 /** What each feed brings. */
 const OPEN_FEED_DESCRIPTION = i18n.translate(
@@ -85,35 +92,61 @@ export interface PlanCardsProps {
 
 /**
  * The Open and Professional feeds side by side, read only, with the plan this
- * environment is on highlighted.
+ * environment is on highlighted. The specifications and plan details of each feed are set
+ * in the Wazuh Console, so the cards link to its Feeds page instead of repeating them.
  */
 export const PlanCards: React.FC<PlanCardsProps> = ({ currentPlan }) => (
-  <EuiFlexGroup gutterSize='m' wrap data-test-subj='ctiFeedPlanCards'>
-    <EuiFlexItem style={{ minWidth: 200 }}>
-      <PlanCard
-        plan='open'
-        title={i18n.translate(
-          'wazuhCheckUpdates.ctiFeed.subscription.plans.openTitle',
-          { defaultMessage: 'Open feed' },
-        )}
-        description={OPEN_FEED_DESCRIPTION}
-        current={currentPlan === 'open'}
-        idleBadge={i18n.translate(
-          'wazuhCheckUpdates.ctiFeed.subscription.plans.included',
-          { defaultMessage: 'Included' },
-        )}
+  <>
+    <EuiFlexGroup gutterSize='m' wrap data-test-subj='ctiFeedPlanCards'>
+      <EuiFlexItem style={{ minWidth: 200 }}>
+        <PlanCard
+          plan='open'
+          title={i18n.translate(
+            'wazuhCheckUpdates.ctiFeed.subscription.plans.openTitle',
+            { defaultMessage: 'Open feed' },
+          )}
+          description={OPEN_FEED_DESCRIPTION}
+          current={currentPlan === 'open'}
+          idleBadge={i18n.translate(
+            'wazuhCheckUpdates.ctiFeed.subscription.plans.included',
+            { defaultMessage: 'Included' },
+          )}
+        />
+      </EuiFlexItem>
+      <EuiFlexItem style={{ minWidth: 200 }}>
+        <PlanCard
+          plan='professional'
+          title={i18n.translate(
+            'wazuhCheckUpdates.ctiFeed.subscription.plans.professionalTitle',
+            { defaultMessage: 'Professional feed' },
+          )}
+          description={PROFESSIONAL_FEED_DESCRIPTION}
+          current={currentPlan === 'professional'}
+        />
+      </EuiFlexItem>
+    </EuiFlexGroup>
+    <EuiSpacer size='s' />
+    <EuiText size='xs' color='subdued' data-test-subj='ctiFeedPlanCardsCompare'>
+      <FormattedMessage
+        id='wazuhCheckUpdates.ctiFeed.subscription.plans.compare'
+        defaultMessage='You can view the specifications and plan details for each feed on the {feedsLink} page of the Wazuh Console.'
+        values={{
+          feedsLink: (
+            <EuiLink
+              href={`${WAZUH_CTI_CONSOLE_HREF}${ctiConsolePaths.feeds}`}
+              target='_blank'
+              rel='noopener noreferrer'
+              external
+              data-test-subj='ctiFeedPlanCardsFeedsLink'
+            >
+              <FormattedMessage
+                id='wazuhCheckUpdates.ctiFeed.subscription.plans.feedsLink'
+                defaultMessage='Feeds'
+              />
+            </EuiLink>
+          ),
+        }}
       />
-    </EuiFlexItem>
-    <EuiFlexItem style={{ minWidth: 200 }}>
-      <PlanCard
-        plan='professional'
-        title={i18n.translate(
-          'wazuhCheckUpdates.ctiFeed.subscription.plans.professionalTitle',
-          { defaultMessage: 'Professional feed' },
-        )}
-        description={PROFESSIONAL_FEED_DESCRIPTION}
-        current={currentPlan === 'professional'}
-      />
-    </EuiFlexItem>
-  </EuiFlexGroup>
+    </EuiText>
+  </>
 );
