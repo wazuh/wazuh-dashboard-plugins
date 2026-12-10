@@ -54,7 +54,11 @@ interface SummaryView {
  * `planChangePending`: the plan changed, but the feeds still hold the content of the
  * previous one (see `isPlanChangePending`).
  */
-type PanelSummary = FeedSyncSummary | 'checking' | 'notReached' | 'planChangePending';
+type PanelSummary =
+  | FeedSyncSummary
+  | 'checking'
+  | 'notReached'
+  | 'planChangePending';
 
 function getSummaryView(
   summary: PanelSummary,
