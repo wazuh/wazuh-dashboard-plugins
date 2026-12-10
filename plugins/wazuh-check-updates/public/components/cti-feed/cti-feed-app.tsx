@@ -80,7 +80,7 @@ export const CtiFeedApp: React.FC<CtiFeedAppProps> = ({
         <EuiPageHeader
           className='ctiFeed__header'
           pageTitle={i18n.translate('wazuhCheckUpdates.ctiFeed.page.title', {
-            defaultMessage: 'CTI feed',
+            defaultMessage: 'CTI Feed',
           })}
           description={i18n.translate(
             'wazuhCheckUpdates.ctiFeed.page.description',

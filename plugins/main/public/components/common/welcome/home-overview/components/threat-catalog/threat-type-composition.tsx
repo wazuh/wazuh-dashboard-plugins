@@ -9,6 +9,7 @@ import {
 import { DataGroupResult } from '../../interfaces/data-group';
 import { TopItem } from '../../interfaces/types';
 import { formatHomeNumber } from '../../lib/format-number';
+import { getMalwareRoleLabel } from '../../../../../cti-explorer/utils/labels';
 
 export interface ThreatTypeCompositionProps {
   /** Top threat types in the catalog (`document.software.type`), by indicator count. */
@@ -18,7 +19,8 @@ export interface ThreatTypeCompositionProps {
 /** Short tokens in these terms are acronyms (`cc`, `c2`, `apt`). */
 const ACRONYM_MAX_LENGTH = 3;
 
-function threatTypeLabel(key: string): string {
+/** Readable form of a threat type the CTI Explorer labels do not know. */
+function formatUnknownThreatType(key: string): string {
   const words = key
     .split(/[\s_-]+/)
     .filter(Boolean)
@@ -30,6 +32,12 @@ function threatTypeLabel(key: string): string {
   }
   const [first, ...rest] = words;
   return [first.charAt(0).toUpperCase() + first.slice(1), ...rest].join(' ');
+}
+
+/** The CTI Explorer label of a threat type, so both pages name it alike. */
+function threatTypeLabel(key: string): string {
+  const label = getMalwareRoleLabel(key);
+  return label === key ? formatUnknownThreatType(key) : label;
 }
 
 /** Threat types carry no severity, so they take the categorical palette. */

@@ -37,6 +37,30 @@ describe('BarList', () => {
     expect(await screen.findByText('Open Discovery')).toBeInTheDocument();
   });
 
+  it('shows the label of getLabel and keeps the key for links and selection', () => {
+    const onSelect = jest.fn();
+    render(
+      <BarList
+        items={items}
+        getLabel={item => item.key.toUpperCase()}
+        getHref={item => `#/mitre/${item.key}`}
+        onSelect={onSelect}
+      />,
+    );
+    expect(screen.queryByText('Discovery')).not.toBeInTheDocument();
+    const link = screen.getByText('DISCOVERY').closest('a');
+    expect(link).toHaveAttribute('href', '#/mitre/Discovery');
+    fireEvent.click(screen.getByText('DISCOVERY'));
+    expect(onSelect).toHaveBeenCalledWith(items[1]);
+  });
+
+  it('shows the label of getLabel on rows without a link', () => {
+    render(<BarList items={items} getLabel={item => `${item.key} (tactic)`} />);
+    expect(screen.getByTitle('Discovery (tactic)')).toHaveTextContent(
+      'Discovery (tactic)',
+    );
+  });
+
   it('renders the empty message instead of a blank list when items is empty', () => {
     const { container } = render(
       <BarList
