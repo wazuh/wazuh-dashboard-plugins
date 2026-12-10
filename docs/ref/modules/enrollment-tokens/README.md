@@ -148,8 +148,9 @@ permissions of the logged-in user.
 | **Purge tokens**   | `enrollment_token:delete` |
 
 Where `enrollment_token:create` is missing — including against a server whose RBAC policy
-predates the action — the **Deploy new agent** wizard falls back to the enrollment password and
-does not show its **Enrollment token** step.
+predates the action — the **Deploy new agent** wizard still shows its **Enrollment token** step,
+with only the **Use an existing token** tab, and shows no install or start command until a token
+is pasted. See [Agent deploy one-liner](../../agent-deploy-one-liner.md).
 
 ## Related documentation
 

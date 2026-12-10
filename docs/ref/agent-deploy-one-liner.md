@@ -163,14 +163,10 @@ until it is.
 Minting requires the `enrollment_token:create` permission. Where it is missing --
 including against a server whose RBAC policy predates the action -- the
 **Enrollment token** step still shows, with only the **Use an existing token**
-tab. A pasted token is deployed as usual. Until one is pasted, the wizard falls
-back to the 4.x variables, `WAZUH_MANAGER_ENDPOINT` and
-`WAZUH_REGISTRATION_PASSWORD`. A 5.0 agent installer ignores both, so the command installs the agent but does not
-register it: the agent is left with no manager to connect to. Paste a stored
-token, grant the permission and generate the command again, or register the
-installed agent afterwards with a token minted on the manager, as described in
-the manager documentation, _Wazuh Manager > Getting Started > Installation >
-Installing without a token_.
+tab. A pasted token is deployed as usual. Until one is pasted, the install and
+start commands are not shown, as for a user who can mint but has not generated a
+token yet: the 5.0 agent installer registers an agent only with a token. Paste a
+stored token, or grant the permission and generate one.
 
 The tokens the server has minted are listed, revoked and purged in the
 [Enrollment tokens](modules/enrollment-tokens/README.md) module, reachable from
