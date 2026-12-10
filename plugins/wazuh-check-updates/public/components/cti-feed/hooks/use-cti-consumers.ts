@@ -69,7 +69,8 @@ export interface CtiConsumersState {
    * started one. Counts as in progress until a feed shows it syncing (then until the
    * sync ends); until a read after the indexer recorded a new check still finds nothing
    * syncing, as the check is recorded before a feed starts syncing; or until
-   * {@link CTI_RUNNING_UPDATE_GRACE_MS} pass. With `followSync`, the state is read
+   * {@link CTI_RUNNING_UPDATE_GRACE_MS} pass, when the state is read once more to tell
+   * whether the indexer recorded the check. With `followSync`, the state is read
    * meanwhile.
    */
   followRunningUpdate: () => void;
@@ -221,7 +222,15 @@ export const useCtiConsumers = ({
     if (runningUpdateSince === null) {
       return undefined;
     }
-    const timeoutId = setTimeout(() => {
+    let cancelled = false;
+    const timeoutId = setTimeout(async () => {
+      // Decide from a read made now: the last follow-up read can be seconds old, or
+      // skipped while the tab is hidden, and the indexer may record the check late.
+      await read();
+      // A feed started syncing, or another update is followed: they decide instead.
+      if (cancelled || !mounted.current) {
+        return;
+      }
       // Nothing synced and no newer check in all this time: the indexer did not
       // reach Wazuh CTI, as it only records the checks that do.
       if (lastCheckedAtRef.current === runningUpdateCheckedAt) {
@@ -229,8 +238,11 @@ export const useCtiConsumers = ({
       }
       setRunningUpdate(null);
     }, Math.max(0, runningUpdateSince + CTI_RUNNING_UPDATE_GRACE_MS - Date.now()));
-    return () => clearTimeout(timeoutId);
-  }, [runningUpdateSince, runningUpdateCheckedAt]);
+    return () => {
+      cancelled = true;
+      clearTimeout(timeoutId);
+    };
+  }, [runningUpdateSince, runningUpdateCheckedAt, read]);
 
   const following = syncing || runningUpdate !== null;
 

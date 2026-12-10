@@ -25,7 +25,8 @@ export interface CtiConsumersResponse {
   data: CtiConsumer[];
   /**
    * ISO 8601 time the indexer last checked Wazuh CTI for new content, from the
-   * index's global document. Missing on indexers that do not report it yet.
+   * index's global document. Missing until the indexer first reaches Wazuh CTI, as
+   * on an installation that has always been offline.
    */
   last_checked_at?: string;
   /**

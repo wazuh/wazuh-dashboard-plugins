@@ -132,6 +132,19 @@ describe('SubscriptionPanel', () => {
     ).toHaveTextContent('The registration is unchanged.');
   });
 
+  test.each([500, 503])(
+    'does not call an indexer error (%i) unreachable',
+    status => {
+      ctiFlowState.setSubscription({ status, message: null });
+
+      renderPanel();
+
+      expect(
+        screen.getByTestId('ctiFeedSubscriptionStatus'),
+      ).not.toHaveTextContent('Offline');
+    },
+  );
+
   test('does not call a denied plan read unreachable', () => {
     ctiFlowState.setSubscription({ status: 403, message: null });
 

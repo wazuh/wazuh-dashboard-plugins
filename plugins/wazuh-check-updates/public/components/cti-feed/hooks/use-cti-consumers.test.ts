@@ -208,6 +208,38 @@ describe('useCtiConsumers', () => {
       expect(result.current.checkNotRecorded).toBe(false);
     });
 
+    test('reads once more when the grace period ends, even with the tab hidden', async () => {
+      mockFetch.mockResolvedValueOnce({
+        data: [consumer()],
+        last_checked_at: 'T1',
+      });
+      const hidden = jest
+        .spyOn(document, 'hidden', 'get')
+        .mockReturnValue(true);
+      try {
+        const { result } = renderHook(() =>
+          useCtiConsumers({ followSync: true }),
+        );
+        await waitFor(() => expect(result.current.loading).toBe(false));
+
+        act(() => result.current.followRunningUpdate());
+        // The indexer records the check, but the hidden tab skips the follow-up reads.
+        mockFetch.mockResolvedValue({
+          data: [consumer()],
+          last_checked_at: 'T2',
+        });
+        await advance(CTI_RUNNING_UPDATE_GRACE_MS);
+        await waitFor(() =>
+          expect(result.current.updateInProgress).toBe(false),
+        );
+        expect(mockFetch).toHaveBeenCalledTimes(2);
+        expect(result.current.lastCheckedAt).toBe('T2');
+        expect(result.current.checkNotRecorded).toBe(false);
+      } finally {
+        hidden.mockRestore();
+      }
+    });
+
     test('clears the flag once a newer check is recorded', async () => {
       mockFetch.mockResolvedValue({
         data: [consumer()],
