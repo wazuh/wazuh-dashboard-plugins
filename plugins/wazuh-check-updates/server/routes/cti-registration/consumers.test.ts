@@ -11,12 +11,16 @@ const serverAddress = '127.0.0.1';
 const port = 11207;
 
 const mockSearch = jest.fn();
+const mockGetSettings = jest.fn();
 const context = {
   core: {
     opensearch: {
       client: {
         asCurrentUser: {
           search: mockSearch,
+        },
+        asInternalUser: {
+          cluster: { getSettings: mockGetSettings },
         },
       },
     },
@@ -64,6 +68,8 @@ afterAll(async () => {
 describe(`GET ${routes.ctiConsumers}`, () => {
   beforeEach(() => {
     mockSearch.mockReset();
+    mockGetSettings.mockReset();
+    mockGetSettings.mockResolvedValue({ body: {} });
   });
 
   test('returns mapped consumers on a successful query', async () => {
@@ -266,5 +272,106 @@ describe(`GET ${routes.ctiConsumers}`, () => {
       .expect(500);
 
     expect(response.body.message).toContain('boom');
+  });
+
+  describe('scheduled synchronization setting', () => {
+    const scheduleSetting = (value: unknown) => ({
+      plugins: {
+        content_manager: { catalog: { update_on_schedule: value } },
+      },
+    });
+
+    beforeEach(() => {
+      mockSearch.mockResolvedValue({ body: { hits: { hits: [] } } });
+    });
+
+    test('reads it as the dashboard server, filtered to the one setting', async () => {
+      await supertest(innerServer.listener)
+        .get(routes.ctiConsumers)
+        .expect(200);
+
+      expect(mockGetSettings).toHaveBeenCalledWith({
+        include_defaults: true,
+        filter_path: ['*.plugins.content_manager.catalog.update_on_schedule'],
+      });
+    });
+
+    test('reports it disabled from the node configuration', async () => {
+      mockGetSettings.mockResolvedValue({
+        body: { defaults: scheduleSetting('false') },
+      });
+
+      const response = await supertest(innerServer.listener)
+        .get(routes.ctiConsumers)
+        .expect(200);
+
+      expect(response.body).toEqual({ data: [], update_on_schedule: false });
+    });
+
+    test('lets a transient value win over a persistent one and the defaults', async () => {
+      mockGetSettings.mockResolvedValue({
+        body: {
+          transient: scheduleSetting('true'),
+          persistent: scheduleSetting('false'),
+          defaults: scheduleSetting('false'),
+        },
+      });
+
+      const response = await supertest(innerServer.listener)
+        .get(routes.ctiConsumers)
+        .expect(200);
+
+      expect(response.body.update_on_schedule).toBe(true);
+    });
+
+    test('lets a persistent value win over the defaults', async () => {
+      mockGetSettings.mockResolvedValue({
+        body: {
+          persistent: scheduleSetting(false),
+          defaults: scheduleSetting('true'),
+        },
+      });
+
+      const response = await supertest(innerServer.listener)
+        .get(routes.ctiConsumers)
+        .expect(200);
+
+      expect(response.body.update_on_schedule).toBe(false);
+    });
+
+    test('leaves it out when it is missing or not a boolean', async () => {
+      mockGetSettings.mockResolvedValue({
+        body: { defaults: scheduleSetting('maybe') },
+      });
+
+      const response = await supertest(innerServer.listener)
+        .get(routes.ctiConsumers)
+        .expect(200);
+
+      expect(response.body).toEqual({ data: [] });
+    });
+
+    test('leaves it out, and still answers, when it cannot be read', async () => {
+      mockGetSettings.mockRejectedValue({ statusCode: 403 });
+
+      const response = await supertest(innerServer.listener)
+        .get(routes.ctiConsumers)
+        .expect(200);
+
+      expect(response.body).toEqual({ data: [] });
+    });
+
+    test('is included when the feeds index does not exist yet', async () => {
+      mockSearch.mockRejectedValue({ statusCode: 404 });
+      mockGetSettings.mockResolvedValue({
+        body: { defaults: scheduleSetting('false') },
+      });
+
+      const response = await supertest(innerServer.listener)
+        .get(routes.ctiConsumers)
+        .expect(200);
+
+      expect(response.body).toEqual({ data: [], update_on_schedule: false });
+    });
   });
 });

@@ -156,6 +156,8 @@ export const CtiFeedApp: React.FC<CtiFeedAppProps> = ({
               onUpdateRequested={sync.refetchAfterCheck}
               updateInProgress={sync.updateInProgress}
               onUpdateRunning={sync.followRunningUpdate}
+              scheduledSyncDisabled={sync.updateOnSchedule === false}
+              checkNotRecorded={sync.checkNotRecorded}
               contentCounts={content.counts}
               contentLoading={content.loading}
             />

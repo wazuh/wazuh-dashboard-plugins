@@ -28,4 +28,10 @@ export interface CtiConsumersResponse {
    * index's global document. Missing on indexers that do not report it yet.
    */
   last_checked_at?: string;
+  /**
+   * Whether the indexer fetches new content from Wazuh CTI on a schedule, from the
+   * `plugins.content_manager.catalog.update_on_schedule` cluster setting. Missing when
+   * it cannot be read.
+   */
+  update_on_schedule?: boolean;
 }

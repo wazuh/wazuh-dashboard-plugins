@@ -54,6 +54,20 @@ describe('useCtiConsumers', () => {
     expect(result.current.error).toBeNull();
   });
 
+  test('passes the scheduled synchronization setting through', async () => {
+    mockFetch
+      .mockResolvedValueOnce({ data: [consumer()], update_on_schedule: false })
+      .mockResolvedValueOnce({ data: [consumer()] });
+
+    const { result } = renderHook(() => useCtiConsumers());
+
+    await waitFor(() => expect(result.current.updateOnSchedule).toBe(false));
+    await act(async () => {
+      await result.current.refetch();
+    });
+    expect(result.current.updateOnSchedule).toBeUndefined();
+  });
+
   test('does not poll by default, even while a feed is syncing', async () => {
     jest.useFakeTimers();
     try {
@@ -168,6 +182,55 @@ describe('useCtiConsumers', () => {
       // The next one still finds nothing syncing: the update had nothing new.
       await advance(CTI_SYNC_POLL_MS);
       await waitFor(() => expect(result.current.updateInProgress).toBe(false));
+      // The check was recorded: the indexer reached Wazuh CTI.
+      await advance(CTI_RUNNING_UPDATE_GRACE_MS);
+      expect(result.current.checkNotRecorded).toBe(false);
+    });
+
+    test('flags an update that ends without the indexer recording a check', async () => {
+      mockFetch.mockResolvedValue({
+        data: [consumer()],
+        last_checked_at: 'T1',
+      });
+
+      const { result } = renderHook(() =>
+        useCtiConsumers({ followSync: true }),
+      );
+      await waitFor(() => expect(result.current.loading).toBe(false));
+
+      act(() => result.current.followRunningUpdate());
+      await advance(CTI_RUNNING_UPDATE_GRACE_MS);
+      await waitFor(() => expect(result.current.updateInProgress).toBe(false));
+      expect(result.current.checkNotRecorded).toBe(true);
+
+      // The next update starts clean.
+      act(() => result.current.followRunningUpdate());
+      expect(result.current.checkNotRecorded).toBe(false);
+    });
+
+    test('clears the flag once a newer check is recorded', async () => {
+      mockFetch.mockResolvedValue({
+        data: [consumer()],
+        last_checked_at: 'T1',
+      });
+
+      const { result } = renderHook(() =>
+        useCtiConsumers({ followSync: true }),
+      );
+      await waitFor(() => expect(result.current.loading).toBe(false));
+
+      act(() => result.current.followRunningUpdate());
+      await advance(CTI_RUNNING_UPDATE_GRACE_MS);
+      await waitFor(() => expect(result.current.checkNotRecorded).toBe(true));
+
+      mockFetch.mockResolvedValue({
+        data: [consumer()],
+        last_checked_at: 'T2',
+      });
+      await act(async () => {
+        await result.current.refetch();
+      });
+      expect(result.current.checkNotRecorded).toBe(false);
     });
 
     test('ends an update no feed ever shows after the grace period', async () => {

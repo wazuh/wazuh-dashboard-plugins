@@ -64,6 +64,10 @@ describe('getSubscriptionState', () => {
     expect(getSubscriptionState(FAILED, false)).toBe('failed');
     expect(getSubscriptionState(NOT_FOUND, true)).toBe('pending');
     expect(getSubscriptionState(NOT_FOUND, false)).toBe('notRegistered');
+    expect(getSubscriptionState(NOT_FOUND, false, true)).toBe('unreachable');
+    // A known registration or activation wins over an unreachable CTI.
+    expect(getSubscriptionState(SUCCESS, false, true)).toBe('registered');
+    expect(getSubscriptionState(NOT_FOUND, true, true)).toBe('pending');
   });
 });
 
@@ -101,6 +105,39 @@ describe('SubscriptionPanel', () => {
 
     fireEvent.click(screen.getByTestId('ctiFeedSubscriptionAction'));
     expect(onOpenRegistration).toHaveBeenCalledTimes(1);
+  });
+
+  test('says that Wazuh CTI is unreachable instead of offering to register', () => {
+    ctiFlowState.setSubscription({ status: 504, message: null });
+
+    renderPanel();
+
+    expect(screen.getByTestId('ctiFeedSubscriptionStatus')).toHaveTextContent(
+      'Offline',
+    );
+    expect(screen.queryByTestId('ctiFeedSubscriptionAction')).toBeNull();
+    expect(screen.queryByTestId('ctiFeedPlanCard-professional')).toBeNull();
+  });
+
+  test('keeps a registration whose plan cannot be read and says why', () => {
+    ctiFlowState.setSubscription({ status: 502, message: null });
+
+    renderPanel({ statusCTI: SUCCESS });
+
+    expect(screen.getByTestId('ctiFeedSubscriptionStatus')).toHaveTextContent(
+      'Registered',
+    );
+    expect(
+      screen.getByTestId('ctiFeedSubscriptionUnreachable'),
+    ).toHaveTextContent('The registration is unchanged.');
+  });
+
+  test('does not call a denied plan read unreachable', () => {
+    ctiFlowState.setSubscription({ status: 403, message: null });
+
+    renderPanel({ statusCTI: SUCCESS });
+
+    expect(screen.queryByTestId('ctiFeedSubscriptionUnreachable')).toBeNull();
   });
 
   test('shows the plan name once registered', () => {

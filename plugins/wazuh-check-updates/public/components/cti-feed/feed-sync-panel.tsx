@@ -40,13 +40,17 @@ interface SummaryView {
   iconType: string;
   iconColor: string;
   title: string;
+  /** Shown under the title. */
+  description?: string;
 }
 
 /**
  * `checking`: an update is known to be running, but no feed shows it syncing yet (it
  * may never, when there is nothing new).
+ * `notReached`: the last update check ended without the indexer recording it, so it did
+ * not reach Wazuh CTI; the feeds keep their content.
  */
-type PanelSummary = FeedSyncSummary | 'checking';
+type PanelSummary = FeedSyncSummary | 'checking' | 'notReached';
 
 function getSummaryView(summary: PanelSummary): SummaryView {
   switch (summary) {
@@ -57,6 +61,22 @@ function getSummaryView(summary: PanelSummary): SummaryView {
         title: i18n.translate('wazuhCheckUpdates.ctiFeed.sync.checkingTitle', {
           defaultMessage: 'Content update in progress',
         }),
+      };
+    case 'notReached':
+      return {
+        iconType: 'offline',
+        iconColor: 'subdued',
+        title: i18n.translate(
+          'wazuhCheckUpdates.ctiFeed.sync.notReachedTitle',
+          { defaultMessage: 'Could not check Wazuh CTI for new content' },
+        ),
+        description: i18n.translate(
+          'wazuhCheckUpdates.ctiFeed.sync.notReachedDescription',
+          {
+            defaultMessage:
+              'Wazuh Cyber Threat Intelligence is not reachable from this environment. The feeds keep the content they already have.',
+          },
+        ),
       };
     case 'upToDate':
       return {
@@ -287,6 +307,13 @@ export interface FeedSyncPanelProps {
   updateInProgress?: boolean;
   /** An update is known to be running (see `CheckForUpdatesButton`). */
   onUpdateRunning?: () => void;
+  /** The last update check ended without the indexer recording it. */
+  checkNotRecorded?: boolean;
+  /**
+   * The indexer does not fetch new content from Wazuh CTI on a schedule, as on
+   * offline installations: the feeds change only when an update is requested.
+   */
+  scheduledSyncDisabled?: boolean;
   /** What each feed has delivered, shown in its row. */
   contentCounts?: FeedContentCounts | null;
   contentLoading?: boolean;
@@ -302,13 +329,18 @@ export const FeedSyncPanel: React.FC<FeedSyncPanelProps> = ({
   onUpdateRequested,
   updateInProgress,
   onUpdateRunning,
+  checkNotRecorded = false,
+  scheduledSyncDisabled = false,
   contentCounts = null,
   contentLoading = false,
 }) => {
   // An update known to be running leads, until a feed shows it (or something failed).
+  // A check that never reached Wazuh CTI must not read as "up to date".
   const panelSummary: PanelSummary =
     updateInProgress && (summary === 'upToDate' || summary === 'pending')
       ? 'checking'
+      : checkNotRecorded && summary === 'upToDate'
+      ? 'notReached'
       : summary;
   const view = getSummaryView(panelSummary);
   const [selectedFeedKey, setSelectedFeedKey] = useState<string | null>(null);
@@ -416,6 +448,33 @@ export const FeedSyncPanel: React.FC<FeedSyncPanelProps> = ({
               >
                 {view.title}
               </h3>
+              {view.description ? (
+                <EuiText
+                  size='xs'
+                  color='subdued'
+                  data-test-subj='ctiFeedSyncSummaryDescription'
+                >
+                  <p>{view.description}</p>
+                </EuiText>
+              ) : null}
+              {scheduledSyncDisabled ? (
+                <EuiText
+                  size='xs'
+                  color='subdued'
+                  data-test-subj='ctiFeedScheduledSyncDisabled'
+                >
+                  <p>
+                    <EuiIcon type='pause' size='s' aria-hidden />{' '}
+                    {i18n.translate(
+                      'wazuhCheckUpdates.ctiFeed.sync.scheduledSyncDisabled',
+                      {
+                        defaultMessage:
+                          'Scheduled synchronization is disabled in the indexer: the feeds get new content only when an update is requested.',
+                      },
+                    )}
+                  </p>
+                </EuiText>
+              ) : null}
             </EuiFlexItem>
           </EuiFlexGroup>
           {consumers.length > 0 ? (
