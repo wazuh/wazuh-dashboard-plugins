@@ -141,10 +141,13 @@ change by mistake.
 
 - **Unsaved changes**: If you edit the form or a comment and then try to close the flyout or leave
   the tab, the module asks you to confirm before it discards the change.
-- **Clean case**: The **Clean** button removes all the case data from the finding. The module
-  first shows a confirmation dialog with the message
-  `This action removes the case data from the document.`. After you clean a case, the finding no
-  longer appears in the **Cases** view.
+- **Clean case**: The **Clean** button removes all the case data from the document, comments
+  included, and the change cannot be undone. The module first shows a confirmation dialog that says
+  so and points to the **Deleted** status. After you clean a case, the finding no longer appears in
+  the **Cases** view and nothing records that the case existed. To remove a case but keep it for
+  history, set its status to **Deleted** instead. The case of a state document is still lost with
+  the document, as described in
+  [When the case of a state document is lost](#when-the-case-of-a-state-document-is-lost).
 - **Delete comment**: When you delete a comment, the module shows a confirmation dialog with the
   message `This action cannot be undone.`.
 

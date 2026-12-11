@@ -275,6 +275,25 @@ describe('CaseManagementTab status descriptions', () => {
   });
 });
 
+describe('CaseManagementTab clean', () => {
+  it('warns that cleaning drops the comments and points to the Deleted status', async () => {
+    (getFindingsCase as jest.Mock).mockResolvedValue({
+      case: fullCase,
+      username: 'admin',
+    });
+
+    render(<CaseManagementTab document={documentRef} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Clean' }));
+
+    expect(
+      await screen.findByText(
+        'This action removes the case data from the document, comments included, and cannot be undone. To keep the case for history, set its status to Deleted instead.',
+      ),
+    ).toBeInTheDocument();
+  });
+});
+
 describe('CaseManagementTab selects', () => {
   it('names each select by its field and value', async () => {
     (getFindingsCase as jest.Mock).mockResolvedValue({
