@@ -21,3 +21,17 @@ export function isLegacyAgentVersion(version?: string | null): boolean {
 export function isLegacyAgent(agent?: { version?: string | null } | null) {
   return isLegacyAgentVersion(agent?.version);
 }
+
+/**
+ * Applications whose state tabs (Dashboard and Inventory) are fed by the data a legacy agent does
+ * not send. Applications fed by events are left out: those agents still send them.
+ */
+export const LEGACY_AFFECTED_APP_IDS = [
+  'it-hygiene',
+  'vulnerability-detection',
+  'file-integrity-monitoring',
+  'configuration-assessment',
+];
+
+export const isLegacyAffectedApp = (appId?: string) =>
+  Boolean(appId && LEGACY_AFFECTED_APP_IDS.includes(appId));

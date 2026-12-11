@@ -1,6 +1,10 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
-import { isLegacyAgent, isLegacyAgentVersion } from './legacy-agent';
+import {
+  isLegacyAffectedApp,
+  isLegacyAgent,
+  isLegacyAgentVersion,
+} from './legacy-agent';
 import {
   LegacyAgentBadge,
   LegacyAgentBanner,
@@ -54,5 +58,14 @@ describe('legacy agent components', () => {
       container.querySelector('[data-test-subj="wzLegacyAgentUnavailable"]'),
     ).toBeTruthy();
     expect(screen.getByText('Not reported by this agent version')).toBeTruthy();
+  });
+});
+
+describe('isLegacyAffectedApp', () => {
+  it('is true for the modules fed by state data only', () => {
+    expect(isLegacyAffectedApp('it-hygiene')).toBe(true);
+    expect(isLegacyAffectedApp('file-integrity-monitoring')).toBe(true);
+    expect(isLegacyAffectedApp('threat-hunting')).toBe(false);
+    expect(isLegacyAffectedApp(undefined)).toBe(false);
   });
 });
