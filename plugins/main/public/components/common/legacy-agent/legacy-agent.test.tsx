@@ -1,7 +1,11 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { isLegacyAgent, isLegacyAgentVersion } from './legacy-agent';
-import { LegacyAgentNotice } from './legacy-agent-notice';
+import {
+  LegacyAgentBadge,
+  LegacyAgentBanner,
+  LegacyAgentUnavailable,
+} from './legacy-agent-notice';
 
 describe('isLegacyAgentVersion', () => {
   it.each([
@@ -27,14 +31,28 @@ describe('isLegacyAgent', () => {
   });
 });
 
-describe('LegacyAgentNotice', () => {
-  it('names the cause and the upgrade', () => {
-    const { container } = render(<LegacyAgentNotice kind='sca' />);
+describe('legacy agent components', () => {
+  it('shows the banner with the cause and the upgrade', () => {
+    const { container } = render(<LegacyAgentBanner />);
     expect(
-      container.querySelector('[data-test-subj="wzLegacyAgentNotice"]'),
+      container.querySelector('[data-test-subj="wzLegacyAgentBanner"]'),
     ).toBeTruthy();
     expect(screen.getByText(/below 5\.0\.0/)).toBeTruthy();
-    expect(screen.getByText(/configuration assessment data/)).toBeTruthy();
+    expect(screen.getByText(/not a clean result/)).toBeTruthy();
     expect(screen.getByText(/Upgrade the agent/)).toBeTruthy();
+  });
+
+  it('shows the badge and the placeholder', () => {
+    const { container } = render(
+      <>
+        <LegacyAgentBadge />
+        <LegacyAgentUnavailable />
+      </>,
+    );
+    expect(screen.getByText('Needs agent 5.0.0+')).toBeTruthy();
+    expect(
+      container.querySelector('[data-test-subj="wzLegacyAgentUnavailable"]'),
+    ).toBeTruthy();
+    expect(screen.getByText('Not reported by this agent version')).toBeTruthy();
   });
 });

@@ -1,60 +1,61 @@
 import React from 'react';
 import { i18n } from '@osd/i18n';
-import { EuiCallOut } from '@elastic/eui';
+import { EuiBadge, EuiCallOut, EuiIcon, EuiText } from '@elastic/eui';
 import { MIN_FULL_SUPPORT_AGENT_VERSION } from './legacy-agent';
 
-export type LegacyAgentDataKind =
-  | 'inventory'
-  | 'fim'
-  | 'sca'
-  | 'vulnerabilities';
-
-const DATA_LABELS: Record<LegacyAgentDataKind, string> = {
-  inventory: i18n.translate('wazuh.common.legacyAgent.data.inventory', {
-    defaultMessage: 'system inventory',
-  }),
-  fim: i18n.translate('wazuh.common.legacyAgent.data.fim', {
-    defaultMessage: 'file integrity monitoring',
-  }),
-  sca: i18n.translate('wazuh.common.legacyAgent.data.sca', {
-    defaultMessage: 'configuration assessment',
-  }),
-  vulnerabilities: i18n.translate(
-    'wazuh.common.legacyAgent.data.vulnerabilities',
-    {
-      defaultMessage: 'vulnerability detection',
-    },
-  ),
-};
-
-interface LegacyAgentNoticeProps {
-  kind: LegacyAgentDataKind;
-}
-
 /**
- * Replaces the empty state of a panel when the agent is below the version that
- * sends its data, so an empty panel is not read as a clean host.
+ * Page-level notice, shown once on the page of an agent below the version that
+ * sends the inventory, FIM, SCA and vulnerability data, so the empty panels are
+ * not read as a clean host.
  */
-export const LegacyAgentNotice = ({ kind }: LegacyAgentNoticeProps) => (
+export const LegacyAgentBanner = () => (
   <EuiCallOut
-    size='s'
     color='warning'
     iconType='alert'
-    data-test-subj='wzLegacyAgentNotice'
-    title={i18n.translate('wazuh.common.legacyAgent.notice.title', {
-      defaultMessage: 'No data: the agent version is below {version}',
+    data-test-subj='wzLegacyAgentBanner'
+    title={i18n.translate('wazuh.common.legacyAgent.banner.title', {
+      defaultMessage:
+        'This agent is below {version}: it only sends log events and findings',
       values: { version: MIN_FULL_SUPPORT_AGENT_VERSION },
     })}
   >
     <p>
-      {i18n.translate('wazuh.common.legacyAgent.notice.body', {
+      {i18n.translate('wazuh.common.legacyAgent.banner.body', {
         defaultMessage:
-          'This agent only sends log events and findings, so there is no {data} data for it. This is not a clean result. Upgrade the agent to {version} or later to get it.',
-        values: {
-          data: DATA_LABELS[kind],
-          version: MIN_FULL_SUPPORT_AGENT_VERSION,
-        },
+          'System inventory, file integrity monitoring, configuration assessment and vulnerability detection are not reported by agents of this version. Empty panels below are not a clean result. Upgrade the agent from the agents table to get this data.',
       })}
     </p>
   </EuiCallOut>
+);
+
+/** Badge for the title of a panel whose data a legacy agent does not send. */
+export const LegacyAgentBadge = () => (
+  <EuiBadge color='warning' data-test-subj='wzLegacyAgentBadge'>
+    {i18n.translate('wazuh.common.legacyAgent.badge', {
+      defaultMessage: 'Needs agent {version}+',
+      values: { version: MIN_FULL_SUPPORT_AGENT_VERSION },
+    })}
+  </EuiBadge>
+);
+
+/** Muted body of a panel whose data a legacy agent does not send. */
+export const LegacyAgentUnavailable = () => (
+  <div
+    data-test-subj='wzLegacyAgentUnavailable'
+    style={{
+      display: 'flex',
+      alignItems: 'center',
+      gap: 8,
+      padding: 14,
+      border: '1px dashed #98a2b3',
+      borderRadius: 6,
+    }}
+  >
+    <EuiIcon type='lock' color='subdued' />
+    <EuiText size='s' color='subdued'>
+      {i18n.translate('wazuh.common.legacyAgent.unavailable', {
+        defaultMessage: 'Not reported by this agent version',
+      })}
+    </EuiText>
+  </div>
 );

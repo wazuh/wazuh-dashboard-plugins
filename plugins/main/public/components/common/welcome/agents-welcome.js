@@ -59,6 +59,7 @@ import VulsPanel from './components/vuls_panel/vuls_welcome_panel';
 import { AgentTabs } from '../../endpoints-summary/agent/agent-tabs';
 import { InventoryMetrics } from '../../agents/syscollector/components';
 import { Typography } from '../typography/typography';
+import { isLegacyAgent, LegacyAgentBanner } from '../legacy-agent';
 import {
   getAgentPinnedApplications,
   sanitizePinnedApplications,
@@ -453,6 +454,12 @@ export const AgentsWelcome = compose(
                     {...this.props}
                   ></AgentInfo>
                   <EuiSpacer size='l' />
+                  {isLegacyAgent(this.props.agent) ? (
+                    <>
+                      <LegacyAgentBanner />
+                      <EuiSpacer size='l' />
+                    </>
+                  ) : null}
                   <EuiFlexGroup>
                     <EuiFlexItem>
                       <InventoryMetrics

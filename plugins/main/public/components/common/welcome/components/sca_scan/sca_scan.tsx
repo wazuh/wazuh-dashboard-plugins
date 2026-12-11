@@ -39,7 +39,11 @@ import { LoadingSearchbarProgress } from '../../../loading-searchbar-progress/lo
 import { CheckResult } from '../../../../overview/sca/utils/constants';
 import { groupBy } from 'lodash';
 import { decimalFormat } from '../../utils/helpers';
-import { isLegacyAgent, LegacyAgentNotice } from '../../../legacy-agent';
+import {
+  isLegacyAgent,
+  LegacyAgentBadge,
+  LegacyAgentUnavailable,
+} from '../../../legacy-agent';
 
 type ScaScanProps = {
   agent: { [key in string]: any };
@@ -59,6 +63,11 @@ const ScaScanHeader = ({ agent }) => {
           </Typography>
         </RedirectAppLinks>
       </EuiFlexItem>
+      {isLegacyAgent(agent) ? (
+        <EuiFlexItem grow={false}>
+          <LegacyAgentBadge />
+        </EuiFlexItem>
+      ) : null}
       <EuiFlexItem grow={false}>
         <RedirectAppLinks application={getCore().application}>
           <EuiToolTip
@@ -296,7 +305,7 @@ export const ScaScan: React.FC<ScaScanProps> = withPanel({ paddingSize: 'm' })(
       <>
         <ScaScanHeader agent={props.agent} />
         {isLegacyAgent(props.agent) ? (
-          <LegacyAgentNotice kind='sca' />
+          <LegacyAgentUnavailable />
         ) : (
           <ScaScanBody agent={props.agent}></ScaScanBody>
         )}
