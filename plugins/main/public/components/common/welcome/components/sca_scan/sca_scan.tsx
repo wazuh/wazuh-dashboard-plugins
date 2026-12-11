@@ -17,6 +17,7 @@ import {
   EuiFlexGroup,
   EuiFlexItem,
   EuiPanel,
+  EuiSpacer,
   EuiLoadingChart,
   EuiButtonIcon,
   EuiToolTip,
@@ -54,20 +55,24 @@ const TOP_POLICIES_SIZE = 20;
 const ScaScanHeader = ({ agent }) => {
   return (
     <EuiFlexGroup className='wz-section-sca-euiFlexGroup'>
-      <EuiFlexItem grow={false}>
-        <RedirectAppLinks application={getCore().application}>
-          <Typography level='card'>
-            {i18n.translate('wazuh.common.agentWelcomeScaScan.title', {
-              defaultMessage: 'Configuration Assessment',
-            })}
-          </Typography>
-        </RedirectAppLinks>
+      <EuiFlexItem>
+        <EuiFlexGroup gutterSize='s' alignItems='center' responsive={false}>
+          <EuiFlexItem grow={false}>
+            <RedirectAppLinks application={getCore().application}>
+              <Typography level='card'>
+                {i18n.translate('wazuh.common.agentWelcomeScaScan.title', {
+                  defaultMessage: 'Configuration Assessment',
+                })}
+              </Typography>
+            </RedirectAppLinks>
+          </EuiFlexItem>
+          {isLegacyAgent(agent) ? (
+            <EuiFlexItem grow={false}>
+              <LegacyAgentBadge />
+            </EuiFlexItem>
+          ) : null}
+        </EuiFlexGroup>
       </EuiFlexItem>
-      {isLegacyAgent(agent) ? (
-        <EuiFlexItem grow={false}>
-          <LegacyAgentBadge />
-        </EuiFlexItem>
-      ) : null}
       <EuiFlexItem grow={false}>
         <RedirectAppLinks application={getCore().application}>
           <EuiToolTip
@@ -305,7 +310,10 @@ export const ScaScan: React.FC<ScaScanProps> = withPanel({ paddingSize: 'm' })(
       <>
         <ScaScanHeader agent={props.agent} />
         {isLegacyAgent(props.agent) ? (
-          <LegacyAgentUnavailable />
+          <>
+            <EuiSpacer size='m' />
+            <LegacyAgentUnavailable />
+          </>
         ) : (
           <ScaScanBody agent={props.agent}></ScaScanBody>
         )}
