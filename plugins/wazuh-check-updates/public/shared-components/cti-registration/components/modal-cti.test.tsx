@@ -24,6 +24,7 @@ import {
   CTI_ENVIRONMENT_EXISTS_HELP_DELAY_SEC,
   statusCodes,
 } from '../../../../common/constants';
+import { CTI_REGISTRATION_ERROR_SOURCE } from '../../../../common/cti-registration-error';
 import { fetchCtiRegistrationPermission } from '../../../services/cti-registration-permission';
 import { ModalCti } from './modal-cti';
 jest.mock('@osd/i18n', () => ({
@@ -181,6 +182,7 @@ describe('ModalCti component', () => {
   });
 
   it('does not show the CTI unreachable call-out when the subscription confirms the plan', async () => {
+    /* eslint-disable camelcase -- CTI subscription fields use snake_case */
     ctiFlowState.setSubscription({
       message: {
         plan: { name: 'basic', is_public: true },
@@ -188,6 +190,7 @@ describe('ModalCti component', () => {
       },
       status: 200,
     });
+    /* eslint-enable camelcase */
 
     render(
       <ModalCti
@@ -204,15 +207,18 @@ describe('ModalCti component', () => {
   });
 
   it('reopens to in-progress links when refetch restores server snapshot', async () => {
-    mockRefetchStatus.mockImplementation(async () => {
+    mockRefetchStatus.mockImplementation(() => {
       ctiFlowState.setRegistrationComplete(false);
       ctiFlowState.setDeviceCode('dc-restored');
+      /* eslint-disable camelcase -- OAuth device authorization JSON uses snake_case */
       ctiFlowState.setDeviceAuthLinks({
         user_code: 'WZH-REST',
         verification_uri: 'https://example.test/act',
         verification_uri_complete:
           'https://example.test/act?user_code=WZH-REST',
       });
+      /* eslint-enable camelcase */
+      return Promise.resolve();
     });
 
     const { queryByText } = render(
@@ -297,6 +303,50 @@ describe('ModalCti component', () => {
     expect(ctiFlowState.getDeviceAuthLinks()?.verification_uri_complete).toBe(
       'https://example.test/platform/environments/register?user_code=WZH-999',
     );
+  });
+
+  it.each([
+    [
+      'the CTI Console',
+      {
+        body: {
+          attributes: { source: CTI_REGISTRATION_ERROR_SOURCE.ctiConsole },
+        },
+      },
+      'There was an error connecting to the CTI service. Please try again later.',
+    ],
+    [
+      'the indexer',
+      {
+        body: { attributes: { source: CTI_REGISTRATION_ERROR_SOURCE.indexer } },
+      },
+      'The registration could not start because the indexer did not respond. Check its status and try again.',
+    ],
+    [
+      'an unmarked server error',
+      {
+        body: {
+          statusCode: 500,
+          message: 'An internal server error occurred.',
+        },
+      },
+      'The registration could not start. The indexer may be overloaded or unreachable. Check its status and try again.',
+    ],
+  ])('names %s when Register fails', async (_label, error, message) => {
+    mockHttpPost.mockRejectedValueOnce(error);
+    render(
+      <ModalCti
+        handleModalToggle={handleModalToggleMock}
+        statusCTI={defaultStatusCti}
+        refetchStatus={mockRefetchStatus}
+      />,
+    );
+    const button = await screen.findByRole('button', { name: 'Register' });
+    act(() => {
+      fireEvent.click(button);
+    });
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
   });
 
   it('shows, opens and copies one address when the answer names two hosts', async () => {

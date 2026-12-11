@@ -3,6 +3,7 @@ import type {
   RequestHandlerContext,
 } from 'opensearch-dashboards/server';
 import { evaluateCtiRegistrationPermission } from '../../services/cti-registration';
+import { indexerErrorResponse } from './registration-errors';
 
 /** `unknown`: the indexer could not answer the permission probe. */
 export type CtiRegistrationAccess = 'allowed' | 'denied' | 'unknown';
@@ -36,11 +37,9 @@ export function ctiRegistrationAccessError(
       },
     });
   }
-  return response.customError({
-    statusCode: 503,
-    body: {
-      message:
-        'The privilege required to register this environment could not be checked.',
-    },
-  });
+  // The probe asks the indexer, so a probe that could not be evaluated is an indexer failure
+  return indexerErrorResponse(
+    response,
+    'The privilege required to register this environment could not be checked.',
+  );
 }
