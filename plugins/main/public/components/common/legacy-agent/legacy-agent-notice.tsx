@@ -1,6 +1,19 @@
 import React from 'react';
 import { i18n } from '@osd/i18n';
-import { EuiBadge, EuiCallOut, EuiIcon, EuiText } from '@elastic/eui';
+import {
+  EuiBadge,
+  EuiButton,
+  EuiCallOut,
+  EuiFlexGroup,
+  EuiFlexItem,
+  EuiHorizontalRule,
+  EuiIcon,
+  EuiLink,
+  EuiPanel,
+  EuiSpacer,
+  EuiText,
+  EuiTitle,
+} from '@elastic/eui';
 import { MIN_FULL_SUPPORT_AGENT_VERSION } from './legacy-agent';
 
 /**
@@ -59,27 +72,115 @@ export const LegacyAgentUnavailable = () => (
   </div>
 );
 
+export interface LegacyAgentEmptyStateProps {
+  /** Test id of the module: `wz<testSubj>EmptyState` and `...Unpin`. */
+  testSubj: string;
+  /** Data the agent does not send, from `getLegacyAffectedAppData`. */
+  data: string;
+  agent: { id: string; name?: string };
+  /** Unpins the agent. No button when it is not given. */
+  onUnpin?: () => void;
+  docs?: { href: string; label: string };
+}
+
 /**
- * Notice of the empty state of a state or inventory tab: the pinned agent does not send this data,
- * so the empty tab is not a clean result.
+ * Empty state of a state or inventory tab when the pinned agent does not send its data. It replaces
+ * the standard empty state, whose advice (change the search) cannot help, so the empty tab is not
+ * read as a clean result.
  */
-export const LegacyAgentEmptyStateNotice = () => (
-  <EuiCallOut
-    size='s'
-    color='warning'
-    iconType='alert'
-    data-test-subj='wzLegacyAgentEmptyStateNotice'
-    title={i18n.translate('wazuh.common.legacyAgent.emptyState.title', {
-      defaultMessage:
-        'The pinned agent is below {version} and does not report this data',
-      values: { version: MIN_FULL_SUPPORT_AGENT_VERSION },
-    })}
+export const LegacyAgentEmptyState = ({
+  testSubj,
+  data,
+  agent,
+  onUnpin,
+  docs,
+}: LegacyAgentEmptyStateProps) => (
+  <EuiPanel
+    hasBorder
+    hasShadow={false}
+    paddingSize='l'
+    data-test-subj={`wz${testSubj}EmptyState`}
   >
-    <p>
-      {i18n.translate('wazuh.common.legacyAgent.emptyState.body', {
-        defaultMessage:
-          'It only sends log events, so this tab is empty for it. This is not a clean result. Upgrade the agent to get this data.',
-      })}
-    </p>
-  </EuiCallOut>
+    {/* A centered block, left aligned inside, like the standard empty state. */}
+    <EuiFlexGroup
+      gutterSize='l'
+      alignItems='flexStart'
+      responsive={false}
+      style={{ maxWidth: 600, margin: '0 auto' }}
+    >
+      <EuiFlexItem grow={false}>
+        <EuiIcon type='lock' size='xl' color='primary' />
+      </EuiFlexItem>
+      <EuiFlexItem>
+        <div>
+          <LegacyAgentBadge />
+        </div>
+        <EuiSpacer size='xs' />
+        <EuiTitle size='xs'>
+          <h2 data-test-subj='wzLegacyAgentEmptyStateTitle'>
+            {i18n.translate('wazuh.common.legacyAgent.emptyState.title', {
+              defaultMessage: '{data} is not reported by {agent}',
+              values: {
+                data,
+                agent: agent.name
+                  ? i18n.translate(
+                      'wazuh.common.legacyAgent.emptyState.agentLabel',
+                      {
+                        defaultMessage: '{name} ({id})',
+                        values: { name: agent.name, id: agent.id },
+                      },
+                    )
+                  : agent.id,
+              },
+            })}
+          </h2>
+        </EuiTitle>
+        <EuiSpacer size='xs' />
+        <EuiText size='s'>
+          <p>
+            {i18n.translate('wazuh.common.legacyAgent.emptyState.body', {
+              defaultMessage:
+                'This agent is below {version} and only sends log events. An empty tab is not a clean result.',
+              values: { version: MIN_FULL_SUPPORT_AGENT_VERSION },
+            })}
+          </p>
+        </EuiText>
+        {onUnpin ? (
+          <>
+            <EuiSpacer size='m' />
+            <div>
+              <EuiButton
+                size='s'
+                fill
+                onClick={onUnpin}
+                data-test-subj={`wz${testSubj}EmptyStateUnpin`}
+              >
+                {i18n.translate('wazuh.common.moduleEmptyState.unpinAgent', {
+                  defaultMessage: 'Unpin agent',
+                })}
+              </EuiButton>
+            </div>
+          </>
+        ) : null}
+        {docs ? (
+          <>
+            <EuiHorizontalRule margin='m' />
+            <EuiText size='s' color='subdued'>
+              <p>
+                <EuiLink
+                  href={docs.href}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  external
+                  data-test-subj={`wz${testSubj}EmptyStateDocs`}
+                >
+                  {docs.label}
+                </EuiLink>
+              </p>
+            </EuiText>
+          </>
+        ) : null}
+      </EuiFlexItem>
+    </EuiFlexGroup>
+  </EuiPanel>
 );
