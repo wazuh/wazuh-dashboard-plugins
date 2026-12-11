@@ -181,18 +181,25 @@ const VulsPanel = ({ agent }) => {
   return (
     <EuiPanel paddingSize='m'>
       <EuiFlexGroup className='wz-section-sca-euiFlexGroup' responsive={false}>
-        <EuiFlexItem grow={false}>
-          <Typography level='section'>
-            {i18n.translate('wazuh.common.agentWelcomeVulnerabilities.title', {
-              defaultMessage: 'Vulnerability Detection',
-            })}
-          </Typography>
+        <EuiFlexItem>
+          <EuiFlexGroup gutterSize='s' alignItems='center' responsive={false}>
+            <EuiFlexItem grow={false}>
+              <Typography level='section'>
+                {i18n.translate(
+                  'wazuh.common.agentWelcomeVulnerabilities.title',
+                  {
+                    defaultMessage: 'Vulnerability Detection',
+                  },
+                )}
+              </Typography>
+            </EuiFlexItem>
+            {isLegacyAgent(agent) ? (
+              <EuiFlexItem grow={false}>
+                <LegacyAgentBadge />
+              </EuiFlexItem>
+            ) : null}
+          </EuiFlexGroup>
         </EuiFlexItem>
-        {isLegacyAgent(agent) ? (
-          <EuiFlexItem grow={false}>
-            <LegacyAgentBadge />
-          </EuiFlexItem>
-        ) : null}
         <EuiFlexItem grow={false}>
           <RedirectAppLinks application={getCore().application}>
             <EuiToolTip

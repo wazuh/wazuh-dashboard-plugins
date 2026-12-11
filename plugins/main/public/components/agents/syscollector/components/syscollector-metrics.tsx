@@ -7,6 +7,7 @@ import {
   EuiToolTip,
   EuiButtonIcon,
   EuiText,
+  EuiSpacer,
 } from '@elastic/eui';
 import _ from 'lodash';
 import {
@@ -238,7 +239,10 @@ export const InventoryMetrics = compose(
         }
       ></WzRibbonTitle>
       {isLegacyAgent(agent) ? (
-        <LegacyAgentUnavailable />
+        <>
+          <EuiSpacer size='m' />
+          <LegacyAgentUnavailable />
+        </>
       ) : notEnoughData ? (
         <EuiFlexGroup
           direction='row'
