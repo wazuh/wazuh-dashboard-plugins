@@ -68,3 +68,15 @@ export const getLegacyAffectedAppData = (appId?: string): string =>
   i18n.translate('wazuh.common.legacyAgent.emptyState.data.default', {
     defaultMessage: 'The data of this tab',
   });
+
+/** Why a module has no data for a legacy agent, when it is not the state data itself. */
+export const getLegacyAffectedAppNote = (appId?: string): string | undefined =>
+  appId === 'vulnerability-detection'
+    ? i18n.translate(
+        'wazuh.common.legacyAgent.emptyState.note.vulnerabilities',
+        {
+          defaultMessage:
+            'Vulnerabilities are detected from the system inventory.',
+        },
+      )
+    : undefined;

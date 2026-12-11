@@ -41,8 +41,11 @@ describe('legacy agent components', () => {
     expect(
       container.querySelector('[data-test-subj="wzLegacyAgentBanner"]'),
     ).toBeTruthy();
-    expect(screen.getByText(/below 5\.0\.0/)).toBeTruthy();
+    expect(screen.getAllByText(/below 5\.0\.0/).length).toBeGreaterThan(0);
     expect(screen.getByText(/not a clean result/)).toBeTruthy();
+    expect(
+      screen.getByText(/protocol the 5\.0 manager no longer accepts/),
+    ).toBeTruthy();
     expect(screen.getByText(/Upgrade the agent/)).toBeTruthy();
   });
 
@@ -57,7 +60,7 @@ describe('legacy agent components', () => {
     expect(
       container.querySelector('[data-test-subj="wzLegacyAgentUnavailable"]'),
     ).toBeTruthy();
-    expect(screen.getByText('Not reported by this agent version')).toBeTruthy();
+    expect(screen.getByText(/Not reported by this agent version/)).toBeTruthy();
   });
 });
 
