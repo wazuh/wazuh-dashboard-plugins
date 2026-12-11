@@ -62,7 +62,7 @@ const ButtonPinnedAgent = ({
               'wazuh.core.agentSelector.outdatedAgentWarning',
               {
                 defaultMessage:
-                  'Agent version is below 5.0.0. It only sends log events and findings: inventory, file integrity monitoring, configuration assessment and vulnerability detection have no data. Upgrade the agent to get them.',
+                  'Agent version is below 5.0.0. It only sends log events: inventory, file integrity monitoring, configuration assessment and vulnerability detection have no data. Upgrade the agent to get them.',
               },
             )}
           />
