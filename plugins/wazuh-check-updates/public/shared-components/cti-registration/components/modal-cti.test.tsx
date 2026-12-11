@@ -24,6 +24,7 @@ import {
   CTI_ENVIRONMENT_EXISTS_HELP_DELAY_SEC,
   statusCodes,
 } from '../../../../common/constants';
+import { CTI_REGISTRATION_ERROR_SOURCE } from '../../../../common/cti-registration-error';
 import { fetchCtiRegistrationPermission } from '../../../services/cti-registration-permission';
 import { ModalCti } from './modal-cti';
 jest.mock('@osd/i18n', () => ({
@@ -307,12 +308,18 @@ describe('ModalCti component', () => {
   it.each([
     [
       'the CTI Console',
-      { body: { attributes: { source: 'cti_console' } } },
+      {
+        body: {
+          attributes: { source: CTI_REGISTRATION_ERROR_SOURCE.ctiConsole },
+        },
+      },
       'There was an error connecting to the CTI service. Please try again later.',
     ],
     [
       'the indexer',
-      { body: { attributes: { source: 'indexer' } } },
+      {
+        body: { attributes: { source: CTI_REGISTRATION_ERROR_SOURCE.indexer } },
+      },
       'The registration could not start because the indexer did not respond. Check its status and try again.',
     ],
     [

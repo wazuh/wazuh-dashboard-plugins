@@ -8,6 +8,7 @@ import {
   CTI_OAUTH_DEVICE_GRANT_TYPE,
   CTI_REGISTRATION_COMPLETED_BODY,
 } from '../../../common/constants';
+import { CTI_REGISTRATION_ERROR_SOURCE } from '../../../common/cti-registration-error';
 import { getCtiTokenRoute } from './token';
 import {
   getCtiToken,
@@ -21,6 +22,8 @@ import {
   parseDeviceAuthorizationForStore,
 } from '../../services/cti-registration/cti-registration-store';
 import supertest from 'supertest';
+import { errors } from '@opensearch-project/opensearch';
+import { AxiosError } from 'axios';
 
 jest.mock('../../plugin-services', () => ({
   getWazuhCheckUpdatesServices: () => ({
@@ -432,30 +435,33 @@ describe('CTI token route', () => {
     });
   });
   describe('POST start errors name the side that failed', () => {
-    const indexerError = () =>
-      Object.assign(new Error('circuit_breaking_exception'), {
-        name: 'ResponseError',
-        meta: { statusCode: 429 },
-      });
-
     test('an indexer error while reading the environment identifier answers 503 from the indexer', async () => {
-      mockedResolve.mockRejectedValue(indexerError());
+      mockedResolve.mockRejectedValue(
+        new errors.ResponseError({ body: {}, statusCode: 429 } as never),
+      );
 
       const response = await supertest(innerServer.listener)
         .post(routes.token)
         .send({})
         .expect(503);
 
-      expect(response.body.attributes).toEqual({ source: 'indexer' });
+      expect(response.body.attributes).toEqual({
+        source: CTI_REGISTRATION_ERROR_SOURCE.indexer,
+      });
       expect(mockedGetCtiToken).not.toHaveBeenCalled();
     });
 
     test('a CTI Console error keeps its status and names the CTI Console', async () => {
       mockedGetCtiToken.mockRejectedValue(
-        Object.assign(new Error('Request failed with status code 502'), {
-          isAxiosError: true,
-          response: { status: 502 },
-        }),
+        new AxiosError(
+          'Request failed with status code 502',
+          undefined,
+          undefined,
+          undefined,
+          {
+            status: 502,
+          } as never,
+        ),
       );
 
       const response = await supertest(innerServer.listener)
@@ -464,7 +470,9 @@ describe('CTI token route', () => {
         .expect(502);
 
       expect(response.body.message).toBe('Request failed with status code 502');
-      expect(response.body.attributes).toEqual({ source: 'cti_console' });
+      expect(response.body.attributes).toEqual({
+        source: CTI_REGISTRATION_ERROR_SOURCE.ctiConsole,
+      });
     });
 
     test('a permission probe that could not be evaluated names the indexer', async () => {
@@ -475,7 +483,9 @@ describe('CTI token route', () => {
         .send({})
         .expect(503);
 
-      expect(response.body.attributes).toEqual({ source: 'indexer' });
+      expect(response.body.attributes).toEqual({
+        source: CTI_REGISTRATION_ERROR_SOURCE.indexer,
+      });
     });
   });
 
