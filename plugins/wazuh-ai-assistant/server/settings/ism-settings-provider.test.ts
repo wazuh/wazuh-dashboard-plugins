@@ -191,3 +191,73 @@ test('updateSettings: reports the original error when the restore fails too', as
   );
   assert.equal(puts, 2);
 });
+
+test('updateSettings: writes nothing when the retention is unchanged', async () => {
+  const provider = new IsmSettingsProvider();
+  const calls: RequestCall[] = [];
+  const context = fakeContext({
+    current: call => {
+      calls.push(call);
+      return Promise.resolve({ body: policyBody('7d') });
+    },
+  });
+
+  const result = await provider.updateSettings(context, {
+    conversationRetentionDays: 7,
+  });
+
+  assert.deepEqual(result, { conversationRetentionDays: 7 });
+  assert.deepEqual(
+    calls.map(call => call.method),
+    ['GET'],
+  );
+});
+
+test('updateSettings: does not throw for the default retention when the policy is not found', async () => {
+  const provider = new IsmSettingsProvider();
+  const context = fakeContext({});
+  assert.deepEqual(
+    await provider.updateSettings(context, provider.defaults),
+    provider.defaults,
+  );
+});
+
+test('updateSettings: puts the previous policy back when some indices are not moved', async () => {
+  const provider = new IsmSettingsProvider();
+  const calls: RequestCall[] = [];
+  const context = fakeContext({
+    current: call => {
+      calls.push(call);
+      if (call.method === 'GET') {
+        return Promise.resolve({ body: policyBody('7d') });
+      }
+      if (call.method === 'POST') {
+        return Promise.resolve({
+          body: {
+            updated_indices: 1,
+            failures: true,
+            failed_indices: [
+              {
+                index_name: '.ds-sessions-000001',
+                reason: 'This index is not being managed',
+              },
+            ],
+          },
+        });
+      }
+      return Promise.resolve({ body: { _seq_no: 6, _primary_term: 2 } });
+    },
+  });
+
+  await assert.rejects(
+    provider.updateSettings(context, { conversationRetentionDays: 6 }),
+    /\.ds-sessions-000001 \(This index is not being managed\)/,
+  );
+
+  assert.deepEqual(
+    calls.map(call => call.method),
+    ['GET', 'PUT', 'POST', 'PUT'],
+  );
+  assert.match(calls[3].path, /\?if_seq_no=6&if_primary_term=2$/);
+  assert.deepEqual(calls[3].body, { policy: policyBody('7d').policy });
+});
