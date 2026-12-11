@@ -1,3 +1,4 @@
+import { isLegacyAgentVersion } from '../../common/legacy-agent';
 import React from 'react';
 import moment from 'moment-timezone';
 import { agentsTableActions } from './actions/actions';
@@ -117,12 +118,20 @@ export const agentsTableColumns = (
               <EuiToolTip
                 content={
                   <p>
-                    {i18n.translate(
-                      'wazuh.endpointsSummary.agentsTableColumns.outdatedTooltip',
-                      {
-                        defaultMessage: 'Outdated',
-                      },
-                    )}
+                    {isLegacyAgentVersion(version)
+                      ? i18n.translate(
+                          'wazuh.endpointsSummary.agentsTableColumns.legacyAgentTooltip',
+                          {
+                            defaultMessage:
+                              'Outdated. Agents below 5.0.0 only send log events and findings: no inventory, file integrity monitoring, configuration assessment or vulnerability data. Upgrade the agent to get them.',
+                          },
+                        )
+                      : i18n.translate(
+                          'wazuh.endpointsSummary.agentsTableColumns.outdatedTooltip',
+                          {
+                            defaultMessage: 'Outdated',
+                          },
+                        )}
                   </p>
                 }
               >

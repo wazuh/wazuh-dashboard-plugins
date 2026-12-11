@@ -36,6 +36,7 @@ import { withDataSourceInitiated } from '../../../common/hocs';
 import { Typography } from '../../../common/typography/typography';
 import { compose } from 'redux';
 import { getItHygieneHardwareUrl } from './it-hygiene-hardware-url';
+import { isLegacyAgent, LegacyAgentNotice } from '../../../common/legacy-agent';
 
 const RibbonBodyProtected = withDataSourceInitiated({})(
   ({ items, 'data-test-subj': dataTestSubj }: IWzRibbonBody) => (
@@ -46,7 +47,7 @@ const RibbonBodyProtected = withDataSourceInitiated({})(
 export const InventoryMetrics = compose(
   withSystemInventorySystemDataSource,
   withSystemInventoryHardwareDataSource,
-)(() => {
+)(({ agent }: { agent?: { version?: string } }) => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [data, setData] = useState<{ hardware: any; software: any } | null>(
     null,
@@ -219,7 +220,9 @@ export const InventoryMetrics = compose(
           </EuiFlexGroup>
         }
       ></WzRibbonTitle>
-      {notEnoughData ? (
+      {isLegacyAgent(agent) ? (
+        <LegacyAgentNotice kind='inventory' />
+      ) : notEnoughData ? (
         <EuiFlexGroup
           direction='row'
           alignItems='center'

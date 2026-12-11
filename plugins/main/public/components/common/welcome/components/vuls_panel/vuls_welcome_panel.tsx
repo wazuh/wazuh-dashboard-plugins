@@ -30,6 +30,7 @@ import { compose } from 'redux';
 import { withVulnerabilitiesStateDataSource } from '../../../../../components/overview/vulnerabilities/common/hocs/validate-vulnerabilities-states-index-pattern';
 import { formatUINumber } from '../../../../../react-services/format-number';
 import { Typography } from '../../../typography/typography';
+import { isLegacyAgent, LegacyAgentNotice } from '../../../legacy-agent';
 
 /* `severities[key].label` is the `vulnerability.severity` value, used for the
 filter and to match the aggregation buckets, so it stays untranslated. This is
@@ -213,7 +214,11 @@ const VulsPanel = ({ agent }) => {
         </EuiFlexItem>
       </EuiFlexGroup>
       <EuiSpacer size='m' />
-      <PanelWithVulnerabilitiesState agent={agent} />
+      {isLegacyAgent(agent) ? (
+        <LegacyAgentNotice kind='vulnerabilities' />
+      ) : (
+        <PanelWithVulnerabilitiesState agent={agent} />
+      )}
     </EuiPanel>
   );
 };

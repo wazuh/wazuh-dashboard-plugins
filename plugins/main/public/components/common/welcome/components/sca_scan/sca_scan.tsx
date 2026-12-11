@@ -39,6 +39,7 @@ import { LoadingSearchbarProgress } from '../../../loading-searchbar-progress/lo
 import { CheckResult } from '../../../../overview/sca/utils/constants';
 import { groupBy } from 'lodash';
 import { decimalFormat } from '../../utils/helpers';
+import { isLegacyAgent, LegacyAgentNotice } from '../../../legacy-agent';
 
 type ScaScanProps = {
   agent: { [key in string]: any };
@@ -294,7 +295,11 @@ export const ScaScan: React.FC<ScaScanProps> = withPanel({ paddingSize: 'm' })(
     return (
       <>
         <ScaScanHeader agent={props.agent} />
-        <ScaScanBody agent={props.agent}></ScaScanBody>
+        {isLegacyAgent(props.agent) ? (
+          <LegacyAgentNotice kind='sca' />
+        ) : (
+          <ScaScanBody agent={props.agent}></ScaScanBody>
+        )}
       </>
     );
   },
