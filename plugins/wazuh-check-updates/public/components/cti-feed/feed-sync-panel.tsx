@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { i18n } from '@osd/i18n';
 import {
+  EuiBadge,
   EuiButton,
   EuiButtonIcon,
   EuiCallOut,
@@ -14,6 +15,7 @@ import {
   EuiSpacer,
   EuiText,
   EuiTitle,
+  EuiToolTip,
 } from '@elastic/eui';
 import type { CtiConsumer } from '../../../common/cti-consumers';
 import {
@@ -40,14 +42,23 @@ interface SummaryView {
   iconType: string;
   iconColor: string;
   title: string;
+  /** Shown under the title. */
+  description?: string;
 }
 
 /**
  * `checking`: an update is known to be running, but no feed shows it syncing yet (it
- * may never, when there is nothing new). `planChangePending`: the plan changed, but the
- * feeds still hold the content of the previous one (see `isPlanChangePending`).
+ * may never, when there is nothing new).
+ * `notReached`: the last update check ended without the indexer recording it, so it did
+ * not reach Wazuh CTI; the feeds keep their content.
+ * `planChangePending`: the plan changed, but the feeds still hold the content of the
+ * previous one (see `isPlanChangePending`).
  */
-type PanelSummary = FeedSyncSummary | 'checking' | 'planChangePending';
+type PanelSummary =
+  | FeedSyncSummary
+  | 'checking'
+  | 'notReached'
+  | 'planChangePending';
 
 function getSummaryView(
   summary: PanelSummary,
@@ -78,6 +89,22 @@ function getSummaryView(
         title: i18n.translate('wazuhCheckUpdates.ctiFeed.sync.checkingTitle', {
           defaultMessage: 'Content update in progress',
         }),
+      };
+    case 'notReached':
+      return {
+        iconType: 'offline',
+        iconColor: 'subdued',
+        title: i18n.translate(
+          'wazuhCheckUpdates.ctiFeed.sync.notReachedTitle',
+          { defaultMessage: 'Could not check Wazuh CTI for new content' },
+        ),
+        description: i18n.translate(
+          'wazuhCheckUpdates.ctiFeed.sync.notReachedDescription',
+          {
+            defaultMessage:
+              'Wazuh Cyber Threat Intelligence is not reachable from this environment. The feeds keep the content they already have.',
+          },
+        ),
       };
     case 'upToDate':
       return {
@@ -308,6 +335,13 @@ export interface FeedSyncPanelProps {
   updateInProgress?: boolean;
   /** An update is known to be running (see `CheckForUpdatesButton`). */
   onUpdateRunning?: () => void;
+  /** The last update check ended without the indexer recording it. */
+  checkNotRecorded?: boolean;
+  /**
+   * The indexer does not fetch new content from Wazuh CTI on a schedule, as on
+   * offline installations: the feeds change only when an update is requested.
+   */
+  scheduledSyncDisabled?: boolean;
   /** What each feed has delivered, shown in its row. */
   contentCounts?: FeedContentCounts | null;
   contentLoading?: boolean;
@@ -330,6 +364,8 @@ export const FeedSyncPanel: React.FC<FeedSyncPanelProps> = ({
   onUpdateRequested,
   updateInProgress,
   onUpdateRunning,
+  checkNotRecorded = false,
+  scheduledSyncDisabled = false,
   contentCounts = null,
   contentLoading = false,
   planChangePending = false,
@@ -339,11 +375,14 @@ export const FeedSyncPanel: React.FC<FeedSyncPanelProps> = ({
   const settled = summary === 'upToDate' || summary === 'pending';
   // A pending plan change leads: the feeds are not up to date with the plan. Then an
   // update known to be running, until a feed shows it (or something failed).
+  // A check that never reached Wazuh CTI must not read as "up to date".
   const panelSummary: PanelSummary =
     planChangePending && settled
       ? 'planChangePending'
       : updateInProgress && settled
       ? 'checking'
+      : checkNotRecorded && summary === 'upToDate'
+      ? 'notReached'
       : summary;
   const view = getSummaryView(panelSummary, planName);
   const [selectedFeedKey, setSelectedFeedKey] = useState<string | null>(null);
@@ -373,13 +412,43 @@ export const FeedSyncPanel: React.FC<FeedSyncPanelProps> = ({
         responsive={false}
       >
         <EuiFlexItem>
-          <EuiTitle size='xs'>
-            <h2>
-              {i18n.translate('wazuhCheckUpdates.ctiFeed.sync.title', {
-                defaultMessage: 'Feed sync',
-              })}
-            </h2>
-          </EuiTitle>
+          <EuiFlexGroup gutterSize='s' alignItems='center' responsive={false}>
+            <EuiFlexItem grow={false}>
+              <EuiTitle size='xs'>
+                <h2>
+                  {i18n.translate('wazuhCheckUpdates.ctiFeed.sync.title', {
+                    defaultMessage: 'Feed sync',
+                  })}
+                </h2>
+              </EuiTitle>
+            </EuiFlexItem>
+            {scheduledSyncDisabled ? (
+              <EuiFlexItem grow={false}>
+                <EuiToolTip
+                  position='right'
+                  content={i18n.translate(
+                    'wazuhCheckUpdates.ctiFeed.sync.scheduledSyncDisabled',
+                    {
+                      defaultMessage:
+                        'Scheduled synchronization is disabled in the indexer: the feeds get new content only when an update is requested.',
+                    },
+                  )}
+                >
+                  <EuiBadge
+                    color='hollow'
+                    iconType='pause'
+                    tabIndex={0}
+                    data-test-subj='ctiFeedScheduledSyncDisabled'
+                  >
+                    {i18n.translate(
+                      'wazuhCheckUpdates.ctiFeed.sync.scheduledSyncOff',
+                      { defaultMessage: 'Scheduled sync off' },
+                    )}
+                  </EuiBadge>
+                </EuiToolTip>
+              </EuiFlexItem>
+            ) : null}
+          </EuiFlexGroup>
           <EuiText size='s' color='subdued'>
             {i18n.translate('wazuhCheckUpdates.ctiFeed.sync.description', {
               defaultMessage:
@@ -451,6 +520,15 @@ export const FeedSyncPanel: React.FC<FeedSyncPanelProps> = ({
               >
                 {view.title}
               </h3>
+              {view.description ? (
+                <EuiText
+                  size='xs'
+                  color='subdued'
+                  data-test-subj='ctiFeedSyncSummaryDescription'
+                >
+                  <p>{view.description}</p>
+                </EuiText>
+              ) : null}
             </EuiFlexItem>
           </EuiFlexGroup>
           {panelSummary === 'planChangePending' ? (

@@ -149,6 +149,51 @@ describe('FeedSyncPanel', () => {
     );
   });
 
+  test('does not call the feeds up to date after a check that did not reach Wazuh CTI', () => {
+    renderPanel([consumer()], { checkNotRecorded: true });
+
+    expect(screen.getByTestId('ctiFeedSyncSummaryTitle')).toHaveTextContent(
+      'Could not check Wazuh CTI for new content',
+    );
+    expect(
+      screen.getByTestId('ctiFeedSyncSummaryDescription'),
+    ).toHaveTextContent('The feeds keep the content they already have.');
+  });
+
+  test('marks the panel when the scheduled synchronization is disabled', async () => {
+    renderPanel([consumer()], { scheduledSyncDisabled: true });
+
+    expect(screen.getByTestId('ctiFeedSyncSummaryTitle')).toHaveTextContent(
+      'All feeds are up to date',
+    );
+    const badge = screen.getByTestId('ctiFeedScheduledSyncDisabled');
+    expect(badge).toHaveTextContent('Scheduled sync off');
+
+    fireEvent.focus(badge);
+    expect(
+      await screen.findByText(/feeds get new content only when an update/),
+    ).toBeInTheDocument();
+  });
+
+  test('does not note the scheduled synchronization by default', () => {
+    renderPanel([consumer()]);
+
+    expect(
+      screen.queryByTestId('ctiFeedScheduledSyncDisabled'),
+    ).not.toBeInTheDocument();
+  });
+
+  test('lets an update known to be running lead over a check that did not reach Wazuh CTI', () => {
+    renderPanel([consumer()], {
+      checkNotRecorded: true,
+      updateInProgress: true,
+    });
+
+    expect(screen.getByTestId('ctiFeedSyncSummaryTitle')).toHaveTextContent(
+      'Content update in progress',
+    );
+  });
+
   test('lets a failed feed lead over an update known to be running', () => {
     renderPanel([consumer({ status: 'failed' })], { updateInProgress: true });
 

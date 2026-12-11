@@ -42,6 +42,11 @@ export interface CtiConsumersState {
   consumers: CtiConsumer[];
   /** When the indexer last checked Wazuh CTI for new content, if reported. */
   lastCheckedAt?: string;
+  /**
+   * Whether the indexer fetches new content from Wazuh CTI on a schedule; `undefined`
+   * when it is not known.
+   */
+  updateOnSchedule?: boolean;
   summary: FeedSyncSummary;
   /** Only the first load; later reads keep showing the current state. */
   loading: boolean;
@@ -64,12 +69,19 @@ export interface CtiConsumersState {
    * started one. Counts as in progress until a feed shows it syncing (then until the
    * sync ends); until a read after the indexer recorded a new check still finds nothing
    * syncing, as the check is recorded before a feed starts syncing; or until
-   * {@link CTI_RUNNING_UPDATE_GRACE_MS} pass. With `followSync`, the state is read
+   * {@link CTI_RUNNING_UPDATE_GRACE_MS} pass, when the state is read once more to tell
+   * whether the indexer recorded the check. With `followSync`, the state is read
    * meanwhile.
    */
   followRunningUpdate: () => void;
   /** A feed is syncing, or an update is known to be running. */
   updateInProgress: boolean;
+  /**
+   * The last update followed with `followRunningUpdate` ended without the indexer
+   * recording a check (`last_checked_at` never moved): it did not reach Wazuh CTI.
+   * Cleared by a newer check or by the next update.
+   */
+  checkNotRecorded: boolean;
 }
 
 export interface UseCtiConsumersOptions {
@@ -86,9 +98,13 @@ export const useCtiConsumers = ({
 }: UseCtiConsumersOptions = {}): CtiConsumersState => {
   const [consumers, setConsumers] = useState<CtiConsumer[]>([]);
   const [lastCheckedAt, setLastCheckedAt] = useState<string | undefined>();
+  const [updateOnSchedule, setUpdateOnSchedule] = useState<
+    boolean | undefined
+  >();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [checkNotRecorded, setCheckNotRecorded] = useState(false);
   // Bumped after each follow-up read, to schedule the next one.
   const [followTick, setFollowTick] = useState(0);
   // An update known to be running, not yet visible in the feeds.
@@ -122,6 +138,11 @@ export const useCtiConsumers = ({
       }
       setConsumers(response.data ?? []);
       setLastCheckedAt(response.last_checked_at);
+      setUpdateOnSchedule(response.update_on_schedule);
+      if (response.last_checked_at !== lastCheckedAtRef.current) {
+        // The indexer recorded a newer check: it reached Wazuh CTI.
+        setCheckNotRecorded(false);
+      }
       lastCheckedAtRef.current = response.last_checked_at;
       setError(null);
       return true;
@@ -167,6 +188,7 @@ export const useCtiConsumers = ({
   const syncing = summary === 'syncing';
 
   const followRunningUpdate = useCallback(() => {
+    setCheckNotRecorded(false);
     setRunningUpdate({
       since: Date.now(),
       lastCheckedAt: lastCheckedAtRef.current,
@@ -195,19 +217,32 @@ export const useCtiConsumers = ({
   }, [runningUpdate, syncing, lastCheckedAt, followTick]);
 
   const runningUpdateSince = runningUpdate?.since ?? null;
+  const runningUpdateCheckedAt = runningUpdate?.lastCheckedAt;
   useEffect(() => {
     if (runningUpdateSince === null) {
       return undefined;
     }
-    const timeoutId = setTimeout(
-      () => setRunningUpdate(null),
-      Math.max(
-        0,
-        runningUpdateSince + CTI_RUNNING_UPDATE_GRACE_MS - Date.now(),
-      ),
-    );
-    return () => clearTimeout(timeoutId);
-  }, [runningUpdateSince]);
+    let cancelled = false;
+    const timeoutId = setTimeout(async () => {
+      // Decide from a read made now: the last follow-up read can be seconds old, or
+      // skipped while the tab is hidden, and the indexer may record the check late.
+      await read();
+      // A feed started syncing, or another update is followed: they decide instead.
+      if (cancelled || !mounted.current) {
+        return;
+      }
+      // Nothing synced and no newer check in all this time: the indexer did not
+      // reach Wazuh CTI, as it only records the checks that do.
+      if (lastCheckedAtRef.current === runningUpdateCheckedAt) {
+        setCheckNotRecorded(true);
+      }
+      setRunningUpdate(null);
+    }, Math.max(0, runningUpdateSince + CTI_RUNNING_UPDATE_GRACE_MS - Date.now()));
+    return () => {
+      cancelled = true;
+      clearTimeout(timeoutId);
+    };
+  }, [runningUpdateSince, runningUpdateCheckedAt, read]);
 
   const following = syncing || runningUpdate !== null;
 
@@ -231,6 +266,7 @@ export const useCtiConsumers = ({
   return {
     consumers,
     lastCheckedAt,
+    updateOnSchedule,
     summary,
     loading,
     refreshing,
@@ -239,5 +275,6 @@ export const useCtiConsumers = ({
     refetchAfterCheck,
     followRunningUpdate,
     updateInProgress: following,
+    checkNotRecorded,
   };
 };

@@ -52,6 +52,35 @@ export interface CtiSubscriptionSnapshot {
   status: number | null;
 }
 
+/**
+ * Status of a subscription read the indexer did not answer in time: the indexer waits
+ * for Wazuh CTI, which is unreachable from an environment without Internet access.
+ */
+export const CTI_SUBSCRIPTION_TIMEOUT_STATUS = 504;
+
+/** Status the indexer answers when it cannot get the plan from the CTI Console. */
+export const CTI_CONSOLE_UNREACHABLE_STATUS = 502;
+
+/**
+ * Whether the plan could not be read because Wazuh CTI can't be reached: the indexer
+ * answers {@link CTI_CONSOLE_UNREACHABLE_STATUS} when the CTI Console fails, and a read
+ * it did not answer in time gets {@link CTI_SUBSCRIPTION_TIMEOUT_STATUS}. Other errors,
+ * such as a 500 from the content manager or a 503 while security starts, are faults of
+ * the indexer, not of Wazuh CTI.
+ */
+export function isCtiSubscriptionUnreachable(
+  subscription: CtiSubscriptionSnapshot | null | undefined,
+): boolean {
+  if (!subscription) {
+    return false;
+  }
+  return (
+    subscription.message === null &&
+    (subscription.status === CTI_CONSOLE_UNREACHABLE_STATUS ||
+      subscription.status === CTI_SUBSCRIPTION_TIMEOUT_STATUS)
+  );
+}
+
 export interface CtiRegistrationStatusApiBody {
   registrationComplete: boolean;
   inProgress: boolean;

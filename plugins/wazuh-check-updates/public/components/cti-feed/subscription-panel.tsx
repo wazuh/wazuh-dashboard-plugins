@@ -19,7 +19,10 @@ import {
   statusCodes,
   WAZUH_CTI_CONSOLE_HREF,
 } from '../../../common/constants';
-import type { CtiSubscriptionPlan } from '../../../common/cti-registration-status-api';
+import {
+  CtiSubscriptionPlan,
+  isCtiSubscriptionUnreachable,
+} from '../../../common/cti-registration-status-api';
 import { ctiFlowState } from '../../services/cti-flow-state';
 import {
   formatCtiDate,
@@ -31,7 +34,16 @@ import { SubscriptionDetails } from './subscription-details';
 import { RegistrationOptions } from './registration-options';
 import { FeedPlan, PlanCards } from './plan-cards';
 
-type SubscriptionState = 'registered' | 'pending' | 'failed' | 'notRegistered';
+/**
+ * `unreachable`: no registration is known and Wazuh CTI can't be reached, so whether
+ * the environment is registered can't be read (for example, without Internet access).
+ */
+type SubscriptionState =
+  | 'registered'
+  | 'pending'
+  | 'failed'
+  | 'unreachable'
+  | 'notRegistered';
 
 type Tone = 'success' | 'warning' | 'danger' | 'primary';
 
@@ -51,6 +63,7 @@ interface SubscriptionView {
 export function getSubscriptionState(
   statusCTI: ISubscriptionResponse,
   deviceFlowActive: boolean,
+  ctiUnreachable = false,
 ): SubscriptionState {
   if (statusCTI.status === statusCodes.SUCCESS) {
     return 'registered';
@@ -58,7 +71,10 @@ export function getSubscriptionState(
   if (statusCTI.status === statusCodes.REGISTRATION_FAILED) {
     return 'failed';
   }
-  return deviceFlowActive ? 'pending' : 'notRegistered';
+  if (deviceFlowActive) {
+    return 'pending';
+  }
+  return ctiUnreachable ? 'unreachable' : 'notRegistered';
 }
 
 const OPEN_FEED_TITLE = i18n.translate(
@@ -167,6 +183,28 @@ function getSubscriptionView(
         fillAction: true,
         showPlanCards: false,
       };
+    case 'unreachable':
+      return {
+        tone: 'primary',
+        iconType: 'offline',
+        title: i18n.translate(
+          'wazuhCheckUpdates.ctiFeed.subscription.unreachableTitle',
+          { defaultMessage: 'Wazuh CTI subscription' },
+        ),
+        status: i18n.translate(
+          'wazuhCheckUpdates.ctiFeed.subscription.unreachableStatus',
+          { defaultMessage: 'Offline' },
+        ),
+        description: i18n.translate(
+          'wazuhCheckUpdates.ctiFeed.subscription.unreachableDescription',
+          {
+            defaultMessage:
+              'Wazuh Cyber Threat Intelligence is not reachable from this environment, so the registration and the plan cannot be shown. The feed content already in the indexer stays in use, and this panel updates once Wazuh CTI is reachable.',
+          },
+        ),
+        fillAction: false,
+        showPlanCards: false,
+      };
     default:
       return {
         tone: 'primary',
@@ -216,8 +254,14 @@ export const SubscriptionPanel: React.FC<SubscriptionPanelProps> = ({
   onOpenRegistration,
   onRegistrationCleared,
 }) => {
-  const state = getSubscriptionState(statusCTI, deviceFlowActive);
-  const subscriptionMessage = ctiFlowState.getSubscription()?.message;
+  const subscription = ctiFlowState.getSubscription();
+  const ctiUnreachable = isCtiSubscriptionUnreachable(subscription);
+  const state = getSubscriptionState(
+    statusCTI,
+    deviceFlowActive,
+    ctiUnreachable,
+  );
+  const subscriptionMessage = subscription?.message;
   const view = getSubscriptionView(state, subscriptionMessage?.plan);
   const registered = state === 'registered';
   // The public plan is the Open feed; any other plan is the Professional one.
@@ -331,6 +375,24 @@ export const SubscriptionPanel: React.FC<SubscriptionPanelProps> = ({
           <EuiText size='s' color='subdued'>
             <p>{view.description}</p>
           </EuiText>
+          {registered && ctiUnreachable ? (
+            <EuiText
+              size='xs'
+              color='subdued'
+              data-test-subj='ctiFeedSubscriptionUnreachable'
+            >
+              <p>
+                <EuiIcon type='offline' size='s' aria-hidden />{' '}
+                {i18n.translate(
+                  'wazuhCheckUpdates.ctiFeed.subscription.planUnreachable',
+                  {
+                    defaultMessage:
+                      'The plan details cannot be shown right now: Wazuh CTI is not reachable. The registration is unchanged.',
+                  },
+                )}
+              </p>
+            </EuiText>
+          ) : null}
           {registered ? (
             <>
               <EuiSpacer size='m' />

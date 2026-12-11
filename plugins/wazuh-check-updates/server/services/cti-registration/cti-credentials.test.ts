@@ -1,6 +1,7 @@
 /* eslint-disable camelcase -- CTI fields keep their API names */
 import type { IScopedClusterClient } from 'opensearch-dashboards/server';
 import {
+  CTI_SUBSCRIPTION_REQUEST_TIMEOUT_MS,
   getCtiSubscriptionStatus,
   normalizeSubscriptionMessage,
 } from './cti-credentials';
@@ -47,6 +48,28 @@ describe('getCtiSubscriptionStatus', () => {
     const result = await getCtiSubscriptionStatus(buildWazuhClient(request));
 
     expect(result).toEqual({ message: null, status: 502 });
+  });
+
+  it('waits a limited time for the indexer and does not retry', async () => {
+    const request = jest.fn().mockResolvedValue({ body: { status: 200 } });
+
+    await getCtiSubscriptionStatus(buildWazuhClient(request));
+
+    expect(request).toHaveBeenCalledWith(
+      { method: 'GET', path: '/_plugins/_content_manager/subscription' },
+      { requestTimeout: CTI_SUBSCRIPTION_REQUEST_TIMEOUT_MS, maxRetries: 0 },
+    );
+  });
+
+  it('reports a read the indexer did not answer in time as 504', async () => {
+    const timeout = Object.assign(new Error('Request timed out'), {
+      name: 'TimeoutError',
+    });
+    const request = jest.fn().mockRejectedValue(timeout);
+
+    const result = await getCtiSubscriptionStatus(buildWazuhClient(request));
+
+    expect(result).toEqual({ message: null, status: 504 });
   });
 
   it('falls back to a null status when the error carries no HTTP status', async () => {
