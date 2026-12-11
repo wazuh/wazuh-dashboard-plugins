@@ -490,7 +490,7 @@ export class WazuhElasticCtrl {
       if (updateResponse?.body?.errors) {
         const itemError = updateResponse?.body?.items?.[0]?.error;
         return ErrorResponse(
-          `The findings index rejected the case update: ${
+          `The index rejected the case update: ${
             typeof itemError === 'string'
               ? itemError
               : JSON.stringify(itemError ?? 'unknown error')

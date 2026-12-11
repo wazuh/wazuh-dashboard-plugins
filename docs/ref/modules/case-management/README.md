@@ -190,8 +190,12 @@ The tab works the same way as on a finding, with these differences:
   only in the inventory of its module.
 - The tab shows an information button next to its title. The button explains when the case is
   lost.
-- The manager can update the document at the same time as you save the case. In that case, the
-  module does not save the change and shows an error. Save the case again.
+- The manager can update the document at the same time as you save the case. The indexer then
+  retries the save. If the document keeps changing, the module does not save the change and shows
+  an error. Save the case again.
+- To set or remove the case of a state document, the user needs write permissions on the
+  `wazuh-states-*` indices, which no default role grants except the administrator role. See the
+  indexer documentation, _Security > Permissions > Case management permissions_.
 
 ### When the case of a state document is lost
 
