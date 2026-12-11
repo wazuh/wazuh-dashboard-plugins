@@ -62,7 +62,7 @@ const ButtonPinnedAgent = ({
               'wazuh.core.agentSelector.outdatedAgentWarning',
               {
                 defaultMessage:
-                  'Agent version is below 5.0.0. Some features may not be available.',
+                  'Agent version is below 5.0.0. Its inventory, file integrity monitoring, configuration assessment and vulnerability data use a protocol the manager no longer accepts. Upgrade the agent to get them.',
               },
             )}
           />

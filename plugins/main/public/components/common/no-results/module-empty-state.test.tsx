@@ -204,3 +204,85 @@ describe('ModuleEmptyStateList', () => {
     ).toEqual(['First check.', 'Second check.']);
   });
 });
+
+describe('ModuleEmptyState legacy agent notice', () => {
+  const renderWith = (
+    version: string | undefined,
+    props: {
+      showLegacyAgentNotice?: boolean;
+      allowUnpinAgent?: boolean;
+    } = {},
+    appId = 'vulnerability-detection',
+  ) => {
+    (getWzCurrentAppID as jest.Mock).mockReturnValue(appId);
+    return render(
+      <Provider
+        store={createStore(() => ({
+          appStateReducers: {
+            currentAgentData: { id: '003', name: 'agent4x', version },
+          },
+        }))}
+      >
+        <ModuleEmptyState
+          testSubj='Some'
+          title='Nothing here'
+          hint='Try changing the search.'
+          {...props}
+        />
+      </Provider>,
+    );
+  };
+  const legacyTitle = () =>
+    document.querySelector('[data-test-subj="wzLegacyAgentEmptyStateTitle"]');
+
+  it('replaces the empty state when a 4.x agent is pinned in a state tab of an affected module', () => {
+    renderWith('Wazuh v4.14.11', { showLegacyAgentNotice: true });
+    expect(legacyTitle()).toHaveTextContent(
+      'Vulnerability data is not reported by agent4x (003)',
+    );
+    expect(screen.getByText('Needs agent 5.0.0+')).toBeInTheDocument();
+    expect(
+      screen.getByText(/protocol the manager no longer accepts/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Vulnerabilities are detected from the system inventory/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Nothing here')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Try changing the search.'),
+    ).not.toBeInTheDocument();
+    expect(
+      document.querySelector('[data-test-subj="wzSomeEmptyStateUnpin"]'),
+    ).toBeInTheDocument();
+  });
+
+  it('does not offer to unpin where unpinning is not allowed', () => {
+    renderWith('Wazuh v4.14.11', {
+      showLegacyAgentNotice: true,
+      allowUnpinAgent: false,
+    });
+    expect(legacyTitle()).toBeInTheDocument();
+    expect(
+      document.querySelector('[data-test-subj="wzSomeEmptyStateUnpin"]'),
+    ).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['5.x agent', 'Wazuh v5.0.0', true, 'vulnerability-detection'],
+    ['unknown version', undefined, true, 'vulnerability-detection'],
+    [
+      'tab not opted in (Findings)',
+      'Wazuh v4.14.11',
+      false,
+      'vulnerability-detection',
+    ],
+    ['module fed by events', 'Wazuh v4.14.11', true, 'threat-hunting'],
+  ])('keeps the standard empty state: %s', (_name, version, show, appId) => {
+    renderWith(version, { showLegacyAgentNotice: show }, appId);
+    expect(legacyTitle()).not.toBeInTheDocument();
+    expect(screen.getByText('Nothing here')).toBeInTheDocument();
+    expect(screen.getByText('Try changing the search.')).toBeInTheDocument();
+  });
+});

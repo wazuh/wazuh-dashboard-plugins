@@ -17,6 +17,7 @@ import {
   EuiFlexGroup,
   EuiFlexItem,
   EuiPanel,
+  EuiSpacer,
   EuiLoadingChart,
   EuiButtonIcon,
   EuiToolTip,
@@ -39,6 +40,11 @@ import { LoadingSearchbarProgress } from '../../../loading-searchbar-progress/lo
 import { CheckResult } from '../../../../overview/sca/utils/constants';
 import { groupBy } from 'lodash';
 import { decimalFormat } from '../../utils/helpers';
+import {
+  isLegacyAgent,
+  LegacyAgentBadge,
+  LegacyAgentUnavailable,
+} from '../../../legacy-agent';
 
 type ScaScanProps = {
   agent: { [key in string]: any };
@@ -49,14 +55,23 @@ const TOP_POLICIES_SIZE = 20;
 const ScaScanHeader = ({ agent }) => {
   return (
     <EuiFlexGroup className='wz-section-sca-euiFlexGroup'>
-      <EuiFlexItem grow={false}>
-        <RedirectAppLinks application={getCore().application}>
-          <Typography level='card'>
-            {i18n.translate('wazuh.common.agentWelcomeScaScan.title', {
-              defaultMessage: 'Configuration Assessment',
-            })}
-          </Typography>
-        </RedirectAppLinks>
+      <EuiFlexItem>
+        <EuiFlexGroup gutterSize='s' alignItems='center' responsive={false}>
+          <EuiFlexItem grow={false}>
+            <RedirectAppLinks application={getCore().application}>
+              <Typography level='card'>
+                {i18n.translate('wazuh.common.agentWelcomeScaScan.title', {
+                  defaultMessage: 'Configuration Assessment',
+                })}
+              </Typography>
+            </RedirectAppLinks>
+          </EuiFlexItem>
+          {isLegacyAgent(agent) ? (
+            <EuiFlexItem grow={false}>
+              <LegacyAgentBadge />
+            </EuiFlexItem>
+          ) : null}
+        </EuiFlexGroup>
       </EuiFlexItem>
       <EuiFlexItem grow={false}>
         <RedirectAppLinks application={getCore().application}>
@@ -294,7 +309,14 @@ export const ScaScan: React.FC<ScaScanProps> = withPanel({ paddingSize: 'm' })(
     return (
       <>
         <ScaScanHeader agent={props.agent} />
-        <ScaScanBody agent={props.agent}></ScaScanBody>
+        {isLegacyAgent(props.agent) ? (
+          <>
+            <EuiSpacer size='m' />
+            <LegacyAgentUnavailable />
+          </>
+        ) : (
+          <ScaScanBody agent={props.agent}></ScaScanBody>
+        )}
       </>
     );
   },
