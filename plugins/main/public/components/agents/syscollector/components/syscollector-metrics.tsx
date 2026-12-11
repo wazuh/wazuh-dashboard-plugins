@@ -36,7 +36,11 @@ import { withDataSourceInitiated } from '../../../common/hocs';
 import { Typography } from '../../../common/typography/typography';
 import { compose } from 'redux';
 import { getItHygieneHardwareUrl } from './it-hygiene-hardware-url';
-import { isLegacyAgent, LegacyAgentNotice } from '../../../common/legacy-agent';
+import {
+  isLegacyAgent,
+  LegacyAgentBadge,
+  LegacyAgentUnavailable,
+} from '../../../common/legacy-agent';
 
 const RibbonBodyProtected = withDataSourceInitiated({})(
   ({ items, 'data-test-subj': dataTestSubj }: IWzRibbonBody) => (
@@ -197,12 +201,25 @@ export const InventoryMetrics = compose(
         title={
           <EuiFlexGroup justifyContent='spaceBetween'>
             <EuiFlexItem grow={false}>
-              <Typography level='section'>
-                {i18n.translate(
-                  'wazuh.endpointsSummary.syscollectorMetrics.title',
-                  { defaultMessage: 'System inventory' },
-                )}
-              </Typography>
+              <EuiFlexGroup
+                gutterSize='s'
+                alignItems='center'
+                responsive={false}
+              >
+                <EuiFlexItem grow={false}>
+                  <Typography level='section'>
+                    {i18n.translate(
+                      'wazuh.endpointsSummary.syscollectorMetrics.title',
+                      { defaultMessage: 'System inventory' },
+                    )}
+                  </Typography>
+                </EuiFlexItem>
+                {isLegacyAgent(agent) ? (
+                  <EuiFlexItem grow={false}>
+                    <LegacyAgentBadge />
+                  </EuiFlexItem>
+                ) : null}
+              </EuiFlexGroup>
             </EuiFlexItem>
             <EuiFlexItem grow={false}>
               <RedirectAppLinks application={getCore().application}>
@@ -221,7 +238,7 @@ export const InventoryMetrics = compose(
         }
       ></WzRibbonTitle>
       {isLegacyAgent(agent) ? (
-        <LegacyAgentNotice kind='inventory' />
+        <LegacyAgentUnavailable />
       ) : notEnoughData ? (
         <EuiFlexGroup
           direction='row'
