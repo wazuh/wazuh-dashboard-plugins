@@ -81,7 +81,7 @@ beforeAll(async () => {
       allowFromAnyIp: true,
       ipAllowlist: [],
     },
-  } as any;
+  } as unknown as Parameters<HttpServer['setup']>[0];
 
   server = new HttpServer(loggingService, 'tests');
   const router = new Router('', logger, enhanceWithContext);
@@ -431,6 +431,54 @@ describe('CTI token route', () => {
       ).toBeUndefined();
     });
   });
+  describe('POST start errors name the side that failed', () => {
+    const indexerError = () =>
+      Object.assign(new Error('circuit_breaking_exception'), {
+        name: 'ResponseError',
+        meta: { statusCode: 429 },
+      });
+
+    test('an indexer error while reading the environment identifier answers 503 from the indexer', async () => {
+      mockedResolve.mockRejectedValue(indexerError());
+
+      const response = await supertest(innerServer.listener)
+        .post(routes.token)
+        .send({})
+        .expect(503);
+
+      expect(response.body.attributes).toEqual({ source: 'indexer' });
+      expect(mockedGetCtiToken).not.toHaveBeenCalled();
+    });
+
+    test('a CTI Console error keeps its status and names the CTI Console', async () => {
+      mockedGetCtiToken.mockRejectedValue(
+        Object.assign(new Error('Request failed with status code 502'), {
+          isAxiosError: true,
+          response: { status: 502 },
+        }),
+      );
+
+      const response = await supertest(innerServer.listener)
+        .post(routes.token)
+        .send({})
+        .expect(502);
+
+      expect(response.body.message).toBe('Request failed with status code 502');
+      expect(response.body.attributes).toEqual({ source: 'cti_console' });
+    });
+
+    test('a permission probe that could not be evaluated names the indexer', async () => {
+      mockedEvaluatePermission.mockResolvedValue(null);
+
+      const response = await supertest(innerServer.listener)
+        .post(routes.token)
+        .send({})
+        .expect(503);
+
+      expect(response.body.attributes).toEqual({ source: 'indexer' });
+    });
+  });
+
   describe('server-side permission check', () => {
     const pending = () =>
       CtiRegistrationStore.getInstance().setInProgress(

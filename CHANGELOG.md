@@ -17,9 +17,10 @@
 
 ### Fixed
 
-| Issue                                                                 | Comment                                                                               |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| [#9595](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9595) | Renamed "Endpoint" to "Path prefix" in the Server settings of the agent configuration |
+| Issue                                                                 | Comment                                                                                           |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| [#9595](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9595) | Renamed "Endpoint" to "Path prefix" in the Server settings of the agent configuration             |
+| [#9806](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9806) | Fixed the CTI registration error that blamed the CTI service when the indexer refused the request |
 
 ## Prior versions
 
