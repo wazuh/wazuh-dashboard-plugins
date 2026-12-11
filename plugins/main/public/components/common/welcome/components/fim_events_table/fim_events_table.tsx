@@ -32,6 +32,7 @@ import { PinnedAgentManager } from '../../../../wz-agent-selector/wz-agent-selec
 import { withDataSourceFetch } from '../../../hocs';
 import { FIMDataSourceRepository, FIMDataSource } from '../../../data-source';
 import { formatUIDate } from '../../../../../react-services';
+import { isLegacyAgent, LegacyAgentNotice } from '../../../legacy-agent';
 
 export function FimEventsTable({ agent }) {
   return (
@@ -76,7 +77,11 @@ export function FimEventsTable({ agent }) {
             </EuiFlexItem>
           </EuiFlexGroup>
           <EuiSpacer size='m' />
-          <FimTable agent={agent} />
+          {isLegacyAgent(agent) ? (
+            <LegacyAgentNotice kind='fim' />
+          ) : (
+            <FimTable agent={agent} />
+          )}
         </EuiFlexItem>
       </EuiPanel>
     </EuiFlexItem>
