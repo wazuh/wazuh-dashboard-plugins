@@ -7,7 +7,8 @@ from the first review to the final resolution.
 
 A case is not a separate document. It is a set of `wazuh.case.*` fields that the module adds to a
 finding in the `wazuh-findings-v5*` indices. The module shows only the findings that have case
-data (the findings where the `wazuh.case.status` field exists).
+data (the findings where the `wazuh.case.status` field exists). A case can also be added to a
+state document. See [Cases on state documents](#cases-on-state-documents).
 
 The module appears in the left navigation as **Case Management**, in the **Security operations**
 category, after **Incident Response**.
@@ -140,10 +141,13 @@ change by mistake.
 
 - **Unsaved changes**: If you edit the form or a comment and then try to close the flyout or leave
   the tab, the module asks you to confirm before it discards the change.
-- **Clean case**: The **Clean** button removes all the case data from the finding. The module
-  first shows a confirmation dialog with the message
-  `This action removes the case data from the finding.`. After you clean a case, the finding no
-  longer appears in the **Cases** view.
+- **Clean case**: The **Clean** button removes all the case data from the document, comments
+  included, and the change cannot be undone. The module first shows a confirmation dialog that says
+  so and points to the **Deleted** status. After you clean a case, the finding no longer appears in
+  the **Cases** view and nothing records that the case existed. To remove a case but keep it for
+  history, set its status to **Deleted** instead. The case of a state document is still lost with
+  the document, as described in
+  [When the case of a state document is lost](#when-the-case-of-a-state-document-is-lost).
 - **Delete comment**: When you delete a comment, the module shows a confirmation dialog with the
   message `This action cannot be undone.`.
 
@@ -166,3 +170,45 @@ change by mistake.
 To change a case later, open the **Case** tab again, select **Edit**, change the fields, and
 select **Update case**. To add a note, write it in the **New comment** box and select **Add
 comment**. To remove all the case data, select **Clean** and confirm the action.
+
+## Cases on state documents
+
+State documents describe the current state of an agent: its monitored files and registry entries,
+its configuration checks, its IT Hygiene inventory, and its vulnerabilities. They are stored in the
+`wazuh-states-*` indices, and the manager updates them when the state of the agent changes.
+
+The **Case** tab is also available in the document details of these inventories:
+
+- **File Integrity Monitoring** > **Inventory**: files, registry keys, and registry values.
+- **Configuration Assessment** > **Inventory**: checks.
+- **IT Hygiene**: every inventory table.
+- **Vulnerability Detection** > **Inventory**: vulnerabilities.
+
+The tab works the same way as on a finding, with these differences:
+
+- The **Cases** and **Dashboard** views show only findings. A case on a state document appears
+  only in the inventory of its module.
+- The tab shows an information button next to its title. The button explains when the case is
+  lost.
+- The manager can update the document at the same time as you save the case. The indexer then
+  retries the save. If the document keeps changing, the module does not save the change and shows
+  an error. Save the case again.
+- To set or remove the case of a state document, the user needs write permissions on the
+  `wazuh-states-*` indices, which no default role grants except the administrator role. See the
+  indexer documentation, _Security > Permissions > Case management permissions_.
+
+### When the case of a state document is lost
+
+The case is saved inside the state document. The manager keeps the case when it updates the
+document, but the case is deleted together with the document. This happens in these situations:
+
+- The item no longer exists on the endpoint. For example, a file is deleted, a package is removed,
+  or a vulnerability is fixed.
+- A module or a collector is disabled, a Configuration Assessment policy is removed, or the agent
+  is removed.
+- The agent and the indexer diverge, and the agent sends its whole inventory again. The documents
+  of that inventory are deleted and created again.
+- The vulnerabilities of an agent are rebuilt from scratch. For example, in the first scan after
+  the inventory collectors are enabled again, or after the agent is enrolled again.
+- The operating system of the agent is upgraded. The vulnerabilities of the operating system are
+  replaced by new documents.

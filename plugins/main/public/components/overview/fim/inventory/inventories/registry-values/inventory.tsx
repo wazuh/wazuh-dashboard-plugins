@@ -7,6 +7,7 @@ import tableColumns from './table-columns';
 import managedFilters from './managed-filters';
 import { withFIMRegistryValuesDataSource } from '../../../common/hocs/validate-fim-states-index-pattern';
 import { InventoryDashboardTable } from '../../../../../common/dashboards';
+import { caseManagementDocumentDetailsTabs } from '../../../../../common/document-details/case-management';
 import {
   WAZUH_SAMPLE_FILE_INTEGRITY_MONITORING,
   FIM_REGISTRY_VALUES_INVENTORY_ID,
@@ -35,6 +36,7 @@ export const InventoryFIMRegistryValues = compose(
           },
         ]}
         tableId='fim-registry-values-inventory'
+        additionalDocumentDetailsTabs={caseManagementDocumentDetailsTabs}
         categoriesSampleData={[WAZUH_SAMPLE_FILE_INTEGRITY_MONITORING]}
       />
     </div>

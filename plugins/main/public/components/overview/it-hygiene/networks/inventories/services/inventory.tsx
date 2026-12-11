@@ -7,6 +7,7 @@ import tableColumns from './table-columns';
 import managedFilters from './managed-filters';
 import { withSystemInventoryTrafficDataSource } from '../../../common/hocs/validate-system-inventory-index-pattern';
 import { InventoryDashboardTable } from '../../../../../common/dashboards';
+import { caseManagementDocumentDetailsTabs } from '../../../../../common/document-details/case-management';
 import {
   WAZUH_SAMPLE_INVENTORY_AGENT,
   IT_HYGIENE_LISTENERS_INVENTORY_ID,
@@ -30,6 +31,7 @@ export const ITHygieneNetworksInventoryServices =
           },
         ]}
         tableId='it-hygiene-inventory-services'
+        additionalDocumentDetailsTabs={caseManagementDocumentDetailsTabs}
         exportFileName='listeners'
         categoriesSampleData={[WAZUH_SAMPLE_INVENTORY_AGENT]}
       />
