@@ -14,8 +14,7 @@ export const LegacyAgentBanner = () => (
     iconType='alert'
     data-test-subj='wzLegacyAgentBanner'
     title={i18n.translate('wazuh.common.legacyAgent.banner.title', {
-      defaultMessage:
-        'This agent is below {version}: it only sends log events and findings',
+      defaultMessage: 'This agent is below {version}: it only sends log events',
       values: { version: MIN_FULL_SUPPORT_AGENT_VERSION },
     })}
   >
@@ -79,7 +78,7 @@ export const LegacyAgentEmptyStateNotice = () => (
     <p>
       {i18n.translate('wazuh.common.legacyAgent.emptyState.body', {
         defaultMessage:
-          'It only sends log events and findings, so this tab is empty for it. This is not a clean result. Upgrade the agent to get this data.',
+          'It only sends log events, so this tab is empty for it. This is not a clean result. Upgrade the agent to get this data.',
       })}
     </p>
   </EuiCallOut>
