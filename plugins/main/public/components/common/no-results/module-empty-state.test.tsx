@@ -204,3 +204,44 @@ describe('ModuleEmptyStateList', () => {
     ).toEqual(['First check.', 'Second check.']);
   });
 });
+
+describe('ModuleEmptyState legacy agent notice', () => {
+  const renderWith = (
+    version: string | undefined,
+    props: { showLegacyAgentNotice?: boolean } = {},
+    appId = 'vulnerability-detection',
+  ) => {
+    (getWzCurrentAppID as jest.Mock).mockReturnValue(appId);
+    return render(
+      <Provider
+        store={createStore(() => ({
+          appStateReducers: { currentAgentData: { id: '001', version } },
+        }))}
+      >
+        <ModuleEmptyState testSubj='Some' title='Nothing here' {...props} />
+      </Provider>,
+    );
+  };
+  const notice = () =>
+    document.querySelector('[data-test-subj="wzLegacyAgentEmptyStateNotice"]');
+
+  it('warns when a 4.x agent is pinned in a state tab of an affected module', () => {
+    renderWith('Wazuh v4.14.11', { showLegacyAgentNotice: true });
+    expect(notice()).toBeInTheDocument();
+  });
+
+  it.each([
+    ['5.x agent', 'Wazuh v5.0.0', true, 'vulnerability-detection'],
+    ['unknown version', undefined, true, 'vulnerability-detection'],
+    [
+      'tab not opted in (Findings)',
+      'Wazuh v4.14.11',
+      false,
+      'vulnerability-detection',
+    ],
+    ['module fed by events', 'Wazuh v4.14.11', true, 'threat-hunting'],
+  ])('does not warn: %s', (_name, version, show, appId) => {
+    renderWith(version, { showLegacyAgentNotice: show }, appId);
+    expect(notice()).not.toBeInTheDocument();
+  });
+});

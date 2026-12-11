@@ -122,7 +122,7 @@ const InventoryDashboard = compose(
           />
         ) : null}
         {!fetchError && results?.hits?.total === 0
-          ? emptyState ?? <DiscoverNoResults />
+          ? emptyState ?? <DiscoverNoResults showLegacyAgentNotice />
           : null}
 
         {categoriesSampleData && (

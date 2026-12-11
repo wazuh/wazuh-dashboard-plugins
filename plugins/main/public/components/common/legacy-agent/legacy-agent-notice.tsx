@@ -59,3 +59,28 @@ export const LegacyAgentUnavailable = () => (
     </EuiText>
   </div>
 );
+
+/**
+ * Notice of the empty state of a state or inventory tab: the pinned agent does not send this data,
+ * so the empty tab is not a clean result.
+ */
+export const LegacyAgentEmptyStateNotice = () => (
+  <EuiCallOut
+    size='s'
+    color='warning'
+    iconType='alert'
+    data-test-subj='wzLegacyAgentEmptyStateNotice'
+    title={i18n.translate('wazuh.common.legacyAgent.emptyState.title', {
+      defaultMessage:
+        'The pinned agent is below {version} and does not report this data',
+      values: { version: MIN_FULL_SUPPORT_AGENT_VERSION },
+    })}
+  >
+    <p>
+      {i18n.translate('wazuh.common.legacyAgent.emptyState.body', {
+        defaultMessage:
+          'It only sends log events and findings, so this tab is empty for it. This is not a clean result. Upgrade the agent to get this data.',
+      })}
+    </p>
+  </EuiCallOut>
+);
