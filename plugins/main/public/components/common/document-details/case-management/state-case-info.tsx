@@ -47,7 +47,11 @@ export const StateCaseInfo = () => {
       }
     >
       <EuiPopoverTitle>{label}</EuiPopoverTitle>
-      <EuiText size='s' style={{ maxWidth: 420 }} data-test-subj='stateCaseInfo'>
+      <EuiText
+        size='s'
+        style={{ maxWidth: 420 }}
+        data-test-subj='stateCaseInfo'
+      >
         <p>
           {i18n.translate('wazuh.common.stateCaseInfo.intro', {
             defaultMessage:
