@@ -11,7 +11,8 @@
  */
 
 import { WazuhConfig } from '../react-services/wazuh-config';
-import { getPlugins } from '../kibana-services';
+import { getPlugins, getWzCurrentAppID } from '../kibana-services';
+import { Applications, getAppTabTitle } from '../utils/applications';
 import { NavigationURLSearchParams } from '../react-services/navigation-service';
 import { UI_LOGGER_LEVELS } from '../../common/constants';
 import { UI_ERROR_SEVERITIES } from './error-orchestrator/types';
@@ -25,7 +26,7 @@ export class ReportingService {
     this.wazuhConfig = new WazuhConfig();
   }
 
-  async getDataSourceSearchContext() {
+  getDataSourceSearchContext() {
     return store.getState().reportingReducers?.dataSourceSearchContext;
   }
 
@@ -57,8 +58,17 @@ export class ReportingService {
     return getPlugins().reportsDashboards !== undefined;
   }
 
+  /**
+   * Title of the report: the name of the current app as a Markdown heading, or undefined to
+   * keep the default title of the reporting plugin.
+   */
+  getReportHeader() {
+    const app = Applications.find(({ id }) => id === getWzCurrentAppID());
+    return app ? `# ${getAppTabTitle(app)}` : undefined;
+  }
+
   async generateInContextPDFReport() {
-    const dataSourceContext = await this.getDataSourceSearchContext();
+    const dataSourceContext = this.getDataSourceSearchContext();
     if (!dataSourceContext) {
       return null;
     }
@@ -73,6 +83,7 @@ export class ReportingService {
       }
       await reportingPlugin.generateInContextPDFReport(
         this.generateReportURL(dataSourceContext),
+        { header: this.getReportHeader() },
       );
     } catch (error) {
       const options = {
