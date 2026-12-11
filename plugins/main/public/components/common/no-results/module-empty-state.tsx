@@ -17,9 +17,10 @@ import { webDocumentationLink } from '../../../../common/services/web_documentat
 import { Applications } from '../../../utils/applications';
 import { getWzCurrentAppID } from '../../../kibana-services';
 import {
+  getLegacyAffectedAppData,
   isLegacyAffectedApp,
   isLegacyAgent,
-  LegacyAgentEmptyStateNotice,
+  LegacyAgentEmptyState,
 } from '../legacy-agent';
 import { PinnedAgentManager } from '../../wz-agent-selector/wz-agent-selector-service';
 
@@ -52,14 +53,16 @@ const useCurrentAppDocs = () => {
 
 interface PinnedAgentState {
   appStateReducers?: {
-    currentAgentData?: { id?: string; version?: string };
+    currentAgentData?: { id?: string; name?: string; version?: string };
   };
 }
 
 const getPinnedAgent = (store?: { getState: () => unknown }) => {
   const agent = (store?.getState() as PinnedAgentState | undefined)
     ?.appStateReducers?.currentAgentData;
-  return agent?.id ? { id: agent.id, version: agent.version } : undefined;
+  return agent?.id
+    ? { id: agent.id, name: agent.name, version: agent.version }
+    : undefined;
 };
 
 /**
@@ -75,7 +78,11 @@ const usePinnedAgent = () => {
     const update = () => {
       const next = getPinnedAgent(store);
       setAgent(prev =>
-        prev?.id === next?.id && prev?.version === next?.version ? prev : next,
+        prev?.id === next?.id &&
+        prev?.name === next?.name &&
+        prev?.version === next?.version
+          ? prev
+          : next,
       );
     };
     update();
@@ -210,6 +217,18 @@ export const ModuleEmptyState = ({
     ...actions,
   ];
 
+  if (legacyAgentNotice && pinnedAgent) {
+    return (
+      <LegacyAgentEmptyState
+        testSubj={testSubj}
+        data={getLegacyAffectedAppData(getCurrentAppId())}
+        agent={pinnedAgent}
+        onUnpin={unpin}
+        docs={docsLink}
+      />
+    );
+  }
+
   return (
     <EuiPanel
       hasBorder
@@ -258,12 +277,6 @@ export const ModuleEmptyState = ({
                   ))}
                 </EuiFlexGroup>
               </EuiText>
-            </>
-          ) : null}
-          {legacyAgentNotice ? (
-            <>
-              <EuiSpacer size='m' />
-              <LegacyAgentEmptyStateNotice />
             </>
           ) : null}
           {children || docsLink ? (

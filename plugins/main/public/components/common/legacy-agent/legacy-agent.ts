@@ -1,3 +1,4 @@
+import { i18n } from '@osd/i18n';
 import { isVersionLower } from '../../endpoints-summary/table/utils';
 
 /* First version that sends inventory, FIM, SCA and vulnerability state. The
@@ -35,3 +36,35 @@ export const LEGACY_AFFECTED_APP_IDS = [
 
 export const isLegacyAffectedApp = (appId?: string) =>
   Boolean(appId && LEGACY_AFFECTED_APP_IDS.includes(appId));
+
+/**
+ * Data of each affected application that a legacy agent does not send, for the title of its empty
+ * state. Functions, so the locale is read when the prompt renders.
+ */
+const LEGACY_AFFECTED_APP_DATA: Record<string, () => string> = {
+  'it-hygiene': () =>
+    i18n.translate('wazuh.common.legacyAgent.emptyState.data.itHygiene', {
+      defaultMessage: 'System inventory data',
+    }),
+  'vulnerability-detection': () =>
+    i18n.translate(
+      'wazuh.common.legacyAgent.emptyState.data.vulnerabilityDetection',
+      { defaultMessage: 'Vulnerability data' },
+    ),
+  'file-integrity-monitoring': () =>
+    i18n.translate(
+      'wazuh.common.legacyAgent.emptyState.data.fileIntegrityMonitoring',
+      { defaultMessage: 'File integrity monitoring data' },
+    ),
+  'configuration-assessment': () =>
+    i18n.translate(
+      'wazuh.common.legacyAgent.emptyState.data.configurationAssessment',
+      { defaultMessage: 'Configuration assessment data' },
+    ),
+};
+
+export const getLegacyAffectedAppData = (appId?: string): string =>
+  (appId && LEGACY_AFFECTED_APP_DATA[appId]?.()) ||
+  i18n.translate('wazuh.common.legacyAgent.emptyState.data.default', {
+    defaultMessage: 'The data of this tab',
+  });
