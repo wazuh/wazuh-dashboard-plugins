@@ -27,14 +27,15 @@ export const LegacyAgentBanner = () => (
     iconType='alert'
     data-test-subj='wzLegacyAgentBanner'
     title={i18n.translate('wazuh.common.legacyAgent.banner.title', {
-      defaultMessage: 'This agent is below {version}: it only sends log events',
+      defaultMessage:
+        'This agent is below {version}: its state data is not accepted by the manager',
       values: { version: MIN_FULL_SUPPORT_AGENT_VERSION },
     })}
   >
     <p>
       {i18n.translate('wazuh.common.legacyAgent.banner.body', {
         defaultMessage:
-          'System inventory, file integrity monitoring, configuration assessment and vulnerability detection are not reported by agents of this version. Empty panels below are not a clean result. Upgrade the agent from the agents table to get this data.',
+          'Agents below 5.0.0 send inventory, file integrity monitoring and configuration assessment data with a protocol the 5.0 manager no longer accepts, and vulnerability detection depends on that inventory. They still send log events. Empty panels below are not a clean result. Upgrade the agent from the agents table to get this data.',
       })}
     </p>
   </EuiCallOut>
@@ -66,7 +67,8 @@ export const LegacyAgentUnavailable = () => (
     <EuiIcon type='lock' color='subdued' />
     <EuiText size='s' color='subdued'>
       {i18n.translate('wazuh.common.legacyAgent.unavailable', {
-        defaultMessage: 'Not reported by this agent version',
+        defaultMessage:
+          'Not reported by this agent version. Upgrade the agent to get this data.',
       })}
     </EuiText>
   </div>
@@ -78,6 +80,8 @@ export interface LegacyAgentEmptyStateProps {
   /** Data the agent does not send, from `getLegacyAffectedAppData`. */
   data: string;
   agent: { id: string; name?: string };
+  /** Extra sentence for the module, from `getLegacyAffectedAppNote`. */
+  note?: string;
   /** Unpins the agent. No button when it is not given. */
   onUnpin?: () => void;
   docs?: { href: string; label: string };
@@ -92,6 +96,7 @@ export const LegacyAgentEmptyState = ({
   testSubj,
   data,
   agent,
+  note,
   onUnpin,
   docs,
 }: LegacyAgentEmptyStateProps) => (
@@ -140,9 +145,10 @@ export const LegacyAgentEmptyState = ({
           <p>
             {i18n.translate('wazuh.common.legacyAgent.emptyState.body', {
               defaultMessage:
-                'This agent is below {version} and only sends log events. An empty tab is not a clean result.',
+                'This agent is below {version}. It sends its state data with a protocol the manager no longer accepts, so none is received. An empty tab is not a clean result. Upgrade the agent to {version} or later to get this data.',
               values: { version: MIN_FULL_SUPPORT_AGENT_VERSION },
             })}
+            {note ? ` ${note}` : ''}
           </p>
         </EuiText>
         {onUnpin ? (

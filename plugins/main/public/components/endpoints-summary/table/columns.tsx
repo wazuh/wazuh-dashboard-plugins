@@ -123,7 +123,7 @@ export const agentsTableColumns = (
                           'wazuh.endpointsSummary.agentsTableColumns.legacyAgentTooltip',
                           {
                             defaultMessage:
-                              'Outdated. Agents below 5.0.0 only send log events: no inventory, file integrity monitoring, configuration assessment or vulnerability data. Upgrade the agent to get them.',
+                              'Outdated. The inventory, file integrity monitoring, configuration assessment and vulnerability data of agents below 5.0.0 use a protocol the manager no longer accepts. Upgrade the agent to get them.',
                           },
                         )
                       : i18n.translate(

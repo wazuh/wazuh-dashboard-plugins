@@ -18,6 +18,7 @@ import { Applications } from '../../../utils/applications';
 import { getWzCurrentAppID } from '../../../kibana-services';
 import {
   getLegacyAffectedAppData,
+  getLegacyAffectedAppNote,
   isLegacyAffectedApp,
   isLegacyAgent,
   LegacyAgentEmptyState,
@@ -222,6 +223,7 @@ export const ModuleEmptyState = ({
       <LegacyAgentEmptyState
         testSubj={testSubj}
         data={getLegacyAffectedAppData(getCurrentAppId())}
+        note={getLegacyAffectedAppNote(getCurrentAppId())}
         agent={pinnedAgent}
         onUnpin={unpin}
         docs={docsLink}

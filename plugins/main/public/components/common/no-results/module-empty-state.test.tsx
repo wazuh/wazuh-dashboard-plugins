@@ -241,7 +241,14 @@ describe('ModuleEmptyState legacy agent notice', () => {
       'Vulnerability data is not reported by agent4x (003)',
     );
     expect(screen.getByText('Needs agent 5.0.0+')).toBeInTheDocument();
-    expect(screen.getByText(/only sends log events/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/protocol the manager no longer accepts/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Vulnerabilities are detected from the system inventory/,
+      ),
+    ).toBeInTheDocument();
     expect(screen.queryByText('Nothing here')).not.toBeInTheDocument();
     expect(
       screen.queryByText('Try changing the search.'),
