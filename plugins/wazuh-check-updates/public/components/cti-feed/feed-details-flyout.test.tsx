@@ -217,10 +217,43 @@ describe('FeedDetailsFlyout', () => {
     expect(screen.getByTestId('ctiFeedDetailsProgress')).not.toHaveAttribute(
       'value',
     );
+    expect(screen.getByTestId('ctiFeedDetailsProgressLabel')).toHaveTextContent(
+      'Preparing the new content',
+    );
     expect(screen.getByTestId('ctiFeedDetailsPreparing')).toHaveTextContent(
       'The new content goes live once it is ready',
     );
     expect(screen.queryByText(/0 of 1,899 changes synced/)).toBeNull();
+  });
+
+  test('says the sync is finishing, as the row does, when a running feed caught up', () => {
+    renderFlyout({ status: 'running' });
+
+    expect(screen.getByTestId('ctiFeedDetailsProgress')).not.toHaveAttribute(
+      'value',
+    );
+    expect(screen.getByTestId('ctiFeedDetailsProgressLabel')).toHaveTextContent(
+      `${numberFormat.format(989386)} of ${numberFormat.format(
+        989386,
+      )} changes synced`,
+    );
+    expect(screen.getByTestId('ctiFeedDetailsBehind')).toHaveTextContent(
+      'Finishing the sync',
+    );
+    expect(screen.queryByText('Nothing left to sync')).toBeNull();
+    expect(screen.queryByText('100%')).toBeNull();
+  });
+
+  test('says the content is downloading while the remote offset is unknown', () => {
+    renderFlyout({ status: 'running', remote_offset: 0 });
+
+    expect(screen.getByTestId('ctiFeedDetailsProgress')).not.toHaveAttribute(
+      'value',
+    );
+    expect(screen.getByTestId('ctiFeedDetailsProgressLabel')).toHaveTextContent(
+      'Downloading content',
+    );
+    expect(screen.queryByTestId('ctiFeedDetailsNoContent')).toBeNull();
   });
 
   test('closes from the footer', () => {

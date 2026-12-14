@@ -284,6 +284,18 @@ describe('FeedSyncPanel', () => {
       expect(iocs).toHaveTextContent('Delivered: 952,987 IOCs');
     });
 
+    test('never shows a feed that is still behind as 100% synced', () => {
+      renderPanel([
+        consumer({ status: 'running', local_offset: 998, remote_offset: 1000 }),
+      ]);
+
+      expect(screen.getByTestId('ctiFeedSyncProgress')).toHaveAttribute(
+        'value',
+        '99',
+      );
+      expect(screen.getByText('99% synced')).toBeInTheDocument();
+    });
+
     test('shows an indeterminate bar when the feed caught up but still runs', () => {
       renderPanel([
         consumer({ status: 'running', local_offset: 80, remote_offset: 80 }),

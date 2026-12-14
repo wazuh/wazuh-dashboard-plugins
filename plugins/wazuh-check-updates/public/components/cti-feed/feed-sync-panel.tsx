@@ -19,8 +19,10 @@ import {
 } from '@elastic/eui';
 import type { CtiConsumer } from '../../../common/cti-consumers';
 import {
+  ConsumerSyncState,
   FeedSyncSummary,
   getConsumerSyncState,
+  getSyncProgressStage,
 } from '../../services/cti-consumer-sync-state';
 import {
   getFeedCatalogLabel,
@@ -180,11 +182,12 @@ const renderLastUpdated = (time: string) =>
  * stuck at 0% or full and not moving.
  */
 const SyncProgress: React.FC<{
-  progress: number | null;
-  preparing: boolean;
-}> = ({ progress, preparing }) => {
-  const percent = progress === null ? null : Math.round(progress * 100);
-  if (!preparing && percent !== null && percent < 100) {
+  state: Extract<ConsumerSyncState, { kind: 'syncing' }>;
+}> = ({ state }) => {
+  const stage = getSyncProgressStage(state);
+  if (stage === 'syncing' && state.progress !== null) {
+    // Floor, so a feed that is still behind never reads as 100%.
+    const percent = Math.floor(state.progress * 100);
     return (
       <EuiProgress
         value={percent}
@@ -207,11 +210,11 @@ const SyncProgress: React.FC<{
         textAlign='right'
         data-test-subj='ctiFeedSyncProgressCaption'
       >
-        {preparing
+        {stage === 'preparing'
           ? i18n.translate('wazuhCheckUpdates.ctiFeed.sync.preparing', {
               defaultMessage: 'Preparing the new content',
             })
-          : percent === null
+          : stage === 'downloading'
           ? i18n.translate('wazuhCheckUpdates.ctiFeed.sync.downloading', {
               defaultMessage: 'Downloading content',
             })
@@ -303,10 +306,7 @@ const FeedRow: React.FC<{
       {state.kind === 'syncing' || hasFeedContent(consumer.type) ? (
         <div className='ctiFeed__feedRowFooter'>
           {state.kind === 'syncing' ? (
-            <SyncProgress
-              progress={state.progress}
-              preparing={state.preparing}
-            />
+            <SyncProgress state={state} />
           ) : (
             <FeedContentLine
               feedType={consumer.type}

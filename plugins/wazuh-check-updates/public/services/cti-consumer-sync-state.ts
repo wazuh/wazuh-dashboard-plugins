@@ -66,6 +66,34 @@ export function getConsumerSyncState(consumer: CtiConsumer): ConsumerSyncState {
   return { kind: 'unknown', rawStatus: consumer.status };
 }
 
+/**
+ * What the progress of a syncing feed can show, shared by the row of the feed and its
+ * details so both say the same:
+ * - `preparing`: no content of the new data source is live yet, so the offsets say
+ *   nothing about its progress.
+ * - `downloading`: the remote offset is unknown, so there is no percentage.
+ * - `syncing`: changes are still missing, so the share synced is meaningful.
+ * - `finishing`: every change is downloaded but the sync still runs (the indexer is
+ *   applying them), so a full bar would read as done.
+ */
+export type SyncProgressStage =
+  | 'preparing'
+  | 'downloading'
+  | 'syncing'
+  | 'finishing';
+
+export function getSyncProgressStage(
+  state: Extract<ConsumerSyncState, { kind: 'syncing' }>,
+): SyncProgressStage {
+  if (state.preparing) {
+    return 'preparing';
+  }
+  if (state.progress === null) {
+    return 'downloading';
+  }
+  return state.progress < 1 ? 'syncing' : 'finishing';
+}
+
 export type FeedSyncSummary =
   | 'empty'
   | 'upToDate'

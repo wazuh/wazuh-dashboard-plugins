@@ -5,6 +5,7 @@ import {
   getConsumerSyncState,
   getFeedSyncSummary,
   getSyncProgress,
+  getSyncProgressStage,
   isPlanChangePending,
 } from './cti-consumer-sync-state';
 
@@ -113,6 +114,40 @@ describe('getSyncProgress', () => {
 
   test('is null when the remote offset is unknown', () => {
     expect(getSyncProgress(consumer({ remote_offset: 0 }))).toBeNull();
+  });
+});
+
+describe('getSyncProgressStage', () => {
+  test('is preparing while no content of the new data source is live', () => {
+    expect(
+      getSyncProgressStage({ kind: 'syncing', progress: 0, preparing: true }),
+    ).toBe('preparing');
+  });
+
+  test('is downloading while the remote offset is unknown', () => {
+    expect(
+      getSyncProgressStage({
+        kind: 'syncing',
+        progress: null,
+        preparing: false,
+      }),
+    ).toBe('downloading');
+  });
+
+  test('is syncing while changes are missing', () => {
+    expect(
+      getSyncProgressStage({
+        kind: 'syncing',
+        progress: 0.999,
+        preparing: false,
+      }),
+    ).toBe('syncing');
+  });
+
+  test('is finishing once every change is downloaded but the sync still runs', () => {
+    expect(
+      getSyncProgressStage({ kind: 'syncing', progress: 1, preparing: false }),
+    ).toBe('finishing');
   });
 });
 
