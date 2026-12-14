@@ -90,7 +90,7 @@ export const CtiFeedApp: React.FC<CtiFeedAppProps> = ({
             <>
               {i18n.translate('wazuhCheckUpdates.ctiFeed.page.description', {
                 defaultMessage:
-                  'Manage your Wazuh Cyber Threat Intelligence feeds, monitor their sync status, and explore the threat intelligence available in this deployment.',
+                  'Keep this deployment up to date with the latest threat intelligence. Check the sync status of each feed and browse its content.',
               })}{' '}
               <EuiLink
                 href={getWazuhCore().utils.webDocumentationLink(CTI_DOCS_PATH)}
