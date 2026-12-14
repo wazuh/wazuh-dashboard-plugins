@@ -9,7 +9,10 @@ jest.mock('../../plugin-services', () => ({
     },
   }),
   getWazuhCore: () => ({
-    utils: { formatUIDate: (date: string) => `formatted ${date}` },
+    utils: {
+      formatUIDate: (date: string) => `formatted ${date}`,
+      webDocumentationLink: (path: string) => `https://docs.test/5.0/${path}`,
+    },
   }),
 }));
 
@@ -113,8 +116,20 @@ describe('FeedSyncPanel', () => {
     );
     expect(
       screen.getByTestId('ctiFeedSyncPlanChangePending'),
-    ).toHaveTextContent(
-      'the feeds below keep the content of the previous plan',
+    ).toHaveTextContent('the lists below still show the Open Feed');
+  });
+
+  test('says the deployment goes back to the Open Feed when the new plan is public', () => {
+    renderPanel([consumer(), consumer({ type: 'cti:catalog:consumer:iocs' })], {
+      planChangePending: true,
+      planName: 'Open',
+      planIsPublic: true,
+    });
+
+    const notice = screen.getByTestId('ctiFeedSyncPlanChangePending');
+    expect(notice).toHaveTextContent('This deployment now has the Open Feed.');
+    expect(notice).toHaveTextContent(
+      'the lists below still show the Professional Feed',
     );
   });
 
@@ -138,7 +153,7 @@ describe('FeedSyncPanel', () => {
 
     expect(
       screen.getAllByTestId('ctiFeedCatalog').map(label => label.textContent),
-    ).toEqual(['Professional catalog', 'Open catalog']);
+    ).toEqual(['Professional Feed', 'Open Feed']);
   });
 
   test('says an update is in progress before any feed shows it', () => {
@@ -284,6 +299,18 @@ describe('FeedSyncPanel', () => {
       expect(ruleset).not.toHaveTextContent('Delivered');
       // The feed that is up to date keeps its counts.
       expect(iocs).toHaveTextContent('Delivered: 952,987 IOCs');
+    });
+
+    test('never shows a feed that is still behind as 100% synced', () => {
+      renderPanel([
+        consumer({ status: 'running', local_offset: 998, remote_offset: 1000 }),
+      ]);
+
+      expect(screen.getByTestId('ctiFeedSyncProgress')).toHaveAttribute(
+        'value',
+        '99',
+      );
+      expect(screen.getByText('99% synced')).toBeInTheDocument();
     });
 
     test('shows an indeterminate bar when the feed caught up but still runs', () => {

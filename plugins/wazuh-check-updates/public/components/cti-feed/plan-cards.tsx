@@ -5,16 +5,14 @@ import {
   EuiBadge,
   EuiFlexGroup,
   EuiFlexItem,
+  EuiIcon,
   EuiLink,
   EuiPanel,
   EuiSpacer,
   EuiText,
   EuiTitle,
 } from '@elastic/eui';
-import {
-  ctiConsolePaths,
-  WAZUH_CTI_CONSOLE_HREF,
-} from '../../../common/constants';
+import { WAZUH_CTI_FEEDS_HREF } from '../../../common/constants';
 
 /** What each feed brings. */
 const OPEN_FEED_DESCRIPTION = i18n.translate(
@@ -28,8 +26,14 @@ const OPEN_FEED_DESCRIPTION = i18n.translate(
 const PROFESSIONAL_FEED_DESCRIPTION = i18n.translate(
   'wazuhCheckUpdates.ctiFeed.subscription.tiers.proDescription',
   {
-    defaultMessage: 'Early access to new vulnerabilities, IOCs, and rules.',
+    defaultMessage: 'Early access to fresh IOCs, rules, decoders, and CVEs.',
   },
+);
+
+/** Name of the check that marks the plan of this deployment, for screen readers. */
+const CURRENT_PLAN_LABEL = i18n.translate(
+  'wazuhCheckUpdates.ctiFeed.subscription.plans.currentLabel',
+  { defaultMessage: 'Current plan' },
 );
 
 export type FeedPlan = 'open' | 'professional';
@@ -69,9 +73,26 @@ const PlanCard: React.FC<PlanCardProps> = ({
       wrap
     >
       <EuiFlexItem grow={false}>
-        <EuiTitle size='xs'>
-          <h4>{title}</h4>
-        </EuiTitle>
+        <EuiFlexGroup gutterSize='s' alignItems='center' responsive={false}>
+          {current ? (
+            <EuiFlexItem grow={false}>
+              <span
+                className='ctiFeed__badgeIcon ctiFeed__badgeIcon--success ctiFeed__badgeIcon--small'
+                data-test-subj={`ctiFeedPlanCardCurrent-${plan}`}
+              >
+                <EuiIcon
+                  type='checkInCircleFilled'
+                  aria-label={CURRENT_PLAN_LABEL}
+                />
+              </span>
+            </EuiFlexItem>
+          ) : null}
+          <EuiFlexItem grow={false}>
+            <EuiTitle size='xs'>
+              <h4>{title}</h4>
+            </EuiTitle>
+          </EuiFlexItem>
+        </EuiFlexGroup>
       </EuiFlexItem>
       {!current && idleBadge ? (
         <EuiFlexItem grow={false}>
@@ -92,8 +113,8 @@ export interface PlanCardsProps {
 
 /**
  * The Open and Professional feeds side by side, read only, with the plan this
- * environment is on highlighted. The specifications and plan details of each feed are set
- * in the Wazuh Console, so the cards link to its Feeds page instead of repeating them.
+ * environment is on highlighted. The cards link the public Feeds page for the specifications
+ * and plan details of each feed instead of repeating them.
  */
 export const PlanCards: React.FC<PlanCardsProps> = ({ currentPlan }) => (
   <>
@@ -103,7 +124,7 @@ export const PlanCards: React.FC<PlanCardsProps> = ({ currentPlan }) => (
           plan='open'
           title={i18n.translate(
             'wazuhCheckUpdates.ctiFeed.subscription.plans.openTitle',
-            { defaultMessage: 'Open feed' },
+            { defaultMessage: 'Open Feed' },
           )}
           description={OPEN_FEED_DESCRIPTION}
           current={currentPlan === 'open'}
@@ -118,7 +139,7 @@ export const PlanCards: React.FC<PlanCardsProps> = ({ currentPlan }) => (
           plan='professional'
           title={i18n.translate(
             'wazuhCheckUpdates.ctiFeed.subscription.plans.professionalTitle',
-            { defaultMessage: 'Professional feed' },
+            { defaultMessage: 'Professional Feed' },
           )}
           description={PROFESSIONAL_FEED_DESCRIPTION}
           current={currentPlan === 'professional'}
@@ -129,11 +150,11 @@ export const PlanCards: React.FC<PlanCardsProps> = ({ currentPlan }) => (
     <EuiText size='xs' color='subdued' data-test-subj='ctiFeedPlanCardsCompare'>
       <FormattedMessage
         id='wazuhCheckUpdates.ctiFeed.subscription.plans.compare'
-        defaultMessage='You can view the specifications and plan details for each feed on the {feedsLink} page of the Wazuh Console.'
+        defaultMessage='You can view the specifications and plan details for each feed {feedsLink}.'
         values={{
           feedsLink: (
             <EuiLink
-              href={`${WAZUH_CTI_CONSOLE_HREF}${ctiConsolePaths.feeds}`}
+              href={WAZUH_CTI_FEEDS_HREF}
               target='_blank'
               rel='noopener noreferrer'
               external
@@ -141,7 +162,7 @@ export const PlanCards: React.FC<PlanCardsProps> = ({ currentPlan }) => (
             >
               <FormattedMessage
                 id='wazuhCheckUpdates.ctiFeed.subscription.plans.feedsLink'
-                defaultMessage='Feeds'
+                defaultMessage='here'
               />
             </EuiLink>
           ),

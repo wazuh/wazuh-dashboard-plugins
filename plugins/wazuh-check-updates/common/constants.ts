@@ -76,9 +76,10 @@ export const WAZUH_CTI_CONSOLE_HREF = 'https://console.cloud.wazuh.com';
 export const ctiConsolePaths = {
   /** The deployments registered to the organization, with their subscriptions. */
   deployments: '/cti/deployments',
-  /** The feeds, with the delay and the price of each one. */
-  feeds: '/cti/feeds',
 } as const;
+
+/** Public page of the CTI feeds, with the specifications and the plan details of each one. */
+export const WAZUH_CTI_FEEDS_HREF = 'https://wazuh.com/cti';
 
 /**
  * Indexer privilege that "Check for updates" needs: the indexer evaluates the content
@@ -131,3 +132,16 @@ export const enum ctiContentUpdateReasons {
   REGISTRATION_CHANGED = 'registration-changed',
   PLAN_NAME_CHANGED = 'plan-name-changed',
 }
+
+/**
+ * Page of the threat intelligence documentation, relative to the documentation of the version
+ * (build the URL with `webDocumentationLink` of the core plugin). The CTI Explorer of the main
+ * plugin links the same page (`DOCS_PATHS.ctiExplorer`).
+ */
+export const CTI_DOCS_PATH = 'wazuh-cti/index.html';
+
+/**
+ * Troubleshooting page of the threat intelligence documentation, relative to the documentation
+ * of the version (build the URL with `webDocumentationLink` of the core plugin).
+ */
+export const CTI_TROUBLESHOOTING_DOCS_PATH = 'wazuh-cti/troubleshooting.html';

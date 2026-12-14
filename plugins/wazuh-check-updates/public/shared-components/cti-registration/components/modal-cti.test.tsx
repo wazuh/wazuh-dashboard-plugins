@@ -35,8 +35,24 @@ jest.mock('@osd/i18n', () => ({
 }));
 
 jest.mock('@osd/i18n/react', () => ({
-  FormattedMessage: ({ defaultMessage }: { defaultMessage?: string }) => (
-    <span>{defaultMessage}</span>
+  // Puts each value in its {placeholder}, so the tests read the text users see.
+  FormattedMessage: ({
+    defaultMessage = '',
+    values = {},
+  }: {
+    defaultMessage?: string;
+    values?: Record<string, JSX.Element | string>;
+  }) => (
+    <span>
+      {defaultMessage.split(/(\{\w+\})/).map((part, index) => {
+        const key = part.slice(1, -1);
+        return (
+          <span key={index}>
+            {/^\{\w+\}$/.test(part) && key in values ? values[key] : part}
+          </span>
+        );
+      })}
+    </span>
   ),
   __esModule: true,
 }));
@@ -99,7 +115,7 @@ describe('ModalCti component', () => {
         refetchStatus={mockRefetchStatus}
       />,
     );
-    await screen.findByText('Wazuh XDR registration');
+    await screen.findByText('Register this deployment');
     expect(ctiFlowState.isModalOpen()).toBe(true);
 
     unmount();
@@ -115,14 +131,14 @@ describe('ModalCti component', () => {
       />,
     );
     expect(
-      await screen.findByText('Wazuh XDR registration'),
+      await screen.findByText('Register this deployment'),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Register' }),
+      screen.getByRole('button', { name: 'Register deployment' }),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        /Register it in the Wazuh Console to manage your instance/,
+        /Registration links the deployment to your Wazuh Console account/,
       ),
     ).toBeInTheDocument();
     expect(
@@ -143,7 +159,7 @@ describe('ModalCti component', () => {
     );
 
     expect(
-      await screen.findByRole('button', { name: 'Consumers' }),
+      await screen.findByRole('button', { name: 'Content' }),
     ).toBeInTheDocument();
   });
 
@@ -156,7 +172,7 @@ describe('ModalCti component', () => {
       />,
     );
 
-    await screen.findByText('Your Wazuh XDR registration is complete');
+    await screen.findByText('This deployment is registered');
 
     act(() => {
       fireEvent.keyDown(document, { key: 'Escape' });
@@ -180,6 +196,61 @@ describe('ModalCti component', () => {
     ).toBeInTheDocument();
   });
 
+  it('names the registered deployment and its feed on the success screen', async () => {
+    ctiFlowState.setSubscription({
+      message: {
+        plan: { name: 'Open', is_public: true },
+        is_registered: true,
+        environment: { name: 'prod-cluster' },
+      },
+      status: 200,
+    });
+
+    render(
+      <ModalCti
+        handleModalToggle={handleModalToggleMock}
+        statusCTI={{ status: statusCodes.SUCCESS, message: '' }}
+        refetchStatus={mockRefetchStatus}
+      />,
+    );
+
+    await screen.findByText(/is linked to your Wazuh Console account/);
+    expect(
+      document.querySelector(
+        '[data-test-subj="ctiRegistrationSuccessContent"]',
+      ),
+    ).toHaveTextContent(
+      'prod-cluster is linked to your Wazuh Console account. You can manage your deployment in the Wazuh Console',
+    );
+    expect(
+      document.querySelector('[data-test-subj="ctiRegistrationPlan"]'),
+    ).toHaveTextContent('Open Feed');
+  });
+
+  it('falls back to this deployment when the Wazuh Console sends no name', async () => {
+    ctiFlowState.setSubscription({
+      message: { plan: { name: 'Open', is_public: true }, is_registered: true },
+      status: 200,
+    });
+
+    render(
+      <ModalCti
+        handleModalToggle={handleModalToggleMock}
+        statusCTI={{ status: statusCodes.SUCCESS, message: '' }}
+        refetchStatus={mockRefetchStatus}
+      />,
+    );
+
+    await screen.findByText(/is linked to your Wazuh Console account/);
+    expect(
+      document.querySelector(
+        '[data-test-subj="ctiRegistrationSuccessContent"]',
+      ),
+    ).toHaveTextContent(
+      'This deployment is linked to your Wazuh Console account.',
+    );
+  });
+
   it('does not show the CTI unreachable call-out when the subscription confirms the plan', async () => {
     ctiFlowState.setSubscription({
       message: {
@@ -197,7 +268,7 @@ describe('ModalCti component', () => {
       />,
     );
 
-    await screen.findByRole('button', { name: 'Consumers' });
+    await screen.findByRole('button', { name: 'Content' });
     expect(
       screen.queryByText('CTI temporarily unreachable'),
     ).not.toBeInTheDocument();
@@ -225,7 +296,7 @@ describe('ModalCti component', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText('Complete activation in the Wazuh Console'),
+        screen.getByText('Complete registration in the Wazuh Console'),
       ).toBeInTheDocument();
       expect(
         document.querySelector('[data-test-subj="ctiModalDeviceFlowSubtitle"]'),
@@ -235,7 +306,7 @@ describe('ModalCti component', () => {
       ).toHaveTextContent('WZH-REST');
     });
     expect(
-      queryByText('Complete activation in the Wazuh Console'),
+      queryByText('Complete registration in the Wazuh Console'),
     ).toBeInTheDocument();
     // Closing cancels the pending activation, so the footer says so.
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
@@ -252,7 +323,9 @@ describe('ModalCti component', () => {
         refetchStatus={mockRefetchStatus}
       />,
     );
-    const button = await screen.findByRole('button', { name: 'Register' });
+    const button = await screen.findByRole('button', {
+      name: 'Register deployment',
+    });
     act(() => {
       fireEvent.click(button);
     });
@@ -316,7 +389,9 @@ describe('ModalCti component', () => {
         refetchStatus={mockRefetchStatus}
       />,
     );
-    fireEvent.click(await screen.findByRole('button', { name: 'Register' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Register deployment' }),
+    );
 
     const expected = 'https://example.test/register?user_code=WZH-999';
     await waitFor(() => {
@@ -352,7 +427,9 @@ describe('ModalCti component', () => {
         refetchStatus={mockRefetchStatus}
       />,
     );
-    fireEvent.click(await screen.findByRole('button', { name: 'Register' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Register deployment' }),
+    );
 
     await waitFor(() => {
       expect(ctiFlowState.getDeviceCode()).toBe('mock_device_code_123');
@@ -375,12 +452,14 @@ describe('ModalCti component', () => {
         refetchStatus={mockRefetchStatus}
       />,
     );
-    const button = await screen.findByRole('button', { name: 'Register' });
+    const button = await screen.findByRole('button', {
+      name: 'Register deployment',
+    });
     act(() => {
       fireEvent.click(button);
     });
 
-    await screen.findByText('Complete activation in the Wazuh Console');
+    await screen.findByText('Complete registration in the Wazuh Console');
 
     // A pending activation asks for confirmation before cancelling.
     act(() => {
@@ -414,12 +493,12 @@ describe('ModalCti component', () => {
       />,
     );
     const registerButton = await screen.findByRole('button', {
-      name: 'Register',
+      name: 'Register deployment',
     });
     act(() => {
       fireEvent.click(registerButton);
     });
-    await screen.findByText('Complete activation in the Wazuh Console');
+    await screen.findByText('Complete registration in the Wazuh Console');
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     fireEvent.click(screen.getByRole('button', { name: 'Keep waiting' }));
@@ -442,7 +521,9 @@ describe('ModalCti component', () => {
         onDeviceFlowStarted={onDeviceFlowStarted}
       />,
     );
-    const registerBtn = await screen.findByRole('button', { name: 'Register' });
+    const registerBtn = await screen.findByRole('button', {
+      name: 'Register deployment',
+    });
     act(() => {
       fireEvent.click(registerBtn);
     });
@@ -495,7 +576,7 @@ describe('ModalCti component', () => {
         />,
       );
       const registerBtn = await screen.findByRole('button', {
-        name: 'Register',
+        name: 'Register deployment',
       });
       fireEvent.click(registerBtn);
       await waitFor(() => {
@@ -543,7 +624,9 @@ describe('ModalCti component', () => {
           refetchStatus={mockRefetchStatus}
         />,
       );
-      fireEvent.click(await screen.findByRole('button', { name: 'Register' }));
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Register deployment' }),
+      );
 
       expect(
         await waitFor(() => {
@@ -679,7 +762,7 @@ describe('ModalCti component', () => {
       );
 
       expect(
-        await screen.findByRole('button', { name: 'Register' }),
+        await screen.findByRole('button', { name: 'Register deployment' }),
       ).toBeInTheDocument();
       expect(mockedFetchCtiRegistrationPermission).toHaveBeenCalledTimes(1);
     });
@@ -694,7 +777,7 @@ describe('ModalCti component', () => {
       );
 
       expect(
-        await screen.findByRole('button', { name: 'Consumers' }),
+        await screen.findByRole('button', { name: 'Content' }),
       ).toBeInTheDocument();
       expect(mockedFetchCtiRegistrationPermission).not.toHaveBeenCalled();
     });
@@ -721,10 +804,10 @@ describe('ModalCti component', () => {
         ).toBeInTheDocument();
       });
       expect(
-        screen.getByText('You cannot register this environment'),
+        screen.getByText('You cannot register this deployment'),
       ).toBeInTheDocument();
       expect(
-        screen.queryByRole('button', { name: 'Register' }),
+        screen.queryByRole('button', { name: 'Register deployment' }),
       ).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
     });
@@ -751,7 +834,9 @@ describe('ModalCti component', () => {
         ).toBeInTheDocument();
       });
       expect(
-        screen.queryByText(/Your instance already receives the Open CTI feed/),
+        screen.queryByText(
+          /The Open Feed is already active on this deployment/,
+        ),
       ).not.toBeInTheDocument();
     });
 
@@ -801,7 +886,7 @@ describe('ModalCti component', () => {
         ).toBeInTheDocument();
       });
       expect(
-        screen.queryByRole('button', { name: 'Register' }),
+        screen.queryByRole('button', { name: 'Register deployment' }),
       ).not.toBeInTheDocument();
       expect(
         document.querySelector(
@@ -815,7 +900,7 @@ describe('ModalCti component', () => {
       });
 
       expect(
-        await screen.findByRole('button', { name: 'Register' }),
+        await screen.findByRole('button', { name: 'Register deployment' }),
       ).toBeInTheDocument();
     });
 
@@ -834,7 +919,7 @@ describe('ModalCti component', () => {
       );
 
       expect(
-        await screen.findByRole('button', { name: 'Register' }),
+        await screen.findByRole('button', { name: 'Register deployment' }),
       ).toBeInTheDocument();
       expect(
         document.querySelector(

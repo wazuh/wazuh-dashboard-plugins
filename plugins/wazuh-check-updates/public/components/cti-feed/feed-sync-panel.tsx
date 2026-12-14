@@ -19,8 +19,10 @@ import {
 } from '@elastic/eui';
 import type { CtiConsumer } from '../../../common/cti-consumers';
 import {
+  ConsumerSyncState,
   FeedSyncSummary,
   getConsumerSyncState,
+  getSyncProgressStage,
 } from '../../services/cti-consumer-sync-state';
 import {
   getFeedCatalogLabel,
@@ -102,7 +104,7 @@ function getSummaryView(
           'wazuhCheckUpdates.ctiFeed.sync.notReachedDescription',
           {
             defaultMessage:
-              'Wazuh Cyber Threat Intelligence is not reachable from this environment. The feeds keep the content they already have.',
+              'Wazuh Cyber Threat Intelligence is not reachable from this deployment. The feeds keep the content they already have.',
           },
         ),
       };
@@ -180,11 +182,12 @@ const renderLastUpdated = (time: string) =>
  * stuck at 0% or full and not moving.
  */
 const SyncProgress: React.FC<{
-  progress: number | null;
-  preparing: boolean;
-}> = ({ progress, preparing }) => {
-  const percent = progress === null ? null : Math.round(progress * 100);
-  if (!preparing && percent !== null && percent < 100) {
+  state: Extract<ConsumerSyncState, { kind: 'syncing' }>;
+}> = ({ state }) => {
+  const stage = getSyncProgressStage(state);
+  if (stage === 'syncing' && state.progress !== null) {
+    // Floor, so a feed that is still behind never reads as 100%.
+    const percent = Math.floor(state.progress * 100);
     return (
       <EuiProgress
         value={percent}
@@ -207,11 +210,11 @@ const SyncProgress: React.FC<{
         textAlign='right'
         data-test-subj='ctiFeedSyncProgressCaption'
       >
-        {preparing
+        {stage === 'preparing'
           ? i18n.translate('wazuhCheckUpdates.ctiFeed.sync.preparing', {
               defaultMessage: 'Preparing the new content',
             })
-          : percent === null
+          : stage === 'downloading'
           ? i18n.translate('wazuhCheckUpdates.ctiFeed.sync.downloading', {
               defaultMessage: 'Downloading content',
             })
@@ -303,10 +306,7 @@ const FeedRow: React.FC<{
       {state.kind === 'syncing' || hasFeedContent(consumer.type) ? (
         <div className='ctiFeed__feedRowFooter'>
           {state.kind === 'syncing' ? (
-            <SyncProgress
-              progress={state.progress}
-              preparing={state.preparing}
-            />
+            <SyncProgress state={state} />
           ) : (
             <FeedContentLine
               feedType={consumer.type}
@@ -350,8 +350,10 @@ export interface FeedSyncPanelProps {
    * summary says the new content is coming instead of "up to date".
    */
   planChangePending?: boolean;
-  /** Name of the plan the environment is on, for the plan change summary. */
+  /** Name of the plan the deployment is on, for the plan change summary. */
   planName?: string;
+  /** Whether that plan is the public one: the change then goes back to the Open Feed. */
+  planIsPublic?: boolean;
 }
 
 export const FeedSyncPanel: React.FC<FeedSyncPanelProps> = ({
@@ -370,6 +372,7 @@ export const FeedSyncPanel: React.FC<FeedSyncPanelProps> = ({
   contentLoading = false,
   planChangePending = false,
   planName,
+  planIsPublic = false,
 }) => {
   // Feeds that read as done or idle, while a change is still to come.
   const settled = summary === 'upToDate' || summary === 'pending';
@@ -452,7 +455,7 @@ export const FeedSyncPanel: React.FC<FeedSyncPanelProps> = ({
           <EuiText size='s' color='subdued'>
             {i18n.translate('wazuhCheckUpdates.ctiFeed.sync.description', {
               defaultMessage:
-                'The sync state of each feed and the content it delivered to this environment. Content you create yourself is not counted.',
+                'The sync state of each feed and the content it delivered to this deployment.',
             })}
           </EuiText>
         </EuiFlexItem>
@@ -539,13 +542,21 @@ export const FeedSyncPanel: React.FC<FeedSyncPanelProps> = ({
                 color='subdued'
                 data-test-subj='ctiFeedSyncPlanChangePending'
               >
-                {i18n.translate(
-                  'wazuhCheckUpdates.ctiFeed.sync.planChangePendingDescription',
-                  {
-                    defaultMessage:
-                      'The plan of this environment changed in the Wazuh Console. The indexer switches the feeds to the new plan at its next sync, which can take several minutes; until then, the feeds below keep the content of the previous plan.',
-                  },
-                )}
+                {planIsPublic
+                  ? i18n.translate(
+                      'wazuhCheckUpdates.ctiFeed.sync.planChangePendingToOpenDescription',
+                      {
+                        defaultMessage:
+                          'This deployment now has the Open Feed. It switches at the next sync, which can take several minutes. Until then, the lists below still show the Professional Feed, and the content already delivered stays available.',
+                      },
+                    )
+                  : i18n.translate(
+                      'wazuhCheckUpdates.ctiFeed.sync.planChangePendingDescription',
+                      {
+                        defaultMessage:
+                          'This deployment now has the Professional Feed. It switches at the next sync, which can take several minutes. Until then, the lists below still show the Open Feed, and the content already delivered stays available.',
+                      },
+                    )}
               </EuiText>
             </>
           ) : null}
