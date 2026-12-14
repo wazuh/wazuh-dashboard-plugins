@@ -87,7 +87,7 @@ export const CtiFeedApp: React.FC<CtiFeedAppProps> = ({
             'wazuhCheckUpdates.ctiFeed.page.description',
             {
               defaultMessage:
-                'Manage your Wazuh Cyber Threat Intelligence feeds, monitor their sync status, and explore the threat intelligence available in this environment.',
+                'Manage your Wazuh Cyber Threat Intelligence feeds, monitor their sync status, and explore the threat intelligence available in this deployment.',
             },
           )}
           rightSideItems={[
