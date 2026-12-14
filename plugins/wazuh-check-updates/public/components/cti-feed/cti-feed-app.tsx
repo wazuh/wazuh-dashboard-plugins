@@ -75,12 +75,6 @@ export const CtiFeedApp: React.FC<CtiFeedAppProps> = ({
   const plan = ctiFlowState.getSubscription()?.message?.plan;
   const planChangePending = isPlanChangePending(sync.consumers, plan);
 
-  // The status read turns the card to Open feed; the change above refreshes the feeds.
-  const refetchStatus = registration.refetchStatus;
-  const onRegistrationCleared = useCallback(() => {
-    void refetchStatus();
-  }, [refetchStatus]);
-
   return (
     <EuiPage paddingSize='l' className='ctiFeed' data-test-subj='ctiFeedApp'>
       <EuiPageBody>
@@ -149,7 +143,6 @@ export const CtiFeedApp: React.FC<CtiFeedAppProps> = ({
               loading={registration.loading}
               deviceFlowActive={registration.deviceFlowActive}
               onOpenRegistration={registration.openModal}
-              onRegistrationCleared={onRegistrationCleared}
             />
           </EuiFlexItem>
           <EuiFlexItem grow={3}>
