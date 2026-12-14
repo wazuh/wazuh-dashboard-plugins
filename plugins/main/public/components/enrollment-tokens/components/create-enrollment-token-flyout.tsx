@@ -31,6 +31,7 @@ import {
   EuiSwitch,
   EuiText,
   EuiTitle,
+  EuiToolTip,
 } from '@elastic/eui';
 import {
   UnsavedChangesGuardedFlyout,
@@ -64,6 +65,7 @@ import {
   useClearPrefilledAddressOutsideCertificate,
 } from './address-outside-certificate-warning';
 import { AddressCoveredByWildcardNotice } from './address-covered-by-wildcard-notice';
+import { getEmbedCaSetting } from '../utils/embed-ca-setting';
 
 interface CreateEnrollmentTokenFlyoutProps {
   /* Called with `true` once a token was minted, so the listing behind the
@@ -92,8 +94,13 @@ const CreateEnrollmentTokenFlyoutContent = ({
   const [isMinting, setIsMinting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /* Not part of the validated form state: plain booleans with no validation of
-  their own. */
-  const [embedCa, setEmbedCa] = useState(false);
+  their own. Embed CA starts where the settings put it, and a value forced in the
+  configuration file locks it. */
+  const [embedCaSetting] = useState(getEmbedCaSetting);
+  const { disabledReason: embedCaLockReason } = getOverriddenFieldProps(
+    embedCaSetting.isOverridden,
+  );
+  const [embedCa, setEmbedCa] = useState(embedCaSetting.value);
   const [noCredential, setNoCredential] = useState(false);
   /* Reported by the address input once loaded; empty while loading or when
   they cannot be loaded, which leaves nothing to compare the address with. */
@@ -129,7 +136,8 @@ const CreateEnrollmentTokenFlyoutContent = ({
     minted here points the agent at the same endpoint as one minted there. */
     port: {
       type: 'text',
-      initialValue: configuration['enrollment.port'] || '',
+      /* A port forced unquoted in the configuration file arrives as a number. */
+      initialValue: String(configuration['enrollment.port'] || ''),
       ...getOverriddenFieldProps(overrides.port),
       validate: getWazuhCorePlugin().SettingsValidator.serverEndpointPort,
     },
@@ -166,14 +174,16 @@ const CreateEnrollmentTokenFlyoutContent = ({
     doChanges,
   );
 
-  /* A field moved away from the value it was offered with, or either switch
-  turned on, is work that closing the flyout would throw away. Once the token
+  /* A field or a switch moved away from the value it was offered with is work
+  that closing the flyout would throw away. Once the token
   is minted the form is gone and there is nothing left to lose, so the
   confirmation stops getting in the way of the one screen the user has to close
   to carry on. */
   const hasUnsavedChanges =
     !mintedToken &&
-    (Object.keys(changed).length > 0 || embedCa || noCredential);
+    (Object.keys(changed).length > 0 ||
+      embedCa !== embedCaSetting.value ||
+      noCredential);
 
   useReportUnsavedChanges(hasUnsavedChanges);
 
@@ -495,16 +505,19 @@ const CreateEnrollmentTokenFlyoutContent = ({
               )}
               fullWidth
             >
-              <EuiSwitch
-                label={i18n.translate(
-                  'wazuh.enrollmentTokens.createEnrollmentTokenFlyout.embedCaSwitch',
-                  {
-                    defaultMessage: 'Carry the CA certificate in the token',
-                  },
-                )}
-                checked={embedCa}
-                onChange={event => setEmbedCa(event.target.checked)}
-              />
+              <EuiToolTip content={embedCaLockReason}>
+                <EuiSwitch
+                  label={i18n.translate(
+                    'wazuh.enrollmentTokens.createEnrollmentTokenFlyout.embedCaSwitch',
+                    {
+                      defaultMessage: 'Carry the CA certificate in the token',
+                    },
+                  )}
+                  checked={embedCa}
+                  disabled={embedCaSetting.isOverridden}
+                  onChange={event => setEmbedCa(event.target.checked)}
+                />
+              </EuiToolTip>
             </EuiFormRow>
             <EuiSpacer size='m' />
             <EuiFormRow

@@ -170,7 +170,8 @@ export const RegisterAgent = compose(
     generated command and the agent applies its own defaults. */
     serverPort: {
       type: 'text',
-      initialValue: configuration['enrollment.port'] || '',
+      /* A port forced unquoted in the configuration file arrives as a number. */
+      initialValue: String(configuration['enrollment.port'] || ''),
       ...getOverriddenFieldProps(serverEndpointOverrides.port),
       validate: getWazuhCorePlugin().SettingsValidator.serverEndpointPort,
     },

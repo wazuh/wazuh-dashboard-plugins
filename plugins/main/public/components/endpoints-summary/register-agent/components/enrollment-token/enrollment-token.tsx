@@ -40,6 +40,8 @@ import { enrollmentTokens } from '../../../../../utils/applications';
 import NavigationService from '../../../../../react-services/navigation-service';
 import { formatUIDate } from '../../../../../react-services/time-service';
 import { getEnrollmentTokenStatus } from '../../../../enrollment-tokens/utils/token-status';
+import { getEmbedCaSetting } from '../../../../enrollment-tokens/utils/embed-ca-setting';
+import { getOverriddenFieldProps } from '../../../../common/remember-server-endpoint';
 import { getToasts } from '../../../../../kibana-services';
 import '../group-input/group-input.scss';
 
@@ -160,8 +162,14 @@ const EnrollmentTokenInput = ({
   const [isRevoking, setIsRevoking] = useState(false);
   const [revokeError, setRevokeError] = useState<string | null>(null);
   /* Not part of the validated form state: plain booleans with no validation of
-  their own, both off because that is what the manager defaults to. */
-  const [embedCa, setEmbedCa] = useState(false);
+  their own. Without credential is off because that is what the manager defaults
+  to; Embed CA starts where the settings put it, and a value forced in the
+  configuration file locks it. */
+  const [embedCaSetting] = useState(getEmbedCaSetting);
+  const { disabledReason: embedCaLockReason } = getOverriddenFieldProps(
+    embedCaSetting.isOverridden,
+  );
+  const [embedCa, setEmbedCa] = useState(embedCaSetting.value);
   const [noCredential, setNoCredential] = useState(false);
   /* The token minted on this step is held here as well as handed up, so that
   leaving the tab and coming back restores it. The server returns the token text
@@ -494,6 +502,7 @@ const EnrollmentTokenInput = ({
           the operator asks for the rest. */}
           <AdvancedOptions
             fields={TOKEN_REQUEST_FIELDS.map(name => formFields[name])}
+            hasPresetValue={embedCaSetting.value}
           >
             <EuiFlexGroup wrap>
               <EuiFlexItem grow={true} className='registerAgentFormColumn'>
@@ -660,16 +669,20 @@ const EnrollmentTokenInput = ({
                     },
                   )}
                 >
-                  <EuiSwitch
-                    label={i18n.translate(
-                      'wazuh.endpointsSummary.enrollmentTokenInput.embedCaSwitch',
-                      {
-                        defaultMessage: 'Carry the CA certificate in the token',
-                      },
-                    )}
-                    checked={embedCa}
-                    onChange={event => setEmbedCa(event.target.checked)}
-                  />
+                  <EuiToolTip content={embedCaLockReason}>
+                    <EuiSwitch
+                      label={i18n.translate(
+                        'wazuh.endpointsSummary.enrollmentTokenInput.embedCaSwitch',
+                        {
+                          defaultMessage:
+                            'Carry the CA certificate in the token',
+                        },
+                      )}
+                      checked={embedCa}
+                      disabled={embedCaSetting.isOverridden}
+                      onChange={event => setEmbedCa(event.target.checked)}
+                    />
+                  </EuiToolTip>
                 </EuiFormRow>
               </EuiFlexItem>
               <EuiFlexItem grow={true} className='registerAgentFormColumn'>
