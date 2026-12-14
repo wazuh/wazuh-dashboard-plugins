@@ -99,6 +99,16 @@ The **Remember address, port, and path prefix** switch saves the three values as
 same way the switch of **Deploy new agent** does, so the next visit to either view is prefilled with
 them.
 
+The **Embed CA** switch starts on when the `enrollment.embed_ca` setting is on, here and in
+**Deploy new agent**, and it can still be turned off for a single token. To make every token carry
+the certificate authority, force the setting in `opensearch_dashboards.yml`:
+
+```yml
+uiSettings.overrides.enrollment.embed_ca: true
+```
+
+A forced value locks the switch in both views, with a tooltip saying why.
+
 When the token is minted, the panel replaces the form with the result: the **token text**, the
 **ID**, the **address** and the **expiry**. This is the only moment the token text is available.
 Copy it before closing the panel.

@@ -15,6 +15,8 @@ let mockAppConfig: Record<string, string> = {};
 let mockAddressError: (value: string) => string | undefined = () => undefined;
 
 const mockSetSetting = jest.fn();
+/* The UI settings read directly rather than through the app config. */
+let mockUiSettings: Record<string, unknown> = {};
 /* The settings forced through `uiSettings.overrides`. */
 let mockOverridden: string[] = [];
 
@@ -31,6 +33,8 @@ jest.mock(
 
 jest.mock('../../../kibana-services', () => ({
   getUiSettings: () => ({
+    get: (key: string, defaultValue?: unknown) =>
+      mockUiSettings[key] ?? defaultValue,
     set: mockSetSetting,
     isOverridden: (key: string) => mockOverridden.includes(key),
   }),
@@ -118,6 +122,7 @@ beforeEach(() => {
   mockSetSetting.mockReset();
   mockSetSetting.mockResolvedValue(true);
   mockAppConfig = {};
+  mockUiSettings = {};
   mockOverridden = [];
   mockAddressError = () => undefined;
   createToken.mockReset();
@@ -179,6 +184,58 @@ describe('CreateEnrollmentTokenFlyout', () => {
     expect(request).toEqual(
       expect.objectContaining({ embedCa: true, noCredential: false }),
     );
+  });
+
+  /* The settings decide where the switch starts, and forcing the setting in the
+  configuration file is how every token is made to carry the CA. */
+  describe('Embed CA setting', () => {
+    it('starts the switch on when the setting is on, and mints with it', async () => {
+      mockUiSettings = { 'enrollment.embed_ca': true };
+      renderFlyout();
+      expect(embedCaSwitch()).toBeChecked();
+      expect(embedCaSwitch()).not.toBeDisabled();
+
+      const request = await mint();
+      expect(request).toEqual(expect.objectContaining({ embedCa: true }));
+    });
+
+    it('lets a token leave the CA out while the setting is not forced', async () => {
+      mockUiSettings = { 'enrollment.embed_ca': true };
+      renderFlyout();
+      fireEvent.click(embedCaSwitch());
+
+      const request = await mint();
+      expect(request).toEqual(expect.objectContaining({ embedCa: false }));
+    });
+
+    it.each([true, false])(
+      'locks the switch to a forced %s and mints with it',
+      async value => {
+        mockUiSettings = { 'enrollment.embed_ca': value };
+        mockOverridden = ['enrollment.embed_ca'];
+        renderFlyout();
+        expect(embedCaSwitch()).toBeDisabled();
+        expect(embedCaSwitch()).toHaveAttribute('aria-checked', String(value));
+
+        const request = await mint();
+        expect(request).toEqual(expect.objectContaining({ embedCa: value }));
+      },
+    );
+
+    it('explains why the switch is locked', async () => {
+      mockOverridden = ['enrollment.embed_ca'];
+      renderFlyout();
+
+      fireEvent.mouseOver(
+        screen.getByText('Carry the CA certificate in the token'),
+      );
+
+      expect(
+        await screen.findByText(
+          'This value is set in the dashboard configuration file and cannot be changed here.',
+        ),
+      ).toBeInTheDocument();
+    });
   });
 
   describe('endpoint defaults', () => {
@@ -433,6 +490,26 @@ describe('CreateEnrollmentTokenFlyout', () => {
       );
     });
 
+    /* YAML reads an unquoted port as a number, which the text input has to
+    show and the mint request has to carry as the text it validates. */
+    it('takes a port forced as a number', async () => {
+      mockAppConfig = {
+        'enrollment.dns': 'manager.example.com',
+        'enrollment.port': 443 as unknown as string,
+      };
+      mockOverridden = ['enrollment.port'];
+      renderFlyout();
+
+      expect(portInput()).toHaveValue('443');
+      fireEvent.click(
+        screen.getByText('Create').closest('button') as HTMLElement,
+      );
+      await waitFor(() => expect(createToken).toHaveBeenCalled());
+      expect(createToken.mock.calls[0][0]).toEqual(
+        expect.objectContaining({ port: '443' }),
+      );
+    });
+
     it('explains why a forced input is locked', async () => {
       mockAppConfig = { 'enrollment.port': '443' };
       mockOverridden = ['enrollment.port'];
@@ -565,6 +642,27 @@ describe('CreateEnrollmentTokenFlyout', () => {
     /* The switches are held outside the validated form state, so their dirty
     check is a separate one that could be forgotten. */
     it('asks after only a switch was turned on', () => {
+      const onClose = renderFlyout();
+      fireEvent.click(embedCaSwitch());
+
+      closeFlyout();
+      expect(confirmationIsOpen()).toBe(true);
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    /* A switch the settings start on is the value it was offered with, the
+    same as a prefilled field. */
+    it('closes without asking while the switch keeps its preset value', () => {
+      mockUiSettings = { 'enrollment.embed_ca': true };
+      const onClose = renderFlyout();
+
+      closeFlyout();
+      expect(confirmationIsOpen()).toBe(false);
+      expect(onClose).toHaveBeenCalledWith(false);
+    });
+
+    it('asks after a preset switch was turned off', () => {
+      mockUiSettings = { 'enrollment.embed_ca': true };
       const onClose = renderFlyout();
       fireEvent.click(embedCaSwitch());
 
