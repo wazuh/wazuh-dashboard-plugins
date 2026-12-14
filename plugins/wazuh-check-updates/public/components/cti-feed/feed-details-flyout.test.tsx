@@ -61,7 +61,10 @@ describe('FeedDetailsFlyout', () => {
       },
     });
     (getWazuhCore as jest.Mock).mockReturnValue({
-      utils: { formatUIDate: (date: string) => `formatted ${date}` },
+      utils: {
+        formatUIDate: (date: string) => `formatted ${date}`,
+        webDocumentationLink: (path: string) => `https://docs.test/5.0/${path}`,
+      },
     });
   });
 
@@ -107,8 +110,16 @@ describe('FeedDetailsFlyout', () => {
       'The last sync failed',
     );
     expect(screen.getByTestId('ctiFeedDetailsState')).toHaveTextContent(
-      'public-iocs-5',
+      'search the indexer logs for the consumer public-iocs-5 and check the troubleshooting guide',
     );
+    const troubleshooting = screen.getByTestId(
+      'ctiFeedDetailsTroubleshootingLink',
+    );
+    expect(troubleshooting).toHaveAttribute(
+      'href',
+      'https://docs.test/5.0/wazuh-cti/troubleshooting.html',
+    );
+    expect(troubleshooting).toHaveAttribute('target', '_blank');
     expect(screen.getByTestId('ctiFeedDetailsBehind')).toHaveTextContent(
       `${numberFormat.format(10000)} changes behind the feed`,
     );
@@ -118,6 +129,17 @@ describe('FeedDetailsFlyout', () => {
       '98',
     );
   });
+
+  test.each(['ready', 'running'])(
+    'links no troubleshooting guide when the sync did not fail (%s)',
+    status => {
+      renderFlyout({ status });
+
+      expect(
+        screen.queryByTestId('ctiFeedDetailsTroubleshootingLink'),
+      ).not.toBeInTheDocument();
+    },
+  );
 
   test('counts the changes a pending feed is missing', () => {
     renderFlyout({ local_offset: 989385 });

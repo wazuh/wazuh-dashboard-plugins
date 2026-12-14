@@ -9,7 +9,10 @@ jest.mock('../../plugin-services', () => ({
     },
   }),
   getWazuhCore: () => ({
-    utils: { formatUIDate: (date: string) => `formatted ${date}` },
+    utils: {
+      formatUIDate: (date: string) => `formatted ${date}`,
+      webDocumentationLink: (path: string) => `https://docs.test/5.0/${path}`,
+    },
   }),
 }));
 

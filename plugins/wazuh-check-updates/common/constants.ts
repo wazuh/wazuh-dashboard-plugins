@@ -139,3 +139,9 @@ export const enum ctiContentUpdateReasons {
  * plugin links the same page (`DOCS_PATHS.ctiExplorer`).
  */
 export const CTI_DOCS_PATH = 'wazuh-cti/index.html';
+
+/**
+ * Troubleshooting page of the threat intelligence documentation, relative to the documentation
+ * of the version (build the URL with `webDocumentationLink` of the core plugin).
+ */
+export const CTI_TROUBLESHOOTING_DOCS_PATH = 'wazuh-cti/troubleshooting.html';

@@ -1,5 +1,6 @@
 import React from 'react';
 import { i18n } from '@osd/i18n';
+import { FormattedMessage } from '@osd/i18n/react';
 import {
   EuiButtonEmpty,
   EuiButtonIcon,
@@ -20,6 +21,8 @@ import {
   EuiTitle,
 } from '@elastic/eui';
 import type { CtiConsumer } from '../../../common/cti-consumers';
+import { CTI_TROUBLESHOOTING_DOCS_PATH } from '../../../common/constants';
+import { getWazuhCore } from '../../plugin-services';
 import { isHttpsUrl } from '../../../common/cti-verification-links';
 import {
   ConsumerSyncState,
@@ -41,7 +44,7 @@ interface StateExplanation {
   color: 'success' | 'primary' | 'warning' | 'danger';
   iconType: string;
   title: string;
-  body: string;
+  body: React.ReactNode;
 }
 
 function getStateExplanation(
@@ -128,13 +131,30 @@ function getStateExplanation(
           'wazuhCheckUpdates.ctiFeed.details.state.failedTitle',
           { defaultMessage: 'The last sync failed' },
         ),
-        body: i18n.translate(
-          'wazuhCheckUpdates.ctiFeed.details.state.failedBody',
-          {
-            defaultMessage:
-              'Detection keeps using the content already synced. Use Check for updates to try again. If it keeps failing, search the indexer logs for the consumer {name}.',
-            values: { name: consumer.name },
-          },
+        body: (
+          <FormattedMessage
+            id='wazuhCheckUpdates.ctiFeed.details.state.failedBody'
+            defaultMessage='Detection keeps using the content already synced. Use Check for updates to try again. If it keeps failing, search the indexer logs for the consumer {name} and check the {troubleshootingLink}.'
+            values={{
+              name: consumer.name,
+              troubleshootingLink: (
+                <EuiLink
+                  href={getWazuhCore().utils.webDocumentationLink(
+                    CTI_TROUBLESHOOTING_DOCS_PATH,
+                  )}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  external
+                  data-test-subj='ctiFeedDetailsTroubleshootingLink'
+                >
+                  <FormattedMessage
+                    id='wazuhCheckUpdates.ctiFeed.details.state.troubleshootingLink'
+                    defaultMessage='troubleshooting guide'
+                  />
+                </EuiLink>
+              ),
+            }}
+          />
         ),
       };
     default:
