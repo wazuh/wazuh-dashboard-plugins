@@ -14,6 +14,12 @@ describe('PlanCards', () => {
     expect(open).toHaveAttribute('data-current', 'true');
     expect(within(open).queryByText('Included')).toBeNull();
     expect(professional).toHaveAttribute('data-current', 'false');
+    expect(
+      screen.getByTestId('ctiFeedPlanCardCurrent-open'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('ctiFeedPlanCardCurrent-professional'),
+    ).toBeNull();
   });
 
   test('marks the Professional feed as the current plan, the Open one as included', () => {
@@ -23,6 +29,10 @@ describe('PlanCards', () => {
     const professional = screen.getByTestId('ctiFeedPlanCard-professional');
     expect(professional).toHaveAttribute('data-current', 'true');
     expect(within(open).getByText('Included')).toBeInTheDocument();
+    expect(
+      within(professional).getByLabelText('Current plan'),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('ctiFeedPlanCardCurrent-open')).toBeNull();
     expect(professional).toHaveTextContent(
       'Early access to fresh IOCs, rules, decoders, and CVEs.',
     );

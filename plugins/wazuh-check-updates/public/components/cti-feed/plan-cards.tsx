@@ -5,6 +5,7 @@ import {
   EuiBadge,
   EuiFlexGroup,
   EuiFlexItem,
+  EuiIcon,
   EuiLink,
   EuiPanel,
   EuiSpacer,
@@ -27,6 +28,12 @@ const PROFESSIONAL_FEED_DESCRIPTION = i18n.translate(
   {
     defaultMessage: 'Early access to fresh IOCs, rules, decoders, and CVEs.',
   },
+);
+
+/** Name of the check that marks the plan of this deployment, for screen readers. */
+const CURRENT_PLAN_LABEL = i18n.translate(
+  'wazuhCheckUpdates.ctiFeed.subscription.plans.currentLabel',
+  { defaultMessage: 'Current plan' },
 );
 
 export type FeedPlan = 'open' | 'professional';
@@ -66,9 +73,26 @@ const PlanCard: React.FC<PlanCardProps> = ({
       wrap
     >
       <EuiFlexItem grow={false}>
-        <EuiTitle size='xs'>
-          <h4>{title}</h4>
-        </EuiTitle>
+        <EuiFlexGroup gutterSize='s' alignItems='center' responsive={false}>
+          {current ? (
+            <EuiFlexItem grow={false}>
+              <span
+                className='ctiFeed__badgeIcon ctiFeed__badgeIcon--success ctiFeed__badgeIcon--small'
+                data-test-subj={`ctiFeedPlanCardCurrent-${plan}`}
+              >
+                <EuiIcon
+                  type='checkInCircleFilled'
+                  aria-label={CURRENT_PLAN_LABEL}
+                />
+              </span>
+            </EuiFlexItem>
+          ) : null}
+          <EuiFlexItem grow={false}>
+            <EuiTitle size='xs'>
+              <h4>{title}</h4>
+            </EuiTitle>
+          </EuiFlexItem>
+        </EuiFlexGroup>
       </EuiFlexItem>
       {!current && idleBadge ? (
         <EuiFlexItem grow={false}>

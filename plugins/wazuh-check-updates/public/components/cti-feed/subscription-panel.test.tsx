@@ -73,9 +73,8 @@ describe('SubscriptionPanel', () => {
   test('offers to register and compares the plans when not registered', () => {
     const { onOpenRegistration } = renderPanel();
 
-    expect(screen.getByTestId('ctiFeedSubscriptionTitle')).toHaveTextContent(
-      'Open Feed',
-    );
+    // The plan cards name the plan: the header keeps only the status.
+    expect(screen.queryByTestId('ctiFeedSubscriptionTitle')).toBeNull();
     expect(screen.getByTestId('ctiFeedSubscriptionStatus')).toHaveTextContent(
       'Not registered',
     );
@@ -133,7 +132,7 @@ describe('SubscriptionPanel', () => {
     expect(screen.queryByTestId('ctiFeedSubscriptionUnreachable')).toBeNull();
   });
 
-  test('shows the plan name once registered', () => {
+  test('shows the status, not the plan name, once registered', () => {
     ctiFlowState.setSubscription({
       status: 200,
       message: {
@@ -144,11 +143,9 @@ describe('SubscriptionPanel', () => {
 
     renderPanel({ statusCTI: SUCCESS });
 
-    expect(screen.getByTestId('ctiFeedSubscriptionTitle')).toHaveTextContent(
-      'Pro Plan Feed',
-    );
+    expect(screen.queryByTestId('ctiFeedSubscriptionTitle')).toBeNull();
     expect(screen.getByTestId('ctiFeedSubscriptionStatus')).toHaveTextContent(
-      'Active',
+      'Registered',
     );
     expect(screen.queryByTestId('ctiFeedSubscriptionAction')).toBeNull();
   });
@@ -164,9 +161,7 @@ describe('SubscriptionPanel', () => {
 
     renderPanel({ statusCTI: SUCCESS });
 
-    expect(screen.getByTestId('ctiFeedSubscriptionTitle')).toHaveTextContent(
-      'Open Feed',
-    );
+    expect(screen.queryByTestId('ctiFeedSubscriptionTitle')).toBeNull();
     expect(screen.getByTestId('ctiFeedSubscriptionStatus')).toHaveTextContent(
       'Registered',
     );
@@ -232,11 +227,12 @@ describe('SubscriptionPanel', () => {
     expect(screen.queryByTestId('ctiFeedPlanCards')).toBeNull();
   });
 
-  test('falls back to a generic title when the plan is unknown', () => {
+  test('shows only the status when the plan is unknown', () => {
     renderPanel({ statusCTI: SUCCESS });
 
-    expect(screen.getByTestId('ctiFeedSubscriptionTitle')).toHaveTextContent(
-      'Wazuh CTI subscription',
+    expect(screen.queryByTestId('ctiFeedSubscriptionTitle')).toBeNull();
+    expect(screen.getByTestId('ctiFeedSubscriptionHeader')).toHaveTextContent(
+      'Registered',
     );
   });
 
@@ -312,7 +308,7 @@ describe('SubscriptionPanel', () => {
     expect(details).not.toHaveTextContent('Registered');
   });
 
-  test('shows the registration date in the header, under the plan', () => {
+  test('shows the registration date in the header, next to the status', () => {
     ctiFlowState.setSubscription({
       status: 200,
       message: {
@@ -326,9 +322,7 @@ describe('SubscriptionPanel', () => {
 
     expect(
       screen.getByTestId('ctiFeedSubscriptionRegisteredAt'),
-    ).toHaveTextContent(
-      `Registered ${moment('2026-02-01T10:00:00Z').format('ll')}`,
-    );
+    ).toHaveTextContent(`Since ${moment('2026-02-01T10:00:00Z').format('ll')}`);
   });
 
   test('shows no registration date when the console did not report one', () => {

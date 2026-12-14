@@ -47,8 +47,11 @@ type Tone = 'success' | 'warning' | 'danger' | 'primary';
 
 interface SubscriptionView {
   tone: Tone;
-  iconType: string;
-  title: string;
+  /**
+   * Icon and title of the state. A state that shows the plan cards has none: the cards
+   * already name the plan, so the header keeps only the registration status.
+   */
+  heading?: { iconType: string; title: string };
   status: string;
   description: string;
   /** Opens the registration flow; a registered environment has none. */
@@ -88,30 +91,10 @@ function getSubscriptionView(
     case 'registered':
       return {
         tone: 'success',
-        iconType: 'checkInCircleFilled',
-        title: plan?.name
-          ? i18n.translate(
-              'wazuhCheckUpdates.ctiFeed.subscription.registeredPlanTitle',
-              {
-                defaultMessage: '{planName} Feed',
-                values: { planName: plan.name },
-              },
-            )
-          : i18n.translate(
-              'wazuhCheckUpdates.ctiFeed.subscription.registeredTitle',
-              { defaultMessage: 'Wazuh CTI subscription' },
-            ),
-        // A paid plan is active on the deployment; a public one only shows it is registered.
-        status:
-          plan && !plan.is_public
-            ? i18n.translate(
-                'wazuhCheckUpdates.ctiFeed.subscription.activeStatus',
-                { defaultMessage: 'Active' },
-              )
-            : i18n.translate(
-                'wazuhCheckUpdates.ctiFeed.subscription.registeredStatus',
-                { defaultMessage: 'Registered' },
-              ),
+        status: i18n.translate(
+          'wazuhCheckUpdates.ctiFeed.subscription.registeredStatus',
+          { defaultMessage: 'Registered' },
+        ),
         // A public plan is the Open feed: suggest upgrading to the Professional one.
         description: plan?.is_public
           ? i18n.translate(
@@ -143,11 +126,13 @@ function getSubscriptionView(
     case 'pending':
       return {
         tone: 'warning',
-        iconType: 'clock',
-        title: i18n.translate(
-          'wazuhCheckUpdates.ctiFeed.subscription.pendingTitle',
-          { defaultMessage: 'Registration pending' },
-        ),
+        heading: {
+          iconType: 'clock',
+          title: i18n.translate(
+            'wazuhCheckUpdates.ctiFeed.subscription.pendingTitle',
+            { defaultMessage: 'Registration pending' },
+          ),
+        },
         status: i18n.translate(
           'wazuhCheckUpdates.ctiFeed.subscription.pendingStatus',
           { defaultMessage: 'Waiting for registration' },
@@ -169,8 +154,7 @@ function getSubscriptionView(
     case 'failed':
       return {
         tone: 'danger',
-        iconType: 'alert',
-        title: OPEN_FEED_TITLE,
+        heading: { iconType: 'alert', title: OPEN_FEED_TITLE },
         status: i18n.translate(
           'wazuhCheckUpdates.ctiFeed.subscription.failedStatus',
           { defaultMessage: 'Registration failed' },
@@ -192,11 +176,13 @@ function getSubscriptionView(
     case 'unreachable':
       return {
         tone: 'primary',
-        iconType: 'offline',
-        title: i18n.translate(
-          'wazuhCheckUpdates.ctiFeed.subscription.unreachableTitle',
-          { defaultMessage: 'Wazuh CTI subscription' },
-        ),
+        heading: {
+          iconType: 'offline',
+          title: i18n.translate(
+            'wazuhCheckUpdates.ctiFeed.subscription.unreachableTitle',
+            { defaultMessage: 'Wazuh CTI subscription' },
+          ),
+        },
         status: i18n.translate(
           'wazuhCheckUpdates.ctiFeed.subscription.unreachableStatus',
           { defaultMessage: 'Offline' },
@@ -214,8 +200,6 @@ function getSubscriptionView(
     default:
       return {
         tone: 'primary',
-        iconType: 'globe',
-        title: OPEN_FEED_TITLE,
         status: i18n.translate(
           'wazuhCheckUpdates.ctiFeed.subscription.notRegisteredStatus',
           { defaultMessage: 'Not registered' },
@@ -278,9 +262,17 @@ export const SubscriptionPanel: React.FC<SubscriptionPanelProps> = ({
         ? 'open'
         : 'professional'
       : null;
-  // When the Wazuh Console registered this environment, shown under the plan.
+  // When the Wazuh Console registered this environment, shown next to the status.
   const registeredAt = subscriptionMessage?.environment?.registered_at;
   const registeredDate = formatCtiDate(registeredAt);
+  const status = (
+    <EuiHealth
+      color={HEALTH_COLOR[view.tone]}
+      data-test-subj='ctiFeedSubscriptionStatus'
+    >
+      {view.status}
+    </EuiHealth>
+  );
 
   return (
     <EuiPanel
@@ -313,57 +305,64 @@ export const SubscriptionPanel: React.FC<SubscriptionPanelProps> = ({
         />
       ) : (
         <>
-          <EuiFlexGroup gutterSize='m' alignItems='center' responsive={false}>
-            <EuiFlexItem grow={false}>
-              <span
-                className={`ctiFeed__badgeIcon ctiFeed__badgeIcon--${view.tone}`}
-              >
-                <EuiIcon type={view.iconType} size='l' aria-hidden />
-              </span>
-            </EuiFlexItem>
-            <EuiFlexItem>
-              <EuiFlexGroup
-                gutterSize='s'
-                alignItems='center'
-                wrap
-                responsive={false}
-              >
-                <EuiFlexItem grow={false}>
-                  <EuiTitle size='s'>
-                    <h3 data-test-subj='ctiFeedSubscriptionTitle'>
-                      {view.title}
-                    </h3>
-                  </EuiTitle>
-                </EuiFlexItem>
-                <EuiFlexItem grow={false}>
-                  <EuiHealth
-                    color={HEALTH_COLOR[view.tone]}
-                    data-test-subj='ctiFeedSubscriptionStatus'
-                  >
-                    {view.status}
-                  </EuiHealth>
-                </EuiFlexItem>
-              </EuiFlexGroup>
+          {view.heading ? (
+            <EuiFlexGroup gutterSize='m' alignItems='center' responsive={false}>
+              <EuiFlexItem grow={false}>
+                <span
+                  className={`ctiFeed__badgeIcon ctiFeed__badgeIcon--${view.tone}`}
+                >
+                  <EuiIcon type={view.heading.iconType} size='l' aria-hidden />
+                </span>
+              </EuiFlexItem>
+              <EuiFlexItem>
+                <EuiFlexGroup
+                  gutterSize='s'
+                  alignItems='center'
+                  wrap
+                  responsive={false}
+                >
+                  <EuiFlexItem grow={false}>
+                    <EuiTitle size='s'>
+                      <h3 data-test-subj='ctiFeedSubscriptionTitle'>
+                        {view.heading.title}
+                      </h3>
+                    </EuiTitle>
+                  </EuiFlexItem>
+                  <EuiFlexItem grow={false}>{status}</EuiFlexItem>
+                </EuiFlexGroup>
+              </EuiFlexItem>
+            </EuiFlexGroup>
+          ) : (
+            <EuiFlexGroup
+              gutterSize='m'
+              alignItems='center'
+              wrap
+              responsive={false}
+              data-test-subj='ctiFeedSubscriptionHeader'
+            >
+              <EuiFlexItem grow={false}>{status}</EuiFlexItem>
               {registered && registeredDate && registeredAt ? (
-                <EuiText size='s' color='subdued'>
-                  <EuiToolTip content={formatCtiTimestamp(registeredAt)}>
-                    <time
-                      dateTime={registeredAt}
-                      data-test-subj='ctiFeedSubscriptionRegisteredAt'
-                    >
-                      {i18n.translate(
-                        'wazuhCheckUpdates.ctiFeed.subscription.registeredOn',
-                        {
-                          defaultMessage: 'Registered {date}',
-                          values: { date: registeredDate },
-                        },
-                      )}
-                    </time>
-                  </EuiToolTip>
-                </EuiText>
+                <EuiFlexItem grow={false}>
+                  <EuiText size='s' color='subdued'>
+                    <EuiToolTip content={formatCtiTimestamp(registeredAt)}>
+                      <time
+                        dateTime={registeredAt}
+                        data-test-subj='ctiFeedSubscriptionRegisteredAt'
+                      >
+                        {i18n.translate(
+                          'wazuhCheckUpdates.ctiFeed.subscription.registeredOn',
+                          {
+                            defaultMessage: 'Since {date}',
+                            values: { date: registeredDate },
+                          },
+                        )}
+                      </time>
+                    </EuiToolTip>
+                  </EuiText>
+                </EuiFlexItem>
               ) : null}
-            </EuiFlexItem>
-          </EuiFlexGroup>
+            </EuiFlexGroup>
+          )}
           <EuiSpacer size='m' />
           <EuiText size='s' color='subdued'>
             <p>{view.description}</p>
