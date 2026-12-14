@@ -126,7 +126,7 @@ export const PlanCards: React.FC<PlanCardsProps> = ({ currentPlan }) => (
     <EuiText size='xs' color='subdued' data-test-subj='ctiFeedPlanCardsCompare'>
       <FormattedMessage
         id='wazuhCheckUpdates.ctiFeed.subscription.plans.compare'
-        defaultMessage='You can view the specifications and plan details for each feed on the {feedsLink} page.'
+        defaultMessage='You can view the specifications and plan details for each feed {feedsLink}.'
         values={{
           feedsLink: (
             <EuiLink
@@ -138,7 +138,7 @@ export const PlanCards: React.FC<PlanCardsProps> = ({ currentPlan }) => (
             >
               <FormattedMessage
                 id='wazuhCheckUpdates.ctiFeed.subscription.plans.feedsLink'
-                defaultMessage='Feeds'
+                defaultMessage='here'
               />
             </EuiLink>
           ),

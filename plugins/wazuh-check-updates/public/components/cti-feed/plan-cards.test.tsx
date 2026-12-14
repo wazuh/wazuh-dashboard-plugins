@@ -36,9 +36,12 @@ describe('PlanCards', () => {
 
     const compare = screen.getByTestId('ctiFeedPlanCardsCompare');
     expect(compare).toHaveTextContent(
-      'You can view the specifications and plan details for each feed on the Feeds',
+      'You can view the specifications and plan details for each feed here',
     );
-    expect(compare).toHaveTextContent(/page\.$/);
+    expect(compare).toHaveTextContent(/\.$/);
+    expect(screen.getByTestId('ctiFeedPlanCardsFeedsLink')).toHaveTextContent(
+      'here',
+    );
     expect(compare).not.toHaveTextContent('Wazuh Console');
     expect(screen.getByTestId('ctiFeedPlanCardsFeedsLink')).toHaveAttribute(
       'href',
