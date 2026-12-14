@@ -178,7 +178,7 @@ export const SubscriptionDetails: React.FC<SubscriptionDetailsProps> = ({
     rows.push({
       title: i18n.translate(
         'wazuhCheckUpdates.ctiFeed.subscription.details.environment',
-        { defaultMessage: 'Environment' },
+        { defaultMessage: 'Deployment' },
       ),
       description: (
         <OneLine tooltip={environment.name}>
@@ -207,12 +207,12 @@ export const SubscriptionDetails: React.FC<SubscriptionDetailsProps> = ({
   if (environmentUid) {
     const copyLabel = i18n.translate(
       'wazuhCheckUpdates.ctiFeed.subscription.details.copyEnvironmentId',
-      { defaultMessage: 'Copy environment ID' },
+      { defaultMessage: 'Copy deployment ID' },
     );
     rows.push({
       title: i18n.translate(
         'wazuhCheckUpdates.ctiFeed.subscription.details.environmentId',
-        { defaultMessage: 'Environment ID' },
+        { defaultMessage: 'Deployment ID' },
       ),
       description: (
         <EuiFlexGroup gutterSize='xs' alignItems='center' responsive={false}>

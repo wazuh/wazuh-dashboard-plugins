@@ -24,7 +24,7 @@ describe('PlanCards', () => {
     expect(professional).toHaveAttribute('data-current', 'true');
     expect(within(open).getByText('Included')).toBeInTheDocument();
     expect(professional).toHaveTextContent(
-      'Early access to new vulnerabilities, IOCs, and rules.',
+      'Early access to fresh IOCs, rules, decoders, and CVEs.',
     );
     expect(open).toHaveTextContent(
       'Public rules, IOCs and vulnerabilities for every installation.',

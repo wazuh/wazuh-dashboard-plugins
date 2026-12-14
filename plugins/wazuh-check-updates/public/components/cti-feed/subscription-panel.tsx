@@ -93,7 +93,7 @@ function getSubscriptionView(
           ? i18n.translate(
               'wazuhCheckUpdates.ctiFeed.subscription.registeredPlanTitle',
               {
-                defaultMessage: '{planName} feed',
+                defaultMessage: '{planName} Feed',
                 values: { planName: plan.name },
               },
             )
@@ -101,24 +101,32 @@ function getSubscriptionView(
               'wazuhCheckUpdates.ctiFeed.subscription.registeredTitle',
               { defaultMessage: 'Wazuh CTI subscription' },
             ),
-        status: i18n.translate(
-          'wazuhCheckUpdates.ctiFeed.subscription.registeredStatus',
-          { defaultMessage: 'Registered' },
-        ),
+        // A paid plan is active on the deployment; a public one only shows it is registered.
+        status:
+          plan && !plan.is_public
+            ? i18n.translate(
+                'wazuhCheckUpdates.ctiFeed.subscription.activeStatus',
+                { defaultMessage: 'Active' },
+              )
+            : i18n.translate(
+                'wazuhCheckUpdates.ctiFeed.subscription.registeredStatus',
+                { defaultMessage: 'Registered' },
+              ),
         // A public plan is the Open feed: suggest upgrading to the Professional one.
         description: plan?.is_public
           ? i18n.translate(
               'wazuhCheckUpdates.ctiFeed.subscription.registeredOpenDescription',
               {
                 defaultMessage:
-                  'This environment is registered with Wazuh Cyber Threat Intelligence and receives the Open feed. Upgrade it to the Professional feed from the Wazuh Console to get new vulnerabilities, IOCs and rules faster.',
+                  'This deployment is linked to the Wazuh Console. You can add the Professional Feed.',
               },
             )
           : plan?.name
           ? i18n.translate(
               'wazuhCheckUpdates.ctiFeed.subscription.registeredDescription',
               {
-                defaultMessage: 'This environment is on the {planName} feed.',
+                defaultMessage:
+                  'This deployment has the {planName} Feed: early access to fresh IOCs, rules, decoders, and CVEs.',
                 values: { planName: plan.name },
               },
             )
@@ -216,7 +224,7 @@ function getSubscriptionView(
           'wazuhCheckUpdates.ctiFeed.subscription.notRegisteredDescription',
           {
             defaultMessage:
-              'This environment receives the Open feed. Register it with Wazuh Cyber Threat Intelligence to manage it from the Wazuh Console and upgrade to the Professional feed.',
+              'This deployment already receives the Open Feed. Register the deployment in the Wazuh Console to add the Professional Feed.',
           },
         ),
         action: i18n.translate(

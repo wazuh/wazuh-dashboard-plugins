@@ -35,8 +35,24 @@ jest.mock('@osd/i18n', () => ({
 }));
 
 jest.mock('@osd/i18n/react', () => ({
-  FormattedMessage: ({ defaultMessage }: { defaultMessage?: string }) => (
-    <span>{defaultMessage}</span>
+  // Puts each value in its {placeholder}, so the tests read the text users see.
+  FormattedMessage: ({
+    defaultMessage = '',
+    values = {},
+  }: {
+    defaultMessage?: string;
+    values?: Record<string, JSX.Element | string>;
+  }) => (
+    <span>
+      {defaultMessage.split(/(\{\w+\})/).map((part, index) => {
+        const key = part.slice(1, -1);
+        return (
+          <span key={index}>
+            {/^\{\w+\}$/.test(part) && key in values ? values[key] : part}
+          </span>
+        );
+      })}
+    </span>
   ),
   __esModule: true,
 }));
@@ -99,7 +115,7 @@ describe('ModalCti component', () => {
         refetchStatus={mockRefetchStatus}
       />,
     );
-    await screen.findByText('Wazuh XDR registration');
+    await screen.findByText('Register this deployment');
     expect(ctiFlowState.isModalOpen()).toBe(true);
 
     unmount();
@@ -115,14 +131,14 @@ describe('ModalCti component', () => {
       />,
     );
     expect(
-      await screen.findByText('Wazuh XDR registration'),
+      await screen.findByText('Register this deployment'),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Register' }),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        /Register it in the Wazuh Console to manage your instance/,
+        /Registration links the deployment to your Wazuh Console account/,
       ),
     ).toBeInTheDocument();
     expect(
@@ -156,7 +172,7 @@ describe('ModalCti component', () => {
       />,
     );
 
-    await screen.findByText('Your Wazuh XDR registration is complete');
+    await screen.findByText('This deployment is registered');
 
     act(() => {
       fireEvent.keyDown(document, { key: 'Escape' });
@@ -178,6 +194,61 @@ describe('ModalCti component', () => {
     expect(
       await screen.findByText('CTI temporarily unreachable'),
     ).toBeInTheDocument();
+  });
+
+  it('names the registered deployment and its feed on the success screen', async () => {
+    ctiFlowState.setSubscription({
+      message: {
+        plan: { name: 'Open', is_public: true },
+        is_registered: true,
+        environment: { name: 'prod-cluster' },
+      },
+      status: 200,
+    });
+
+    render(
+      <ModalCti
+        handleModalToggle={handleModalToggleMock}
+        statusCTI={{ status: statusCodes.SUCCESS, message: '' }}
+        refetchStatus={mockRefetchStatus}
+      />,
+    );
+
+    await screen.findByText(/is linked to your Wazuh Console account/);
+    expect(
+      document.querySelector(
+        '[data-test-subj="ctiRegistrationSuccessContent"]',
+      ),
+    ).toHaveTextContent(
+      'prod-cluster is linked to your Wazuh Console account. You can manage your deployment in the Wazuh Console',
+    );
+    expect(
+      document.querySelector('[data-test-subj="ctiRegistrationPlan"]'),
+    ).toHaveTextContent('Open Feed');
+  });
+
+  it('falls back to this deployment when the Wazuh Console sends no name', async () => {
+    ctiFlowState.setSubscription({
+      message: { plan: { name: 'Open', is_public: true }, is_registered: true },
+      status: 200,
+    });
+
+    render(
+      <ModalCti
+        handleModalToggle={handleModalToggleMock}
+        statusCTI={{ status: statusCodes.SUCCESS, message: '' }}
+        refetchStatus={mockRefetchStatus}
+      />,
+    );
+
+    await screen.findByText(/is linked to your Wazuh Console account/);
+    expect(
+      document.querySelector(
+        '[data-test-subj="ctiRegistrationSuccessContent"]',
+      ),
+    ).toHaveTextContent(
+      'This deployment is linked to your Wazuh Console account.',
+    );
   });
 
   it('does not show the CTI unreachable call-out when the subscription confirms the plan', async () => {
@@ -751,7 +822,9 @@ describe('ModalCti component', () => {
         ).toBeInTheDocument();
       });
       expect(
-        screen.queryByText(/Your instance already receives the Open CTI feed/),
+        screen.queryByText(
+          /The Open Feed is already active on this deployment/,
+        ),
       ).not.toBeInTheDocument();
     });
 

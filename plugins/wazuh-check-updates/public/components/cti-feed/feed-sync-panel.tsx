@@ -543,7 +543,7 @@ export const FeedSyncPanel: React.FC<FeedSyncPanelProps> = ({
                   'wazuhCheckUpdates.ctiFeed.sync.planChangePendingDescription',
                   {
                     defaultMessage:
-                      'The plan of this environment changed in the Wazuh Console. The indexer switches the feeds to the new plan at its next sync, which can take several minutes; until then, the feeds below keep the content of the previous plan.',
+                      'This deployment now has the Professional Feed. It switches at the next sync, which can take several minutes. Until then, the lists below still show the Open Feed, and the content already delivered stays available.',
                   },
                 )}
               </EuiText>

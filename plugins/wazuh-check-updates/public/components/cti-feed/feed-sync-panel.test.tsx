@@ -113,9 +113,7 @@ describe('FeedSyncPanel', () => {
     );
     expect(
       screen.getByTestId('ctiFeedSyncPlanChangePending'),
-    ).toHaveTextContent(
-      'the feeds below keep the content of the previous plan',
-    );
+    ).toHaveTextContent('the lists below still show the Open Feed');
   });
 
   test('shows the sync itself once the feeds switch to the new plan', () => {
@@ -138,7 +136,7 @@ describe('FeedSyncPanel', () => {
 
     expect(
       screen.getAllByTestId('ctiFeedCatalog').map(label => label.textContent),
-    ).toEqual(['Professional catalog', 'Open catalog']);
+    ).toEqual(['Professional Feed', 'Open Feed']);
   });
 
   test('says an update is in progress before any feed shows it', () => {

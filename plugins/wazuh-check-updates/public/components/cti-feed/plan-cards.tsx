@@ -28,7 +28,7 @@ const OPEN_FEED_DESCRIPTION = i18n.translate(
 const PROFESSIONAL_FEED_DESCRIPTION = i18n.translate(
   'wazuhCheckUpdates.ctiFeed.subscription.tiers.proDescription',
   {
-    defaultMessage: 'Early access to new vulnerabilities, IOCs, and rules.',
+    defaultMessage: 'Early access to fresh IOCs, rules, decoders, and CVEs.',
   },
 );
 

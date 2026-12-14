@@ -323,6 +323,9 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
   const subscriptionPlanName =
     ctiFlowState.getSubscription()?.message?.plan?.name;
 
+  const deploymentName =
+    ctiFlowState.getSubscription()?.message?.environment?.name;
+
   const ctiTemporarilyUnreachable =
     showSuccess && ctiFlowState.getSubscription()?.message === null;
 
@@ -348,7 +351,7 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
                   />
                   <FormattedMessage
                     id='wazuhCheckUpdates.ctiRegistration.modalTitleSuccess'
-                    defaultMessage='Your Wazuh XDR registration is complete'
+                    defaultMessage='This deployment is registered'
                   />
                 </span>
               ) : showRegistrationFailed ? (
@@ -369,7 +372,7 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
               ) : (
                 <FormattedMessage
                   id='wazuhCheckUpdates.ctiRegistration.modalTitle'
-                  defaultMessage='Wazuh XDR registration'
+                  defaultMessage='Register this deployment'
                 />
               )}
             </EuiTitle>
@@ -409,7 +412,7 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
             <p>
               <FormattedMessage
                 id='wazuhCheckUpdates.ctiRegistration.modalBodyAdditional'
-                defaultMessage='Your instance already receives the Open CTI feed. Register it in the Wazuh Console to manage your instance and upgrade to the Professional CTI feed, with early access to vulnerabilities, IOCs, and detection rules.'
+                defaultMessage='The Open Feed is already active on this deployment. Registration links the deployment to your Wazuh Console account, where adding the Professional Feed unlocks early access to fresh IOCs, rules, decoders, and CVEs.'
               />
             </p>
           </EuiText>
@@ -619,13 +622,23 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
               <EuiText size='s'>
                 <FormattedMessage
                   id='wazuhCheckUpdates.ctiRegistration.successManageBody'
-                  defaultMessage='To manage your Wazuh XDR registration and threat intelligence feed, or explore other services, visit {ctiLink}.'
+                  defaultMessage='{deploymentName} is linked to your Wazuh Console account. You can manage your deployment in the {ctiLink}.'
                   values={{
+                    deploymentName: deploymentName ? (
+                      <strong data-test-subj='ctiRegistrationDeploymentName'>
+                        {deploymentName}
+                      </strong>
+                    ) : (
+                      <FormattedMessage
+                        id='wazuhCheckUpdates.ctiRegistration.successDeploymentFallback'
+                        defaultMessage='This deployment'
+                      />
+                    ),
                     ctiLink: (
                       <CtiHrefLink href={WAZUH_CTI_CONSOLE_HREF}>
                         <FormattedMessage
                           id='wazuhCheckUpdates.ctiRegistration.successCtiLink'
-                          defaultMessage='Wazuh Cyber Threat Intelligence'
+                          defaultMessage='Wazuh Console'
                         />
                       </CtiHrefLink>
                     ),
@@ -646,7 +659,7 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
                       <strong>
                         <FormattedMessage
                           id='wazuhCheckUpdates.ctiRegistration.successPlanLabel'
-                          defaultMessage='Plan:'
+                          defaultMessage='Feed:'
                         />
                       </strong>
                     </EuiText>
@@ -654,7 +667,11 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
                       color='hollow'
                       data-test-subj='ctiRegistrationPlan'
                     >
-                      {subscriptionPlanName}
+                      <FormattedMessage
+                        id='wazuhCheckUpdates.ctiRegistration.successPlanName'
+                        defaultMessage='{planName} Feed'
+                        values={{ planName: subscriptionPlanName }}
+                      />
                     </EuiBadge>
                   </span>
                 </>

@@ -145,10 +145,10 @@ describe('SubscriptionPanel', () => {
     renderPanel({ statusCTI: SUCCESS });
 
     expect(screen.getByTestId('ctiFeedSubscriptionTitle')).toHaveTextContent(
-      'Pro Plan feed',
+      'Pro Plan Feed',
     );
     expect(screen.getByTestId('ctiFeedSubscriptionStatus')).toHaveTextContent(
-      'Registered',
+      'Active',
     );
     expect(screen.queryByTestId('ctiFeedSubscriptionAction')).toBeNull();
   });
@@ -165,14 +165,14 @@ describe('SubscriptionPanel', () => {
     renderPanel({ statusCTI: SUCCESS });
 
     expect(screen.getByTestId('ctiFeedSubscriptionTitle')).toHaveTextContent(
-      'Open feed',
+      'Open Feed',
     );
     expect(screen.getByTestId('ctiFeedSubscriptionStatus')).toHaveTextContent(
       'Registered',
     );
     expect(
       screen.getByText(
-        /Upgrade it to the Professional feed from the Wazuh Console to get new vulnerabilities, IOCs and rules faster/,
+        'This deployment is linked to the Wazuh Console. You can add the Professional Feed.',
       ),
     ).toBeInTheDocument();
     // The plans are compared in cards, the Open one marked as this plan.
@@ -183,7 +183,7 @@ describe('SubscriptionPanel', () => {
     expect(
       screen.getByTestId('ctiFeedPlanCard-professional'),
     ).toHaveTextContent(
-      'Early access to new vulnerabilities, IOCs, and rules.',
+      'Early access to fresh IOCs, rules, decoders, and CVEs.',
     );
     expect(screen.queryByTestId('ctiFeedSubscriptionAction')).toBeNull();
   });
@@ -271,7 +271,9 @@ describe('SubscriptionPanel', () => {
     renderPanel({ statusCTI: SUCCESS });
 
     expect(
-      screen.getByText('This environment is on the Professional feed.'),
+      screen.getByText(
+        'This deployment has the Professional Feed: early access to fresh IOCs, rules, decoders, and CVEs.',
+      ),
     ).toBeInTheDocument();
   });
 
