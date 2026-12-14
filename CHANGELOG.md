@@ -8,9 +8,10 @@
 
 ### Changed
 
-| Issue                                                                 | Comment                                                                                 |
-| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| [#9594](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9594) | Renamed the Dev Tools browser tab title from "Server API console" to "Server Dev Tools" |
+| Issue                                                                 | Comment                                                                                                         |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| [#9594](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9594) | Renamed the Dev Tools browser tab title from "Server API console" to "Server Dev Tools"                         |
+| [#9361](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9361) | Named the `Configuration Assessment` score panel for screen readers, which announced it as "Vega visualization" |
 
 ## Prior versions
 
