@@ -103,7 +103,7 @@ describe('fetchDecodersCount', () => {
 });
 
 describe('fetchIntegrationsCount', () => {
-  it('counts enabled integrations across both spaces (body is the query), reading hits.total', async () => {
+  it('counts enabled integrations across both spaces, reading hits.total', async () => {
     const post = jest.fn().mockResolvedValue({
       ok: true,
       response: { hits: { total: 14 } },
@@ -114,7 +114,7 @@ describe('fetchIntegrationsCount', () => {
     const [, options] = post.mock.calls[0];
     expect(JSON.parse(options.body)).toEqual({
       size: 0,
-      ...SPACES_AND_ENABLED,
+      query: SPACES_AND_ENABLED,
     });
   });
 });

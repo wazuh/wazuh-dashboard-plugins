@@ -111,14 +111,10 @@ export async function fetchDecodersCount(): Promise<number> {
   });
 }
 
-/**
- * The integrations route treats the whole body (minus `size`/`_source`) as the
- * ES query, so the filter goes at the top level, not under `query`.
- */
 export async function fetchIntegrationsCount(): Promise<number> {
   return fetchSecurityAnalyticsSearchCount({
     route: SECURITY_ANALYTICS_ROUTES.integrationsSearch,
-    body: { size: 0, ...SPACES_AND_ENABLED },
+    body: { size: 0, query: SPACES_AND_ENABLED },
   });
 }
 

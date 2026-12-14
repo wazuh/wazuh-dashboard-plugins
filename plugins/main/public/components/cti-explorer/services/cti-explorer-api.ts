@@ -110,10 +110,9 @@ export async function fetchDetectionContentCounts(): Promise<DetectionContentCou
       route: SECURITY_ANALYTICS_ROUTES.decodersSearch,
       body: { size: 0, query: FEED_SPACE },
     }),
-    // The integrations route takes the whole body (minus `size`) as the query.
     fetchSecurityAnalyticsSearchCount({
       route: SECURITY_ANALYTICS_ROUTES.integrationsSearch,
-      body: { size: 0, ...FEED_SPACE },
+      body: { size: 0, query: FEED_SPACE },
     }),
     fetchSecurityAnalyticsSearchCount({
       route: SECURITY_ANALYTICS_ROUTES.kvdbsSearch,

@@ -392,20 +392,8 @@ absent the route 404s → the tile is hidden (`unavailable`).
 }
 ```
 
-**Integrations** (`integrations/_search`) — same filter, but this route treats the
-whole body as the query, so the `bool` sits at the top level (not under `query`):
-
-```jsonc
-{
-  "size": 0,
-  "bool": {
-    "filter": [
-      { "terms": { "space.name": ["standard", "custom"] } },
-      { "term": { "document.enabled": true } }
-    ]
-  }
-}
-```
+**Integrations** (`integrations/_search`) — same body as decoders. The route reads
+only `query`, `size` and `_source`; a filter outside `query` is ignored.
 
 **Detectors** (`detectors/_search`) — total detectors:
 
