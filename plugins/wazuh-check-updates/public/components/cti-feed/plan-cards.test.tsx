@@ -45,7 +45,7 @@ describe('PlanCards', () => {
     expect(compare).not.toHaveTextContent('Wazuh Console');
     expect(screen.getByTestId('ctiFeedPlanCardsFeedsLink')).toHaveAttribute(
       'href',
-      'https://wazuh.com/platform/cti',
+      'https://wazuh.com/cti',
     );
   });
 

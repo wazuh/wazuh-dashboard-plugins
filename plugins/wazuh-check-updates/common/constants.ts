@@ -79,7 +79,7 @@ export const ctiConsolePaths = {
 } as const;
 
 /** Public page of the CTI feeds, with the specifications and the plan details of each one. */
-export const WAZUH_CTI_FEEDS_HREF = 'https://wazuh.com/platform/cti';
+export const WAZUH_CTI_FEEDS_HREF = 'https://wazuh.com/cti';
 
 /**
  * Indexer privilege that "Check for updates" needs: the indexer evaluates the content
