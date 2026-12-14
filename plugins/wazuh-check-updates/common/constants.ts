@@ -131,3 +131,10 @@ export const enum ctiContentUpdateReasons {
   REGISTRATION_CHANGED = 'registration-changed',
   PLAN_NAME_CHANGED = 'plan-name-changed',
 }
+
+/**
+ * Page of the threat intelligence documentation, relative to the documentation of the version
+ * (build the URL with `webDocumentationLink` of the core plugin). The CTI Explorer of the main
+ * plugin links the same page (`DOCS_PATHS.ctiExplorer`).
+ */
+export const CTI_DOCS_PATH = 'wazuh-cti/index.html';

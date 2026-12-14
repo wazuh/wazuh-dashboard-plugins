@@ -2,7 +2,11 @@
 jest.mock('../../plugin-services', () => ({
   getCore: jest.fn(),
   getWazuhCore: () => ({
-    utils: { formatUIDate: (date: string) => `formatted ${date}` },
+    utils: {
+      formatUIDate: (date: string) => `formatted ${date}`,
+      webDocumentationLink: (urlPath: string) =>
+        `https://documentation.wazuh.com/5.0/${urlPath}`,
+    },
   }),
 }));
 
@@ -133,6 +137,19 @@ describe('CtiFeedApp', () => {
     // No separate Feed content card any more.
     expect(screen.queryByTestId('ctiFeedContentPanel')).toBeNull();
     expect(screen.queryByTestId('ctiRegistrationModal')).toBeNull();
+  });
+
+  test('links the documentation at the end of the page description', async () => {
+    render(<CtiFeedApp />);
+    await settle();
+
+    const docsLink = screen.getByTestId('ctiFeedDocumentationLink');
+    expect(docsLink).toHaveTextContent('View documentation');
+    expect(docsLink).toHaveAttribute(
+      'href',
+      'https://documentation.wazuh.com/5.0/wazuh-cti/index.html',
+    );
+    expect(docsLink).toHaveAttribute('target', '_blank');
   });
 
   test('refreshes the feeds and their content counts together', async () => {
