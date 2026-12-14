@@ -16,6 +16,13 @@ import { i18n } from '@osd/i18n';
 import { webDocumentationLink } from '../../../../common/services/web_documentation';
 import { Applications } from '../../../utils/applications';
 import { getWzCurrentAppID } from '../../../kibana-services';
+import {
+  getLegacyAffectedAppData,
+  getLegacyAffectedAppNote,
+  isLegacyAffectedApp,
+  isLegacyAgent,
+  LegacyAgentEmptyState,
+} from '../legacy-agent';
 import { PinnedAgentManager } from '../../wz-agent-selector/wz-agent-selector-service';
 
 /** Unpins the pinned agent, like the header button, so the tab shows all agents. */
@@ -46,29 +53,44 @@ const useCurrentAppDocs = () => {
 };
 
 interface PinnedAgentState {
-  appStateReducers?: { currentAgentData?: { id?: string } };
+  appStateReducers?: {
+    currentAgentData?: { id?: string; name?: string; version?: string };
+  };
 }
 
-const getPinnedAgentId = (store?: {
-  getState: () => unknown;
-}): string | undefined =>
-  (store?.getState() as PinnedAgentState | undefined)?.appStateReducers
-    ?.currentAgentData?.id || undefined;
+const getPinnedAgent = (store?: { getState: () => unknown }) => {
+  const agent = (store?.getState() as PinnedAgentState | undefined)
+    ?.appStateReducers?.currentAgentData;
+  return agent?.id
+    ? { id: agent.id, name: agent.name, version: agent.version }
+    : undefined;
+};
 
 /**
- * Id of the pinned agent, read from the store if there is one (nothing outside a store provider),
- * and kept up to date when the agent is pinned or unpinned.
+ * Pinned agent (id and version), read from the store if there is one (nothing outside a store
+ * provider), and kept up to date when the agent is pinned or unpinned. The version is a string, so
+ * a state update with the same agent does not render again.
  */
-const usePinnedAgentId = () => {
+const usePinnedAgent = () => {
   const store = useContext(ReactReduxContext)?.store;
-  const [agentId, setAgentId] = useState(getPinnedAgentId(store));
+  const [agent, setAgent] = useState(getPinnedAgent(store));
 
   useEffect(() => {
-    setAgentId(getPinnedAgentId(store));
-    return store?.subscribe(() => setAgentId(getPinnedAgentId(store)));
+    const update = () => {
+      const next = getPinnedAgent(store);
+      setAgent(prev =>
+        prev?.id === next?.id &&
+        prev?.name === next?.name &&
+        prev?.version === next?.version
+          ? prev
+          : next,
+      );
+    };
+    update();
+    return store?.subscribe(update);
   }, [store]);
 
-  return agentId;
+  return agent;
 };
 
 export interface ModuleEmptyStateProps {
@@ -101,6 +123,12 @@ export interface ModuleEmptyStateProps {
    * the page behind, such as inside a flyout: no button is shown even with a pinned agent.
    */
   allowUnpinAgent?: boolean;
+  /**
+   * Warns that the pinned agent does not send the data of the tab when its version is below the
+   * one that sends it. Only for the state tabs (Dashboard and Inventory) of the modules fed by that
+   * data: never for Findings, which legacy agents still send.
+   */
+  showLegacyAgentNotice?: boolean;
   /** Module actions, rendered after the unpin button. */
   actions?: React.ReactNode[];
   /**
@@ -153,11 +181,17 @@ export const ModuleEmptyState = ({
   onUnpinAgent,
   allowUnpinAgent = true,
   actions = [],
+  showLegacyAgentNotice = false,
   docs,
   iconType = 'search',
   dataTestSubj,
 }: ModuleEmptyStateProps) => {
-  const pinnedAgentId = usePinnedAgentId();
+  const pinnedAgent = usePinnedAgent();
+  const pinnedAgentId = pinnedAgent?.id;
+  const legacyAgentNotice =
+    showLegacyAgentNotice &&
+    isLegacyAgent(pinnedAgent) &&
+    isLegacyAffectedApp(getCurrentAppId());
   const appDocs = useCurrentAppDocs();
   const docsLink = docs
     ? { href: webDocumentationLink(docs.path), ...docs }
@@ -183,6 +217,19 @@ export const ModuleEmptyState = ({
       : []),
     ...actions,
   ];
+
+  if (legacyAgentNotice && pinnedAgent) {
+    return (
+      <LegacyAgentEmptyState
+        testSubj={testSubj}
+        data={getLegacyAffectedAppData(getCurrentAppId())}
+        note={getLegacyAffectedAppNote(getCurrentAppId())}
+        agent={pinnedAgent}
+        onUnpin={unpin}
+        docs={docsLink}
+      />
+    );
+  }
 
   return (
     <EuiPanel

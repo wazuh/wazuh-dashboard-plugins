@@ -274,7 +274,7 @@ const InventoryVulsComponent = () => {
               />
             ) : null}
             {!isDataSourceLoading && results?.hits?.total === 0 ? (
-              <DiscoverNoResults />
+              <DiscoverNoResults showLegacyAgentNotice />
             ) : null}
             {!isDataSourceLoading && results?.hits?.total > 0 ? (
               <div className='wz-dashboard-responsive'>

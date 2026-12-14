@@ -7,6 +7,7 @@ import {
   EuiToolTip,
   EuiButtonIcon,
   EuiText,
+  EuiSpacer,
 } from '@elastic/eui';
 import _ from 'lodash';
 import {
@@ -36,6 +37,11 @@ import { withDataSourceInitiated } from '../../../common/hocs';
 import { Typography } from '../../../common/typography/typography';
 import { compose } from 'redux';
 import { getItHygieneHardwareUrl } from './it-hygiene-hardware-url';
+import {
+  isLegacyAgent,
+  LegacyAgentBadge,
+  LegacyAgentUnavailable,
+} from '../../../common/legacy-agent';
 
 const RibbonBodyProtected = withDataSourceInitiated({})(
   ({ items, 'data-test-subj': dataTestSubj }: IWzRibbonBody) => (
@@ -46,7 +52,7 @@ const RibbonBodyProtected = withDataSourceInitiated({})(
 export const InventoryMetrics = compose(
   withSystemInventorySystemDataSource,
   withSystemInventoryHardwareDataSource,
-)(() => {
+)(({ agent }: { agent?: { version?: string } }) => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [data, setData] = useState<{ hardware: any; software: any } | null>(
     null,
@@ -196,12 +202,25 @@ export const InventoryMetrics = compose(
         title={
           <EuiFlexGroup justifyContent='spaceBetween'>
             <EuiFlexItem grow={false}>
-              <Typography level='section'>
-                {i18n.translate(
-                  'wazuh.endpointsSummary.syscollectorMetrics.title',
-                  { defaultMessage: 'System inventory' },
-                )}
-              </Typography>
+              <EuiFlexGroup
+                gutterSize='s'
+                alignItems='center'
+                responsive={false}
+              >
+                <EuiFlexItem grow={false}>
+                  <Typography level='section'>
+                    {i18n.translate(
+                      'wazuh.endpointsSummary.syscollectorMetrics.title',
+                      { defaultMessage: 'System inventory' },
+                    )}
+                  </Typography>
+                </EuiFlexItem>
+                {isLegacyAgent(agent) ? (
+                  <EuiFlexItem grow={false}>
+                    <LegacyAgentBadge />
+                  </EuiFlexItem>
+                ) : null}
+              </EuiFlexGroup>
             </EuiFlexItem>
             <EuiFlexItem grow={false}>
               <RedirectAppLinks application={getCore().application}>
@@ -219,7 +238,12 @@ export const InventoryMetrics = compose(
           </EuiFlexGroup>
         }
       ></WzRibbonTitle>
-      {notEnoughData ? (
+      {isLegacyAgent(agent) ? (
+        <>
+          <EuiSpacer size='m' />
+          <LegacyAgentUnavailable />
+        </>
+      ) : notEnoughData ? (
         <EuiFlexGroup
           direction='row'
           alignItems='center'
