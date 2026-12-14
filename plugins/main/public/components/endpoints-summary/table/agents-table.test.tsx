@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, mount } from 'enzyme';
+import { render, mount, ReactWrapper } from 'enzyme';
 import { act } from '@testing-library/react';
 import { AgentsTable } from './agents-table';
 import { AgentsTableGlobalActions } from './global-actions/global-actions';
@@ -479,5 +479,57 @@ describe('AgentsTable component', () => {
         wrapper.find(AgentsTableGlobalActions).prop('allAgentsSelected'),
       ).toBe(false);
     });
+  });
+
+  it('suggests only search fields of the agent model', async () => {
+    // Fields the server API accepts in the q parameter of GET /agents.
+    const agentModelFields = [
+      'dateAdd',
+      'disconnection_time',
+      'group',
+      'id',
+      'ip',
+      'lastKeepAlive',
+      'name',
+      'os.arch',
+      'os.major',
+      'os.minor',
+      'os.name',
+      'os.platform',
+      'os.type',
+      'os.version',
+      'registerIP',
+      'status',
+      'status_code',
+      'version',
+    ];
+    let wrapper = {} as ReactWrapper;
+    await act(async () => {
+      wrapper = mount(
+        <Provider store={store}>
+          <AgentsTable
+            filters={[]}
+            showOnlyOutdated={false}
+            setShowOnlyOutdated={() => jest.fn()}
+            totalOutdated={0}
+          />
+        </Provider>,
+      );
+      // Flush the agent API version fetch the table starts on mount.
+      await new Promise(resolve => setTimeout(resolve, 0));
+    });
+    wrapper.update();
+
+    const searchBarWQL: {
+      suggestions: { field: (currentValue: string) => { label: string }[] };
+    } = wrapper.find('TableWzAPI').first().prop('searchBarWQL');
+    const fieldSuggestions = searchBarWQL.suggestions
+      .field('')
+      .map(({ label }) => label);
+
+    expect(fieldSuggestions).not.toContain('manager');
+    fieldSuggestions.forEach(field =>
+      expect(agentModelFields).toContain(field),
+    );
   });
 });
