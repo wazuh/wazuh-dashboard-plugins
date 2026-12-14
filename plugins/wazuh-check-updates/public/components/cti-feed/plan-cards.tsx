@@ -100,7 +100,7 @@ export const PlanCards: React.FC<PlanCardsProps> = ({ currentPlan }) => (
           plan='open'
           title={i18n.translate(
             'wazuhCheckUpdates.ctiFeed.subscription.plans.openTitle',
-            { defaultMessage: 'Open feed' },
+            { defaultMessage: 'Open Feed' },
           )}
           description={OPEN_FEED_DESCRIPTION}
           current={currentPlan === 'open'}
@@ -115,7 +115,7 @@ export const PlanCards: React.FC<PlanCardsProps> = ({ currentPlan }) => (
           plan='professional'
           title={i18n.translate(
             'wazuhCheckUpdates.ctiFeed.subscription.plans.professionalTitle',
-            { defaultMessage: 'Professional feed' },
+            { defaultMessage: 'Professional Feed' },
           )}
           description={PROFESSIONAL_FEED_DESCRIPTION}
           current={currentPlan === 'professional'}

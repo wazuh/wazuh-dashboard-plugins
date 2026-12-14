@@ -178,6 +178,7 @@ export const CtiFeedApp: React.FC<CtiFeedAppProps> = ({
               contentLoading={content.loading}
               planChangePending={planChangePending}
               planName={plan?.name}
+              planIsPublic={plan?.is_public}
             />
           </EuiFlexItem>
         </EuiFlexGroup>

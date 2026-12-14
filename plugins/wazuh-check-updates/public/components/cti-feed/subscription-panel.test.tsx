@@ -74,14 +74,14 @@ describe('SubscriptionPanel', () => {
     const { onOpenRegistration } = renderPanel();
 
     expect(screen.getByTestId('ctiFeedSubscriptionTitle')).toHaveTextContent(
-      'Open feed',
+      'Open Feed',
     );
     expect(screen.getByTestId('ctiFeedSubscriptionStatus')).toHaveTextContent(
       'Not registered',
     );
     expect(
       screen.getByTestId('ctiFeedPlanCard-professional'),
-    ).toHaveTextContent('Professional feed');
+    ).toHaveTextContent('Professional Feed');
 
     fireEvent.click(screen.getByTestId('ctiFeedSubscriptionAction'));
     expect(onOpenRegistration).toHaveBeenCalledTimes(1);

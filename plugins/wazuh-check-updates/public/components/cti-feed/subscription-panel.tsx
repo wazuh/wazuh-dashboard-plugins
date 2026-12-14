@@ -77,7 +77,7 @@ export function getSubscriptionState(
 
 const OPEN_FEED_TITLE = i18n.translate(
   'wazuhCheckUpdates.ctiFeed.subscription.openFeedTitle',
-  { defaultMessage: 'Open feed' },
+  { defaultMessage: 'Open Feed' },
 );
 
 function getSubscriptionView(
@@ -179,7 +179,7 @@ function getSubscriptionView(
           'wazuhCheckUpdates.ctiFeed.subscription.failedDescription',
           {
             defaultMessage:
-              'The registration could not be completed. This deployment keeps receiving the Open feed.',
+              'The registration could not be completed. This deployment keeps receiving the Open Feed.',
           },
         ),
         action: i18n.translate(

@@ -350,8 +350,10 @@ export interface FeedSyncPanelProps {
    * summary says the new content is coming instead of "up to date".
    */
   planChangePending?: boolean;
-  /** Name of the plan the environment is on, for the plan change summary. */
+  /** Name of the plan the deployment is on, for the plan change summary. */
   planName?: string;
+  /** Whether that plan is the public one: the change then goes back to the Open Feed. */
+  planIsPublic?: boolean;
 }
 
 export const FeedSyncPanel: React.FC<FeedSyncPanelProps> = ({
@@ -370,6 +372,7 @@ export const FeedSyncPanel: React.FC<FeedSyncPanelProps> = ({
   contentLoading = false,
   planChangePending = false,
   planName,
+  planIsPublic = false,
 }) => {
   // Feeds that read as done or idle, while a change is still to come.
   const settled = summary === 'upToDate' || summary === 'pending';
@@ -539,13 +542,21 @@ export const FeedSyncPanel: React.FC<FeedSyncPanelProps> = ({
                 color='subdued'
                 data-test-subj='ctiFeedSyncPlanChangePending'
               >
-                {i18n.translate(
-                  'wazuhCheckUpdates.ctiFeed.sync.planChangePendingDescription',
-                  {
-                    defaultMessage:
-                      'This deployment now has the Professional Feed. It switches at the next sync, which can take several minutes. Until then, the lists below still show the Open Feed, and the content already delivered stays available.',
-                  },
-                )}
+                {planIsPublic
+                  ? i18n.translate(
+                      'wazuhCheckUpdates.ctiFeed.sync.planChangePendingToOpenDescription',
+                      {
+                        defaultMessage:
+                          'This deployment now has the Open Feed. It switches at the next sync, which can take several minutes. Until then, the lists below still show the Professional Feed, and the content already delivered stays available.',
+                      },
+                    )
+                  : i18n.translate(
+                      'wazuhCheckUpdates.ctiFeed.sync.planChangePendingDescription',
+                      {
+                        defaultMessage:
+                          'This deployment now has the Professional Feed. It switches at the next sync, which can take several minutes. Until then, the lists below still show the Open Feed, and the content already delivered stays available.',
+                      },
+                    )}
               </EuiText>
             </>
           ) : null}

@@ -116,6 +116,20 @@ describe('FeedSyncPanel', () => {
     ).toHaveTextContent('the lists below still show the Open Feed');
   });
 
+  test('says the deployment goes back to the Open Feed when the new plan is public', () => {
+    renderPanel([consumer(), consumer({ type: 'cti:catalog:consumer:iocs' })], {
+      planChangePending: true,
+      planName: 'Open',
+      planIsPublic: true,
+    });
+
+    const notice = screen.getByTestId('ctiFeedSyncPlanChangePending');
+    expect(notice).toHaveTextContent('This deployment now has the Open Feed.');
+    expect(notice).toHaveTextContent(
+      'the lists below still show the Professional Feed',
+    );
+  });
+
   test('shows the sync itself once the feeds switch to the new plan', () => {
     renderPanel(
       [consumer({ status: 'running', local_offset: 0, remote_offset: 50 })],

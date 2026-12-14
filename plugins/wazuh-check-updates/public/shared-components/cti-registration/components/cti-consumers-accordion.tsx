@@ -277,7 +277,7 @@ export const CtiConsumersAccordion: React.FC = () => {
       buttonContent={i18n.translate(
         'wazuhCheckUpdates.ctiConsumers.accordion.title',
         {
-          defaultMessage: 'Consumers',
+          defaultMessage: 'Content',
         },
       )}
     >

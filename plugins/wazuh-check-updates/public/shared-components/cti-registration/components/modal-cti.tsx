@@ -433,7 +433,7 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
               <p>
                 <FormattedMessage
                   id='wazuhCheckUpdates.ctiRegistration.permissionDeniedBody'
-                  defaultMessage='Registering Wazuh XDR requires privileges your user does not have.'
+                  defaultMessage='Registering this deployment requires privileges your user does not have.'
                 />
               </p>
               <p data-test-subj='ctiRegistrationPermissionDeniedWhoCan'>
@@ -829,7 +829,7 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
             >
               <FormattedMessage
                 id='wazuhCheckUpdates.ctiRegistration.modalButtonRegister'
-                defaultMessage='Register'
+                defaultMessage='Register deployment'
               />
             </EuiButton>
           </>

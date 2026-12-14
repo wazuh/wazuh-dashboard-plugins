@@ -134,7 +134,7 @@ describe('ModalCti component', () => {
       await screen.findByText('Register this deployment'),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Register' }),
+      screen.getByRole('button', { name: 'Register deployment' }),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -159,7 +159,7 @@ describe('ModalCti component', () => {
     );
 
     expect(
-      await screen.findByRole('button', { name: 'Consumers' }),
+      await screen.findByRole('button', { name: 'Content' }),
     ).toBeInTheDocument();
   });
 
@@ -268,7 +268,7 @@ describe('ModalCti component', () => {
       />,
     );
 
-    await screen.findByRole('button', { name: 'Consumers' });
+    await screen.findByRole('button', { name: 'Content' });
     expect(
       screen.queryByText('CTI temporarily unreachable'),
     ).not.toBeInTheDocument();
@@ -323,7 +323,9 @@ describe('ModalCti component', () => {
         refetchStatus={mockRefetchStatus}
       />,
     );
-    const button = await screen.findByRole('button', { name: 'Register' });
+    const button = await screen.findByRole('button', {
+      name: 'Register deployment',
+    });
     act(() => {
       fireEvent.click(button);
     });
@@ -387,7 +389,9 @@ describe('ModalCti component', () => {
         refetchStatus={mockRefetchStatus}
       />,
     );
-    fireEvent.click(await screen.findByRole('button', { name: 'Register' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Register deployment' }),
+    );
 
     const expected = 'https://example.test/register?user_code=WZH-999';
     await waitFor(() => {
@@ -423,7 +427,9 @@ describe('ModalCti component', () => {
         refetchStatus={mockRefetchStatus}
       />,
     );
-    fireEvent.click(await screen.findByRole('button', { name: 'Register' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Register deployment' }),
+    );
 
     await waitFor(() => {
       expect(ctiFlowState.getDeviceCode()).toBe('mock_device_code_123');
@@ -446,7 +452,9 @@ describe('ModalCti component', () => {
         refetchStatus={mockRefetchStatus}
       />,
     );
-    const button = await screen.findByRole('button', { name: 'Register' });
+    const button = await screen.findByRole('button', {
+      name: 'Register deployment',
+    });
     act(() => {
       fireEvent.click(button);
     });
@@ -485,7 +493,7 @@ describe('ModalCti component', () => {
       />,
     );
     const registerButton = await screen.findByRole('button', {
-      name: 'Register',
+      name: 'Register deployment',
     });
     act(() => {
       fireEvent.click(registerButton);
@@ -513,7 +521,9 @@ describe('ModalCti component', () => {
         onDeviceFlowStarted={onDeviceFlowStarted}
       />,
     );
-    const registerBtn = await screen.findByRole('button', { name: 'Register' });
+    const registerBtn = await screen.findByRole('button', {
+      name: 'Register deployment',
+    });
     act(() => {
       fireEvent.click(registerBtn);
     });
@@ -566,7 +576,7 @@ describe('ModalCti component', () => {
         />,
       );
       const registerBtn = await screen.findByRole('button', {
-        name: 'Register',
+        name: 'Register deployment',
       });
       fireEvent.click(registerBtn);
       await waitFor(() => {
@@ -614,7 +624,9 @@ describe('ModalCti component', () => {
           refetchStatus={mockRefetchStatus}
         />,
       );
-      fireEvent.click(await screen.findByRole('button', { name: 'Register' }));
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Register deployment' }),
+      );
 
       expect(
         await waitFor(() => {
@@ -750,7 +762,7 @@ describe('ModalCti component', () => {
       );
 
       expect(
-        await screen.findByRole('button', { name: 'Register' }),
+        await screen.findByRole('button', { name: 'Register deployment' }),
       ).toBeInTheDocument();
       expect(mockedFetchCtiRegistrationPermission).toHaveBeenCalledTimes(1);
     });
@@ -765,7 +777,7 @@ describe('ModalCti component', () => {
       );
 
       expect(
-        await screen.findByRole('button', { name: 'Consumers' }),
+        await screen.findByRole('button', { name: 'Content' }),
       ).toBeInTheDocument();
       expect(mockedFetchCtiRegistrationPermission).not.toHaveBeenCalled();
     });
@@ -795,7 +807,7 @@ describe('ModalCti component', () => {
         screen.getByText('You cannot register this deployment'),
       ).toBeInTheDocument();
       expect(
-        screen.queryByRole('button', { name: 'Register' }),
+        screen.queryByRole('button', { name: 'Register deployment' }),
       ).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
     });
@@ -874,7 +886,7 @@ describe('ModalCti component', () => {
         ).toBeInTheDocument();
       });
       expect(
-        screen.queryByRole('button', { name: 'Register' }),
+        screen.queryByRole('button', { name: 'Register deployment' }),
       ).not.toBeInTheDocument();
       expect(
         document.querySelector(
@@ -888,7 +900,7 @@ describe('ModalCti component', () => {
       });
 
       expect(
-        await screen.findByRole('button', { name: 'Register' }),
+        await screen.findByRole('button', { name: 'Register deployment' }),
       ).toBeInTheDocument();
     });
 
@@ -907,7 +919,7 @@ describe('ModalCti component', () => {
       );
 
       expect(
-        await screen.findByRole('button', { name: 'Register' }),
+        await screen.findByRole('button', { name: 'Register deployment' }),
       ).toBeInTheDocument();
       expect(
         document.querySelector(
