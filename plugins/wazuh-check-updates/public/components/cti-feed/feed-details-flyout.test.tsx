@@ -125,7 +125,7 @@ describe('FeedDetailsFlyout', () => {
     expect(screen.getByTestId('ctiFeedDetailsState')).toHaveTextContent(
       `The feed has ${numberFormat.format(
         1,
-      )} change this environment does not have yet`,
+      )} change this deployment does not have yet`,
     );
   });
 

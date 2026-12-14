@@ -134,7 +134,7 @@ function getSubscriptionView(
               'wazuhCheckUpdates.ctiFeed.subscription.registeredNoPlanDescription',
               {
                 defaultMessage:
-                  'This environment is registered with Wazuh Cyber Threat Intelligence.',
+                  'This deployment is registered with Wazuh Cyber Threat Intelligence.',
               },
             ),
         fillAction: false,
@@ -179,7 +179,7 @@ function getSubscriptionView(
           'wazuhCheckUpdates.ctiFeed.subscription.failedDescription',
           {
             defaultMessage:
-              'The registration could not be completed. This environment keeps receiving the Open feed.',
+              'The registration could not be completed. This deployment keeps receiving the Open feed.',
           },
         ),
         action: i18n.translate(
@@ -205,7 +205,7 @@ function getSubscriptionView(
           'wazuhCheckUpdates.ctiFeed.subscription.unreachableDescription',
           {
             defaultMessage:
-              'Wazuh Cyber Threat Intelligence is not reachable from this environment, so the registration and the plan cannot be shown. The feed content already in the indexer stays in use, and this panel updates once Wazuh CTI is reachable.',
+              'Wazuh Cyber Threat Intelligence is not reachable from this deployment, so the registration and the plan cannot be shown. The feed content already in the indexer stays in use, and this panel updates once Wazuh CTI is reachable.',
           },
         ),
         fillAction: false,

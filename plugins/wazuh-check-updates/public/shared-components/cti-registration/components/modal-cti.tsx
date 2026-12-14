@@ -422,7 +422,7 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
             title={
               <FormattedMessage
                 id='wazuhCheckUpdates.ctiRegistration.permissionDeniedTitle'
-                defaultMessage='You cannot register this environment'
+                defaultMessage='You cannot register this deployment'
               />
             }
             color='warning'
@@ -439,7 +439,7 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
               <p data-test-subj='ctiRegistrationPermissionDeniedWhoCan'>
                 <FormattedMessage
                   id='wazuhCheckUpdates.ctiRegistration.permissionDeniedWhoCan'
-                  defaultMessage='A user with the {allAccess} role, or with a role that holds the missing privileges, can register it. Ask your administrator to register this environment or to grant your user those privileges.'
+                  defaultMessage='A user with the {allAccess} role, or with a role that holds the missing privileges, can register it. Ask your administrator to register this deployment or to grant your user those privileges.'
                   values={{ allAccess: <EuiCode>all_access</EuiCode> }}
                 />
               </p>

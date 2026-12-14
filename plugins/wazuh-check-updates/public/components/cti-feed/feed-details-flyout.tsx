@@ -61,7 +61,7 @@ function getStateExplanation(
           'wazuhCheckUpdates.ctiFeed.details.state.upToDateBody',
           {
             defaultMessage:
-              'Every change published to the feed is synced to this environment.',
+              'Every change published to the feed is synced to this deployment.',
           },
         ),
       };
@@ -77,7 +77,7 @@ function getStateExplanation(
           'wazuhCheckUpdates.ctiFeed.details.state.pendingBody',
           {
             defaultMessage:
-              'The feed has {count, plural, one {# change} other {# changes}} this environment does not have yet. The next sync brings {count, plural, one {it} other {them}} in, or use Check for updates to sync now.',
+              'The feed has {count, plural, one {# change} other {# changes}} this deployment does not have yet. The next sync brings {count, plural, one {it} other {them}} in, or use Check for updates to sync now.',
             values: { count: behind },
           },
         ),

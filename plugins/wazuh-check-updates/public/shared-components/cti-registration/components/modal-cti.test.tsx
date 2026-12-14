@@ -792,7 +792,7 @@ describe('ModalCti component', () => {
         ).toBeInTheDocument();
       });
       expect(
-        screen.getByText('You cannot register this environment'),
+        screen.getByText('You cannot register this deployment'),
       ).toBeInTheDocument();
       expect(
         screen.queryByRole('button', { name: 'Register' }),

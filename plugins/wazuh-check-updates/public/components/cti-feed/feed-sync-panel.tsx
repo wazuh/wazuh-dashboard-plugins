@@ -102,7 +102,7 @@ function getSummaryView(
           'wazuhCheckUpdates.ctiFeed.sync.notReachedDescription',
           {
             defaultMessage:
-              'Wazuh Cyber Threat Intelligence is not reachable from this environment. The feeds keep the content they already have.',
+              'Wazuh Cyber Threat Intelligence is not reachable from this deployment. The feeds keep the content they already have.',
           },
         ),
       };
