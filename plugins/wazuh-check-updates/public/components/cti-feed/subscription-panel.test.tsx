@@ -244,10 +244,10 @@ describe('SubscriptionPanel', () => {
     renderPanel({ deviceFlowActive: true });
 
     expect(screen.getByTestId('ctiFeedSubscriptionTitle')).toHaveTextContent(
-      'Activation pending',
+      'Registration pending',
     );
     expect(screen.getByTestId('ctiFeedSubscriptionAction')).toHaveTextContent(
-      'View activation details',
+      'View registration details',
     );
   });
 

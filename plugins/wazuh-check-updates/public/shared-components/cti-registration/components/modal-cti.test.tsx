@@ -296,7 +296,7 @@ describe('ModalCti component', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText('Complete activation in the Wazuh Console'),
+        screen.getByText('Complete registration in the Wazuh Console'),
       ).toBeInTheDocument();
       expect(
         document.querySelector('[data-test-subj="ctiModalDeviceFlowSubtitle"]'),
@@ -306,7 +306,7 @@ describe('ModalCti component', () => {
       ).toHaveTextContent('WZH-REST');
     });
     expect(
-      queryByText('Complete activation in the Wazuh Console'),
+      queryByText('Complete registration in the Wazuh Console'),
     ).toBeInTheDocument();
     // Closing cancels the pending activation, so the footer says so.
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
@@ -451,7 +451,7 @@ describe('ModalCti component', () => {
       fireEvent.click(button);
     });
 
-    await screen.findByText('Complete activation in the Wazuh Console');
+    await screen.findByText('Complete registration in the Wazuh Console');
 
     // A pending activation asks for confirmation before cancelling.
     act(() => {
@@ -490,7 +490,7 @@ describe('ModalCti component', () => {
     act(() => {
       fireEvent.click(registerButton);
     });
-    await screen.findByText('Complete activation in the Wazuh Console');
+    await screen.findByText('Complete registration in the Wazuh Console');
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     fireEvent.click(screen.getByRole('button', { name: 'Keep waiting' }));

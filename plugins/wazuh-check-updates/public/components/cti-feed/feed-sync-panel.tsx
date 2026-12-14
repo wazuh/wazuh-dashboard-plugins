@@ -452,7 +452,7 @@ export const FeedSyncPanel: React.FC<FeedSyncPanelProps> = ({
           <EuiText size='s' color='subdued'>
             {i18n.translate('wazuhCheckUpdates.ctiFeed.sync.description', {
               defaultMessage:
-                'The sync state of each feed and the content it delivered to this environment. Content you create yourself is not counted.',
+                'The sync state of each feed and the content it delivered to this deployment.',
             })}
           </EuiText>
         </EuiFlexItem>

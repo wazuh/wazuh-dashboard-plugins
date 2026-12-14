@@ -146,22 +146,22 @@ function getSubscriptionView(
         iconType: 'clock',
         title: i18n.translate(
           'wazuhCheckUpdates.ctiFeed.subscription.pendingTitle',
-          { defaultMessage: 'Activation pending' },
+          { defaultMessage: 'Registration pending' },
         ),
         status: i18n.translate(
           'wazuhCheckUpdates.ctiFeed.subscription.pendingStatus',
-          { defaultMessage: 'Waiting for activation' },
+          { defaultMessage: 'Waiting for registration' },
         ),
         description: i18n.translate(
           'wazuhCheckUpdates.ctiFeed.subscription.pendingDescription',
           {
             defaultMessage:
-              'Finish the activation in the Wazuh Console with your user code. This page updates once it completes.',
+              'Finish the registration in the Wazuh Console with your user code. This page updates once it completes.',
           },
         ),
         action: i18n.translate(
           'wazuhCheckUpdates.ctiFeed.subscription.pendingAction',
-          { defaultMessage: 'View activation details' },
+          { defaultMessage: 'View registration details' },
         ),
         fillAction: true,
         showPlanCards: false,

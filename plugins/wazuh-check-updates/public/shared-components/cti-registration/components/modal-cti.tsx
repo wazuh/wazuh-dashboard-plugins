@@ -367,7 +367,7 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
               ) : deviceAuth ? (
                 <FormattedMessage
                   id='wazuhCheckUpdates.ctiRegistration.modalTitleInProgress'
-                  defaultMessage='Complete activation in the Wazuh Console'
+                  defaultMessage='Complete registration in the Wazuh Console'
                 />
               ) : (
                 <FormattedMessage
@@ -387,7 +387,7 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
               >
                 <FormattedMessage
                   id='wazuhCheckUpdates.ctiRegistration.modalSubtitleDeviceFlow'
-                  defaultMessage='Complete your registration in the Wazuh Console using the user code on the activation page. Alternatively, you can click on the link below.'
+                  defaultMessage='Complete your registration in the Wazuh Console using the user code on the registration page. Alternatively, you can click on the link below.'
                 />
               </EuiText>
             </>
@@ -498,7 +498,7 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
               <EuiText size='s' color='subdued'>
                 <FormattedMessage
                   id='wazuhCheckUpdates.ctiRegistration.waitingForActivation'
-                  defaultMessage='Checking activation status'
+                  defaultMessage='Checking registration status'
                 />
               </EuiText>
               <EuiLoadingSpinner size='m' />

@@ -23,7 +23,7 @@ export const CtiDeviceAuthLinks: React.FC<Props> = ({ deviceAuth }) => (
       <h3>
         <FormattedMessage
           id='wazuhCheckUpdates.ctiRegistration.deviceAuthTitle'
-          defaultMessage='Your user code and activation link'
+          defaultMessage='Your user code and registration link'
         />
       </h3>
     </EuiTitle>
@@ -69,7 +69,7 @@ export const CtiDeviceAuthLinks: React.FC<Props> = ({ deviceAuth }) => (
         <EuiText size='s'>
           <FormattedMessage
             id='wazuhCheckUpdates.ctiRegistration.verificationLinkLabel'
-            defaultMessage='Activation link:'
+            defaultMessage='Registration link:'
           />{' '}
           <EuiLink
             className='eui-textBreakWord'
@@ -92,7 +92,7 @@ export const CtiDeviceAuthLinks: React.FC<Props> = ({ deviceAuth }) => (
             >
               <FormattedMessage
                 id='wazuhCheckUpdates.ctiRegistration.copyActivationUrl'
-                defaultMessage='Copy activation link'
+                defaultMessage='Copy registration link'
               />
             </EuiButtonEmpty>
           )}
