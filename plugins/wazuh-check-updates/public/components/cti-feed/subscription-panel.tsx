@@ -29,9 +29,7 @@ import {
   formatCtiTimestamp,
 } from '../../services/cti-timestamp';
 import { ISubscriptionResponse } from '../../services/types';
-import { useCtiRegistrationPermission } from '../../shared-components/cti-registration/hooks/use-cti-registration-permission';
 import { SubscriptionDetails } from './subscription-details';
-import { RegistrationOptions } from './registration-options';
 import { FeedPlan, PlanCards } from './plan-cards';
 
 /**
@@ -243,8 +241,6 @@ export interface SubscriptionPanelProps {
   loading: boolean;
   deviceFlowActive: boolean;
   onOpenRegistration: () => void;
-  /** Called once the local registration was cleared, to refresh the page. */
-  onRegistrationCleared: () => void;
 }
 
 export const SubscriptionPanel: React.FC<SubscriptionPanelProps> = ({
@@ -252,7 +248,6 @@ export const SubscriptionPanel: React.FC<SubscriptionPanelProps> = ({
   loading,
   deviceFlowActive,
   onOpenRegistration,
-  onRegistrationCleared,
 }) => {
   const subscription = ctiFlowState.getSubscription();
   const ctiUnreachable = isCtiSubscriptionUnreachable(subscription);
@@ -278,11 +273,6 @@ export const SubscriptionPanel: React.FC<SubscriptionPanelProps> = ({
   // When the Wazuh Console registered this environment, shown under the plan.
   const registeredAt = subscriptionMessage?.environment?.registered_at;
   const registeredDate = formatCtiDate(registeredAt);
-  // Only a registration the indexer holds can be cleared.
-  const clearable = registered && Boolean(subscriptionMessage?.is_registered);
-  const clearPermission = useCtiRegistrationPermission(clearable, 'clear');
-  const showOptions =
-    clearable && !clearPermission.loading && clearPermission.accessAllowed;
 
   return (
     <EuiPanel
@@ -306,11 +296,6 @@ export const SubscriptionPanel: React.FC<SubscriptionPanelProps> = ({
             </h2>
           </EuiTitle>
         </EuiFlexItem>
-        {showOptions && !loading ? (
-          <EuiFlexItem grow={false}>
-            <RegistrationOptions onCleared={onRegistrationCleared} />
-          </EuiFlexItem>
-        ) : null}
       </EuiFlexGroup>
       <EuiSpacer size='m' />
       {loading ? (

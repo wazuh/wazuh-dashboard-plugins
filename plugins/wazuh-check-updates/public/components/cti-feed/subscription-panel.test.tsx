@@ -8,13 +8,7 @@ jest.mock('../../plugin-services', () => ({
 
 import React from 'react';
 import moment from 'moment';
-import {
-  configure,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react';
+import { configure, fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import {
   ctiConsolePaths,
@@ -22,14 +16,7 @@ import {
   WAZUH_CTI_CONSOLE_HREF,
 } from '../../../common/constants';
 import { ctiFlowState } from '../../services/cti-flow-state';
-import { fetchCtiRegistrationPermission } from '../../services/cti-registration-permission';
 import { getSubscriptionState, SubscriptionPanel } from './subscription-panel';
-
-jest.mock('../../services/cti-registration-permission', () => ({
-  fetchCtiRegistrationPermission: jest.fn(),
-}));
-
-const mockedFetchPermission = fetchCtiRegistrationPermission as jest.Mock;
 
 configure({ testIdAttribute: 'data-test-subj' });
 
@@ -44,18 +31,16 @@ const renderPanel = (
   props: Partial<React.ComponentProps<typeof SubscriptionPanel>> = {},
 ) => {
   const onOpenRegistration = jest.fn();
-  const onRegistrationCleared = jest.fn();
   render(
     <SubscriptionPanel
       statusCTI={NOT_FOUND}
       loading={false}
       deviceFlowActive={false}
       onOpenRegistration={onOpenRegistration}
-      onRegistrationCleared={onRegistrationCleared}
       {...props}
     />,
   );
-  return { onOpenRegistration, onRegistrationCleared };
+  return { onOpenRegistration };
 };
 
 describe('getSubscriptionState', () => {
@@ -74,11 +59,6 @@ describe('getSubscriptionState', () => {
 describe('SubscriptionPanel', () => {
   beforeEach(() => {
     ctiFlowState.reset();
-    mockedFetchPermission.mockReset();
-    mockedFetchPermission.mockResolvedValue({
-      accessAllowed: false,
-      missingPrivileges: [],
-    });
   });
 
   test('shows a placeholder while the status loads', () => {
@@ -394,53 +374,5 @@ describe('SubscriptionPanel', () => {
 
     expect(screen.queryByTestId('ctiFeedSubscriptionDetails')).toBeNull();
     expect(screen.queryByTestId('ctiFeedSubscriptionConsoleLink')).toBeNull();
-    expect(mockedFetchPermission).not.toHaveBeenCalled();
-  });
-
-  describe('registration options', () => {
-    const registerInIndexer = () =>
-      ctiFlowState.setSubscription({
-        status: 200,
-        message: {
-          is_registered: true,
-          plan: { name: 'Professional', is_public: false },
-        },
-      });
-
-    test('are offered to a user allowed to clear the local registration', async () => {
-      registerInIndexer();
-      mockedFetchPermission.mockResolvedValue({
-        accessAllowed: true,
-        missingPrivileges: [],
-      });
-
-      renderPanel({ statusCTI: SUCCESS });
-
-      expect(
-        await screen.findByTestId('ctiFeedRegistrationOptions'),
-      ).toBeInTheDocument();
-      expect(mockedFetchPermission).toHaveBeenCalledWith('clear');
-    });
-
-    test('are hidden from a user the indexer did not confirm', async () => {
-      registerInIndexer();
-
-      renderPanel({ statusCTI: SUCCESS });
-
-      await waitFor(() =>
-        expect(mockedFetchPermission).toHaveBeenCalledWith('clear'),
-      );
-      expect(screen.queryByTestId('ctiFeedRegistrationOptions')).toBeNull();
-    });
-
-    test('are not probed when the indexer holds no registration', () => {
-      // A completed device flow whose subscription read failed (502).
-      ctiFlowState.setSubscription({ status: 502, message: null });
-
-      renderPanel({ statusCTI: SUCCESS });
-
-      expect(mockedFetchPermission).not.toHaveBeenCalled();
-      expect(screen.queryByTestId('ctiFeedRegistrationOptions')).toBeNull();
-    });
   });
 });
