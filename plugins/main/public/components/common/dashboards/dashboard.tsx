@@ -71,7 +71,7 @@ export const Dashboard = props => {
         />
       ) : null}
       {!fetchError && props.dataSourceAction?.data?.hits?.total === 0
-        ? props.emptyState ?? <DiscoverNoResults />
+        ? props.emptyState ?? <DiscoverNoResults showLegacyAgentNotice />
         : null}
       <div>
         {props.sampleDataWarningCategories && (
