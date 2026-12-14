@@ -31,15 +31,18 @@ describe('PlanCards', () => {
     );
   });
 
-  test('links the Feeds page of the Wazuh Console for the details of each feed', () => {
+  test('links the Feeds page for the details of each feed', () => {
     render(<PlanCards currentPlan='open' />);
 
-    expect(screen.getByTestId('ctiFeedPlanCardsCompare')).toHaveTextContent(
+    const compare = screen.getByTestId('ctiFeedPlanCardsCompare');
+    expect(compare).toHaveTextContent(
       'You can view the specifications and plan details for each feed on the Feeds',
     );
+    expect(compare).toHaveTextContent(/page\.$/);
+    expect(compare).not.toHaveTextContent('Wazuh Console');
     expect(screen.getByTestId('ctiFeedPlanCardsFeedsLink')).toHaveAttribute(
       'href',
-      'https://console.cloud.wazuh.com/cti/feeds',
+      'https://wazuh.com/platform/cti',
     );
   });
 

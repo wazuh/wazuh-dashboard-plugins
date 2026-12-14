@@ -11,10 +11,7 @@ import {
   EuiText,
   EuiTitle,
 } from '@elastic/eui';
-import {
-  ctiConsolePaths,
-  WAZUH_CTI_CONSOLE_HREF,
-} from '../../../common/constants';
+import { WAZUH_CTI_FEEDS_HREF } from '../../../common/constants';
 
 /** What each feed brings. */
 const OPEN_FEED_DESCRIPTION = i18n.translate(
@@ -92,8 +89,8 @@ export interface PlanCardsProps {
 
 /**
  * The Open and Professional feeds side by side, read only, with the plan this
- * environment is on highlighted. The specifications and plan details of each feed are set
- * in the Wazuh Console, so the cards link to its Feeds page instead of repeating them.
+ * environment is on highlighted. The cards link the public Feeds page for the specifications
+ * and plan details of each feed instead of repeating them.
  */
 export const PlanCards: React.FC<PlanCardsProps> = ({ currentPlan }) => (
   <>
@@ -129,11 +126,11 @@ export const PlanCards: React.FC<PlanCardsProps> = ({ currentPlan }) => (
     <EuiText size='xs' color='subdued' data-test-subj='ctiFeedPlanCardsCompare'>
       <FormattedMessage
         id='wazuhCheckUpdates.ctiFeed.subscription.plans.compare'
-        defaultMessage='You can view the specifications and plan details for each feed on the {feedsLink} page of the Wazuh Console.'
+        defaultMessage='You can view the specifications and plan details for each feed on the {feedsLink} page.'
         values={{
           feedsLink: (
             <EuiLink
-              href={`${WAZUH_CTI_CONSOLE_HREF}${ctiConsolePaths.feeds}`}
+              href={WAZUH_CTI_FEEDS_HREF}
               target='_blank'
               rel='noopener noreferrer'
               external
