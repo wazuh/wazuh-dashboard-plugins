@@ -20,11 +20,12 @@
 
 ### Fixed
 
-| Issue                                                                 | Comment                                                                                                 |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| [#9595](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9595) | Renamed "Endpoint" to "Path prefix" in the Server settings of the agent configuration                   |
-| [#9804](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9804) | Fixed the title of the PDF from Generate report, now the name of the app instead of "Dashboard reports" |
-| [#9806](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9806) | Fixed the CTI registration error that blamed the CTI service when the indexer refused the request       |
+| Issue                                                                 | Comment                                                                                                                                             |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [#9595](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9595) | Renamed "Endpoint" to "Path prefix" in the Server settings of the agent configuration                                                               |
+| [#9804](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9804) | Fixed the title of the PDF from Generate report, now the name of the app instead of "Dashboard reports"                                             |
+| [#9806](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9806) | Fixed the CTI registration error that blamed the CTI service when the indexer refused the request                                                   |
+| [#9817](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9817) | Fixed saving the AI Assistant privacy settings requiring index management permissions, and partial conversation retention changes reporting success |
 
 ## Prior versions
 
