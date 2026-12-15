@@ -35,8 +35,19 @@ jest.mock('../../../common/permissions/button', () => ({
     buttonType,
     children,
     onClick,
-  }: MockNode & { buttonType?: string; onClick: () => void }) =>
-    buttonType === 'switch' ? null : (
+    onChange,
+  }: MockNode & {
+    buttonType?: string;
+    onClick: () => void;
+    onChange: (event: unknown) => void;
+  }) =>
+    buttonType === 'switch' ? (
+      <input
+        type='checkbox'
+        aria-label='Allow run as'
+        onChange={event => onChange(event)}
+      />
+    ) : (
       <button onClick={onClick}>{children}</button>
     ),
 }));
@@ -59,7 +70,7 @@ const PASSWORD = 'Qa5rDw1234C3!';
 // eslint-disable-next-line camelcase
 const USER = { id: 101, username: 'qa', roles: [], allow_run_as: false };
 
-const applyNewPassword = () => {
+const applyNewPassword = ({ toggleRunAs = false } = {}) => {
   const closeFlyout = jest.fn();
   render(
     <EditUser currentUser={USER} closeFlyout={closeFlyout} rolesObject={{}} />,
@@ -70,6 +81,9 @@ const applyNewPassword = () => {
   fireEvent.change(screen.getByPlaceholderText('Confirm Password'), {
     target: { value: PASSWORD },
   });
+  if (toggleRunAs) {
+    fireEvent.click(screen.getByLabelText('Allow run as'));
+  }
   fireEvent.click(screen.getByText('Apply'));
   return closeFlyout;
 };
@@ -101,5 +115,36 @@ describe('EditUser', () => {
       password: PASSWORD,
     });
     expect(getErrorOrchestrator().handleError).not.toHaveBeenCalled();
+  });
+
+  it('reports every refused change and keeps the flyout open when nothing was applied', async () => {
+    (UsersServices.UpdateUser as jest.Mock).mockRejectedValue(
+      new Error('Insecure user password provided'),
+    );
+    (UsersServices.UpdateAllowRunAs as jest.Mock).mockRejectedValue(
+      new Error('Permission denied'),
+    );
+
+    const closeFlyout = applyNewPassword({ toggleRunAs: true });
+
+    await waitFor(() =>
+      expect(getErrorOrchestrator().handleError).toHaveBeenCalledTimes(2),
+    );
+    expect(ErrorHandler.info).not.toHaveBeenCalled();
+    expect(closeFlyout).not.toHaveBeenCalled();
+  });
+
+  it('reports the refused change and refreshes the table when another change was applied', async () => {
+    (UsersServices.UpdateUser as jest.Mock).mockResolvedValue({});
+    (UsersServices.UpdateAllowRunAs as jest.Mock).mockRejectedValue(
+      new Error('Permission denied'),
+    );
+
+    const closeFlyout = applyNewPassword({ toggleRunAs: true });
+
+    await waitFor(() => expect(closeFlyout).toHaveBeenCalledWith(true));
+    expect(UsersServices.UpdateAllowRunAs).toHaveBeenCalledWith(101, true);
+    expect(getErrorOrchestrator().handleError).toHaveBeenCalledTimes(1);
+    expect(ErrorHandler.info).not.toHaveBeenCalled();
   });
 });

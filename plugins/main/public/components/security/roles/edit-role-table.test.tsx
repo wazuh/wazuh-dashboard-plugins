@@ -97,8 +97,12 @@ describe('ExpandedTableRow', () => {
 });
 
 describe('EditRolesTable', () => {
+  beforeEach(() => jest.clearAllMocks());
+
   it('shows the error when removing a policy fails', async () => {
-    (WzRequest.apiReq as jest.Mock).mockRejectedValue(new Error('Forbidden'));
+    (WzRequest.apiReq as jest.Mock).mockRejectedValueOnce(
+      new Error('Forbidden'),
+    );
     const onChange = jest.fn();
     render(
       <EditRolesTable

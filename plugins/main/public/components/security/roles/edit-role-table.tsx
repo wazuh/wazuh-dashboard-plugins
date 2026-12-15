@@ -123,9 +123,9 @@ export const EditRolesTable = ({
               color='danger'
               isDisabled={isDisabled && !isLoading}
               onClick={async ev => {
+                setIsLoading(true);
                 try {
-                  setIsLoading(true);
-                  const response = await WzRequest.apiReq(
+                  await WzRequest.apiReq(
                     'DELETE',
                     `/security/roles/${role.id}/policies`,
                     {
@@ -134,25 +134,6 @@ export const EditRolesTable = ({
                       },
                     },
                   );
-                  const removePolicy = response?.data?.data;
-                  if (
-                    removePolicy?.failed_items &&
-                    removePolicy?.failed_items?.length
-                  ) {
-                    setIsLoading(false);
-                    return;
-                  }
-                  ErrorHandler.info(
-                    i18n.translate(
-                      'wazuh.security.editRoleTable.removePolicySuccess',
-                      {
-                        defaultMessage:
-                          'Policy was successfully removed from role {roleName}',
-                        values: { roleName: role.name },
-                      },
-                    ),
-                  );
-                  await onChange();
                 } catch (error) {
                   getErrorOrchestrator().handleError({
                     context: 'EditRolesTable.removePolicy',
@@ -165,7 +146,20 @@ export const EditRolesTable = ({
                       title: error.name || error,
                     },
                   });
+                  setIsLoading(false);
+                  return;
                 }
+                ErrorHandler.info(
+                  i18n.translate(
+                    'wazuh.security.editRoleTable.removePolicySuccess',
+                    {
+                      defaultMessage:
+                        'Policy was successfully removed from role {roleName}',
+                      values: { roleName: role.name },
+                    },
+                  ),
+                );
+                await onChange();
                 setIsLoading(false);
               }}
             />
