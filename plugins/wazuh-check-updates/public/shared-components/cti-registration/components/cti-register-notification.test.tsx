@@ -87,7 +87,7 @@ describe('CtiRegisterNotification', () => {
       expect(ctiFlowState.isRegistrationComplete()).toBe(true);
     });
 
-    expect(screen.queryByText('Register now')).not.toBeInTheDocument();
+    expect(screen.queryByText('Register deployment')).not.toBeInTheDocument();
     expect(ctiUpsellBarVisible$.getValue()).toBe(false);
   });
 
@@ -96,19 +96,19 @@ describe('CtiRegisterNotification', () => {
 
     render(<CtiRegisterNotification />);
 
-    expect(await screen.findByText('Register now')).toBeInTheDocument();
+    expect(await screen.findByText('Register deployment')).toBeInTheDocument();
     expect(
       screen.getByText(
-        /The open source Cyber Threat Intelligence feed is already included. Connect to the Wazuh Console to add the Professional feed./,
+        /The Open Feed is included with every installation. The Professional Feed provides early access to fresh IOCs, rules, decoders, and CVEs./,
       ),
     ).toBeInTheDocument();
   });
 
-  test('opens the CTI feed app on its registration modal from Register now', async () => {
+  test('opens the CTI feed app on its registration modal from Register deployment', async () => {
     mockResponses(NOT_REGISTERED_STATUS);
 
     render(<CtiRegisterNotification />);
-    fireEvent.click(await screen.findByText('Register now'));
+    fireEvent.click(await screen.findByText('Register deployment'));
 
     expect(mockNavigateToApp).toHaveBeenCalledWith('cti-feed', {
       state: { openRegistration: true },
@@ -157,7 +157,7 @@ describe('CtiRegisterNotification', () => {
       });
     });
 
-    expect(screen.queryByText('Register now')).not.toBeInTheDocument();
+    expect(screen.queryByText('Register deployment')).not.toBeInTheDocument();
   });
 
   test('stores the dismissal in the user preferences', async () => {
@@ -167,7 +167,7 @@ describe('CtiRegisterNotification', () => {
 
     fireEvent.click(await screen.findByText("Don't show again"));
 
-    expect(screen.queryByText('Register now')).not.toBeInTheDocument();
+    expect(screen.queryByText('Register deployment')).not.toBeInTheDocument();
     await waitFor(() => {
       expect(mockHttpPatch).toHaveBeenCalledWith(routes.userPreferences, {
         body: JSON.stringify({ hide_cti_upsell: true }),
@@ -198,14 +198,14 @@ describe('CtiRegisterNotification', () => {
     await waitFor(() => {
       expect(ctiUpsellBarVisible$.getValue()).toBe(false);
     });
-    expect(screen.queryByText('Register now')).not.toBeInTheDocument();
+    expect(screen.queryByText('Register deployment')).not.toBeInTheDocument();
   });
 
   test('releases the bottom bar slot on unmount', async () => {
     mockResponses(NOT_REGISTERED_STATUS);
 
     const { unmount } = render(<CtiRegisterNotification />);
-    await screen.findByText('Register now');
+    await screen.findByText('Register deployment');
     expect(ctiUpsellBarVisible$.getValue()).toBe(true);
 
     unmount();
@@ -219,32 +219,36 @@ describe('CtiRegisterNotification', () => {
 
     test('hides while a device flow is in progress and shows again when it ends', async () => {
       render(<CtiRegisterNotification />);
-      expect(await screen.findByText('Register now')).toBeInTheDocument();
+      expect(
+        await screen.findByText('Register deployment'),
+      ).toBeInTheDocument();
 
       act(() => ctiFlowState.setDeviceCode('device-code'));
-      expect(screen.queryByText('Register now')).not.toBeInTheDocument();
+      expect(screen.queryByText('Register deployment')).not.toBeInTheDocument();
 
       act(() => ctiFlowState.reset());
-      expect(screen.getByText('Register now')).toBeInTheDocument();
+      expect(screen.getByText('Register deployment')).toBeInTheDocument();
     });
 
     test('hides while a registration modal is open and shows again when it closes', async () => {
       render(<CtiRegisterNotification />);
-      expect(await screen.findByText('Register now')).toBeInTheDocument();
+      expect(
+        await screen.findByText('Register deployment'),
+      ).toBeInTheDocument();
 
       let closeModal = () => {};
       act(() => {
         closeModal = ctiFlowState.openModal();
       });
-      expect(screen.queryByText('Register now')).not.toBeInTheDocument();
+      expect(screen.queryByText('Register deployment')).not.toBeInTheDocument();
 
       act(() => closeModal());
-      expect(screen.getByText('Register now')).toBeInTheDocument();
+      expect(screen.getByText('Register deployment')).toBeInTheDocument();
     });
 
     test('keeps the bottom bar slot while a registration modal is open', async () => {
       render(<CtiRegisterNotification />);
-      await screen.findByText('Register now');
+      await screen.findByText('Register deployment');
 
       let closeModal = () => {};
       act(() => {
@@ -257,11 +261,13 @@ describe('CtiRegisterNotification', () => {
 
     test('hides once registration completes', async () => {
       render(<CtiRegisterNotification />);
-      expect(await screen.findByText('Register now')).toBeInTheDocument();
+      expect(
+        await screen.findByText('Register deployment'),
+      ).toBeInTheDocument();
 
       act(() => ctiFlowState.setDeviceCode('device-code'));
       act(() => ctiFlowState.setRegistrationComplete(true));
-      expect(screen.queryByText('Register now')).not.toBeInTheDocument();
+      expect(screen.queryByText('Register deployment')).not.toBeInTheDocument();
     });
   });
 });

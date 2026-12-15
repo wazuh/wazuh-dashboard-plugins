@@ -60,6 +60,17 @@ describe('AdvancedOptions', () => {
     expect(content()).toBeInTheDocument();
   });
 
+  /* A switch the settings start on is in effect the same way, though it is not
+  one of the form fields. */
+  it('starts open when a value outside the fields is preset', () => {
+    render(
+      <AdvancedOptions fields={[field('')]} hasPresetValue>
+        <span>folded content</span>
+      </AdvancedOptions>,
+    );
+    expect(content()).toBeInTheDocument();
+  });
+
   it('ignores a value that is only whitespace', () => {
     renderSection([field('   ')]);
     expect(content()).not.toBeInTheDocument();

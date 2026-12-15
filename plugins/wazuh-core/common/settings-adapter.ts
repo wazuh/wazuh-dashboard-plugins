@@ -10,6 +10,7 @@ import {
   SettingCategory,
   TPluginSetting,
   TPluginSettingOptionsObjectOf,
+  TPluginSettingOptionsText,
 } from './constants';
 
 /**
@@ -68,7 +69,16 @@ const schemaMapper = (setting: TPluginSetting) => {
     }
 
     case EpluginSettingType.text: {
-      schemaConfig = schema.string(schemaDef);
+      /* A union takes no `validate` of its own, so each alternative carries it. */
+      const textOptions = setting.options as
+        | Partial<TPluginSettingOptionsText>
+        | undefined;
+      schemaConfig = textOptions?.text?.acceptNumber
+        ? schema.oneOf(
+            [schema.string({ validate }), schema.number({ validate })],
+            { defaultValue: setting.defaultValue },
+          )
+        : schema.string(schemaDef);
       break;
     }
 

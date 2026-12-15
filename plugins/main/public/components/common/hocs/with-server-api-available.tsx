@@ -1,26 +1,60 @@
-import React from 'react';
-import { EuiEmptyPrompt } from '@elastic/eui';
+import React, { useState } from 'react';
+import { EuiButton, EuiEmptyPrompt } from '@elastic/eui';
 import { i18n } from '@osd/i18n';
 import { useSelector } from 'react-redux';
+import { WzRequest } from '../../../react-services';
+import { useIsMounted } from '../hooks/use-is-mounted';
 import { useSelectedServerApi } from '../hooks/use-selected-server-api';
 import { useServerApiAvailable } from '../hooks/use-server-api-available';
 
-const PromptServerAPIUnavailable = () => (
-  <EuiEmptyPrompt
-    iconType='alert'
-    body={
-      <p>
-        {i18n.translate(
-          'wazuh.common.withServerApiAvailable.unavailable.body',
-          {
-            defaultMessage:
-              'The server API is not available. Check the connection, ensure the service is running, and verify the API host configuration.',
-          },
-        )}
-      </p>
+const PromptServerAPIUnavailable = () => {
+  const [isRetrying, setIsRetrying] = useState(false);
+  const { isComponentMounted } = useIsMounted();
+
+  const onRetry = async () => {
+    setIsRetrying(true);
+    try {
+      // Same check as the app start; selecting the API also refreshes the user's token
+      await WzRequest.setupAPI({ notifyUnavailable: true });
+    } catch {
+      // setupAPI already notifies the failure
+    } finally {
+      if (isComponentMounted()) {
+        setIsRetrying(false);
+      }
     }
-  />
-);
+  };
+
+  return (
+    <EuiEmptyPrompt
+      iconType='alert'
+      body={
+        <p>
+          {i18n.translate(
+            'wazuh.common.withServerApiAvailable.unavailable.body',
+            {
+              defaultMessage:
+                'The server API is not available. Check the connection, ensure the service is running, and verify the API host configuration.',
+            },
+          )}
+        </p>
+      }
+      actions={
+        <EuiButton
+          iconType='refresh'
+          isLoading={isRetrying}
+          onClick={onRetry}
+          data-test-subj='serverApiUnavailableRetry'
+        >
+          {i18n.translate(
+            'wazuh.common.withServerApiAvailable.unavailable.retryButton',
+            { defaultMessage: 'Retry' },
+          )}
+        </EuiButton>
+      }
+    />
+  );
+};
 
 export const withServerAPIAvailable =
   (WrappedComponent: React.FC) => (props: any) => {

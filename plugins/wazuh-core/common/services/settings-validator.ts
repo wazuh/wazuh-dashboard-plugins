@@ -572,13 +572,18 @@ export class SettingsValidator {
    * Optional: an empty value means the agent applies its own default
    * (`AGENT_ENDPOINT_DEFAULT_PORT`), so the component is left out of the
    * generated endpoint rather than written explicitly.
+   *
+   * A number is accepted as well as its text: YAML reads an unquoted port
+   * forced through `uiSettings.overrides` as a number.
    */
-  static serverEndpointPort(value: string): string | undefined {
-    if (!value) {
+  static serverEndpointPort(value: unknown): string | undefined {
+    if (value === '' || value === undefined || value === null) {
       return undefined;
     }
 
-    if (!/^\d+$/.test(value)) {
+    const text = typeof value === 'number' ? String(value) : value;
+
+    if (typeof text !== 'string' || !/^\d+$/.test(text)) {
       return i18n.translate(
         'wazuhCore.settings.validation.endpointPortNotNumber',
         {
@@ -587,7 +592,7 @@ export class SettingsValidator {
       );
     }
 
-    const port = Number(value);
+    const port = Number(text);
 
     if (port < 1 || port > 65535) {
       return i18n.translate(

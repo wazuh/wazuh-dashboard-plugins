@@ -1,16 +1,20 @@
 import React, { useState } from 'react';
 import { i18n } from '@osd/i18n';
+import { FormattedMessage } from '@osd/i18n/react';
 import {
   EuiButtonIcon,
   EuiFlyout,
   EuiFlyoutBody,
   EuiFlyoutHeader,
+  EuiLink,
   EuiSpacer,
   EuiSteps,
   EuiText,
   EuiTitle,
   EuiToolTip,
 } from '@elastic/eui';
+import { CTI_DOCS_PATH } from '../../../common/constants';
+import { getWazuhCore } from '../../plugin-services';
 
 const TITLE_ID = 'ctiFeedCheckForUpdatesAboutTitle';
 
@@ -51,6 +55,33 @@ export const CheckForUpdatesAbout: React.FC = () => {
                 )}
               </h2>
             </EuiTitle>
+            <EuiSpacer size='xs' />
+            <EuiText size='s'>
+              <p>
+                <FormattedMessage
+                  id='wazuhCheckUpdates.ctiFeed.checkForUpdatesAbout.learnMore'
+                  defaultMessage='Learn more in the {link}.'
+                  values={{
+                    link: (
+                      <EuiLink
+                        href={getWazuhCore().utils.webDocumentationLink(
+                          CTI_DOCS_PATH,
+                        )}
+                        target='_blank'
+                        rel='noopener noreferrer'
+                        external
+                        data-test-subj='ctiFeedCheckForUpdatesAboutDocsLink'
+                      >
+                        {i18n.translate(
+                          'wazuhCheckUpdates.ctiFeed.checkForUpdatesAbout.learnMoreLink',
+                          { defaultMessage: 'documentation' },
+                        )}
+                      </EuiLink>
+                    ),
+                  }}
+                />
+              </p>
+            </EuiText>
           </EuiFlyoutHeader>
           <EuiFlyoutBody>
             <EuiText size='s'>

@@ -34,6 +34,8 @@ import {
   useUpgradeTargetVersion,
 } from '../upgrade-dialog-info';
 
+/* Linux platforms the manager maps to a package type by itself, so the upgrade needs no
+  package_type. Keep in sync with the DEB and RPM platform lists of the manager's task manager. */
 const supportedPlatforms = [
   'debian',
   'ubuntu',
@@ -47,6 +49,8 @@ const supportedPlatforms = [
   'rhel',
   'sles',
   'suse',
+  'rocky',
+  'almalinux',
 ];
 
 interface UpgradeAgentModalProps {
@@ -143,10 +147,9 @@ export const UpgradeAgentModal = compose(withErrorBoundary)(
       }
     };
 
-    const regex = /linux/i;
-    const isLinux = regex.test(agent.os.uname);
+    const isLinux = agent.os?.type?.toLowerCase() === 'linux';
     const showPackageSelector =
-      isLinux && !supportedPlatforms.includes(agent.os.platform);
+      isLinux && !supportedPlatforms.includes(agent.os?.platform);
 
     const form = (
       <EuiForm component='form'>

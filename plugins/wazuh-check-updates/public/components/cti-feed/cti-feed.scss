@@ -11,6 +11,12 @@
   height: $euiSizeXXL;
   border-radius: 50%;
 
+  // Next to the title of the current plan card.
+  &--small {
+    width: $euiSizeL;
+    height: $euiSizeL;
+  }
+
   &--success {
     color: $euiColorSuccessText;
     background-color: tintOrShade($euiColorSuccess, 85%, 70%);

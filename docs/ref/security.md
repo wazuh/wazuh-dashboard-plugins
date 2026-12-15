@@ -53,6 +53,12 @@ Follow these recommendations to secure a Wazuh dashboard deployment.
   HTTPS (the default). The packages generate a random `password` into the keystore on each
   installation; nodes behind a load balancer must share one value, see
   [Session cookie password](getting-started/credentials.md#session-cookie-password).
+- The session inactivity timeout is set from **Indexer management > Users and data access >
+  Authentication**, and `opensearch_security.session.ttl` is its default. Changing it requires a
+  role in the indexer's `plugins.security.restapi.roles_enabled`, and every change is recorded in
+  the dashboard log. See [Session timeout](configuration.md#session-timeout).
+- The dashboard log records every logout and session expiry with the user name and source
+  address. See [Logout and session expiry records](configuration.md#logout-and-session-expiry-records).
 - `server.customResponseHeaders` in `opensearch_dashboards.yml` adds arbitrary response headers
   (for example a stricter `Content-Security-Policy` or `Strict-Transport-Security`) without
   changing dashboard code. It cannot override the headers the dashboard sets itself, see

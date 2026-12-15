@@ -26,6 +26,7 @@ import { Typography, TypographySize } from '../../../typography/typography';
 import { FlyoutTechnique } from '../../../../overview/mitre/framework/components/techniques/components/flyout-technique';
 import { useTimeFilter } from '../../../hooks';
 import NavigationService from '../../../../../react-services/navigation-service';
+import { getMitreFindingsPath } from './mitre-findings-path';
 import { mitreAttack } from '../../../../../utils/applications';
 import {
   FILTER_OPERATOR,
@@ -230,11 +231,12 @@ const MitreTopTacticsTechniquesBody = compose(
 
   const goToEventsWithFilter = async (e, techniqueID) => {
     const filters = getTechniqueFilters(techniqueID);
-    const params = `tab=mitre&tabView=events&agentId=${agentId}&_g=${PatternDataSourceFilterManager.filtersToURLFormat(
-      filters,
-    )}`;
+    const path = getMitreFindingsPath(
+      agentId,
+      PatternDataSourceFilterManager.filtersToURLFormat(filters),
+    );
     NavigationService.getInstance().navigateToApp(mitreAttack.id, {
-      path: `#/overview?${params}`,
+      path,
     });
   };
 
