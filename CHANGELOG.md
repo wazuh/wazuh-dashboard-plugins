@@ -17,10 +17,10 @@
 
 ### Fixed
 
-| Issue                                                                 | Comment                                                                                                                                                                                                               |
-| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [#9595](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9595) | Renamed "Endpoint" to "Path prefix" in the Server settings of the agent configuration                                                                                                                                 |
-| [#9836](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9836) | Fixed the integrations count of the Home **Ruleset management** card, **CTI Explorer** > **Detection content** and **CTI feed** > **Feed sync** counting disabled integrations and those in the draft and test spaces |
+| Issue                                                                 | Comment                                                                                                                                                                                                                                                                                                           |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [#9595](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9595) | Renamed "Endpoint" to "Path prefix" in the Server settings of the agent configuration                                                                                                                                                                                                                             |
+| [#9836](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9836) | Fixed the integrations count of the Home **Ruleset management** card, **CTI Explorer** > **Detection content** and **CTI feed** > **Feed sync** counting disabled integrations and those in the draft and test spaces. The Home card also no longer counts the rules, decoders and KVDBs of disabled integrations |
 
 ## Prior versions
 
