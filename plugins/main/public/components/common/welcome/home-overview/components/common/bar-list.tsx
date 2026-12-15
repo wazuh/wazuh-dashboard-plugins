@@ -15,6 +15,8 @@ export interface BarListProps {
   items: TopItem[];
   /** Small caption above the list, e.g. "Top 5 modified files". */
   title?: React.ReactNode;
+  /** Text of a row. Defaults to the key, which links and selections keep using. */
+  getLabel?: (item: TopItem) => string;
   getHref?: (item: TopItem) => string | undefined;
   onSelect?: (item: TopItem) => void;
   /** Tooltip of a row's link, e.g. where the click lands. Only for linked rows. */
@@ -43,6 +45,7 @@ const withTooltip = (label: React.ReactElement, content?: React.ReactNode) =>
 export const BarList: React.FC<BarListProps> = ({
   items,
   title,
+  getLabel,
   getHref,
   onSelect,
   getTooltip,
@@ -59,6 +62,7 @@ export const BarList: React.FC<BarListProps> = ({
   const max = Math.max(1, ...items.map(item => item.count));
   const isInteractive = Boolean(getHref || onSelect);
   const missingSlots = getMissingSlots(items.length, totalSlots);
+  const labelOf = (item: TopItem) => getLabel?.(item) ?? item.key;
 
   return (
     <div data-test-subj={testSubj}>
@@ -96,7 +100,7 @@ export const BarList: React.FC<BarListProps> = ({
                         href={getHref?.(item)}
                         onClick={onSelect ? () => onSelect(item) : undefined}
                       >
-                        {item.key}
+                        {labelOf(item)}
                       </EuiLink>,
                       getTooltip?.(item),
                     )}
@@ -109,9 +113,9 @@ export const BarList: React.FC<BarListProps> = ({
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
                     }}
-                    title={item.key}
+                    title={labelOf(item)}
                   >
-                    {item.key}
+                    {labelOf(item)}
                   </span>
                 )}
               </EuiText>

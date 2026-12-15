@@ -12,6 +12,7 @@
 import React, { useState, useEffect } from 'react';
 import { i18n } from '@osd/i18n';
 import {
+  EuiButtonGroup,
   EuiFacetButton,
   EuiFlexGroup,
   EuiFlexGrid,
@@ -19,12 +20,11 @@ import {
   EuiTitle,
   EuiSpacer,
   EuiToolTip,
-  EuiSwitch,
-  EuiText,
   EuiIcon,
   EuiLoadingSpinner,
 } from '@elastic/eui';
 import { FlyoutTechnique } from './components/flyout-technique/';
+import './techniques.scss';
 import { FlyoutOtherTechniques } from './components/flyout-other-techniques';
 import { ITactic } from '../../';
 import { withWindowSize } from '../../../../../common/hocs/withWindowSize';
@@ -54,6 +54,21 @@ import {
   getListedTechniqueIds,
   getSelectedTacticIds,
 } from './lib/other-technique';
+import {
+  getObsoleteStatus,
+  isObjectShown,
+  MitreObsoleteFields,
+  ObsoleteStatus,
+} from '../../../lib/obsolete-objects';
+import {
+  getObsoleteStatusDescription,
+  ObsoleteIcon,
+  ObsoleteLegend,
+} from '../../../components/obsolete-object';
+
+// Ids of the buttons that filter the list of techniques
+const HIDE_WITHOUT_FINDINGS = 'hideWithoutFindings';
+const SHOW_OBSOLETE = 'showObsolete';
 
 const MITRE_ATTACK = 'mitre-attack';
 
@@ -75,6 +90,7 @@ type tTechniquesState = {
   isFlyoutVisible: Boolean;
   currentTechnique: string;
   hideAlerts: boolean;
+  showObsolete: boolean;
   filteredTechniques: boolean | [string];
   searchText: string;
   mitreTechniques: [];
@@ -100,6 +116,8 @@ export const Techniques = withWindowSize((props: tTechniquesProps) => {
     isOtherFlyoutVisible: false,
     currentTechnique: '',
     hideAlerts: false,
+    // Deprecated and revoked techniques without findings are hidden unless asked for
+    showObsolete: false,
     filteredTechniques: false,
     searchText: '',
     mitreTechniques: [],
@@ -318,6 +336,11 @@ export const Techniques = withWindowSize((props: tTechniquesProps) => {
           ? techniquesObj.push({
               id: mitreTechniqueID,
               name: mitreTechniqueName,
+              status: {
+                deprecated: mitreObj.deprecated,
+                // eslint-disable-next-line camelcase
+                revoked_by: mitreObj.revoked_by,
+              },
             })
           : '';
       }
@@ -393,13 +416,15 @@ export const Techniques = withWindowSize((props: tTechniquesProps) => {
         return {
           id: technique.id,
           label: `${technique.id} - ${technique.name}`,
+          status: technique.status as MitreObsoleteFields,
           quantity:
             (techniquesCount.find(item => item.key === technique.id) || {})
               .doc_count || 0,
         };
       })
+      .filter(technique => (state.hideAlerts ? technique.quantity !== 0 : true))
       .filter(technique =>
-        state.hideAlerts ? technique.quantity !== 0 : true,
+        isObjectShown(technique.status, state.showObsolete, technique.quantity),
       );
     const otherLabel = i18n.translate(
       'wazuh.mitreAttack.techniques.other.label',
@@ -440,6 +465,9 @@ export const Techniques = withWindowSize((props: tTechniquesProps) => {
               values: { label: item.label, id: item.id },
             },
           );
+      const obsoleteStatus = item.isOther
+        ? undefined
+        : getObsoleteStatus(item.status);
       const noFindingsTooltip = i18n.translate(
         'wazuh.mitreAttack.techniques.other.noFindingsTooltip',
         {
@@ -448,9 +476,6 @@ export const Techniques = withWindowSize((props: tTechniquesProps) => {
         },
       );
       const isOtherEmpty = item.isOther && item.quantity === 0;
-      const toolTipAnchorClass =
-        'wz-display-inline-grid' +
-        (state.hover === item.id ? ' wz-mitre-width' : ' ');
       return (
         <EuiFlexItem
           onMouseEnter={() => setState({ ...state, hover: item.id })}
@@ -480,72 +505,89 @@ export const Techniques = withWindowSize((props: tTechniquesProps) => {
               }
             }}
           >
-            <EuiToolTip
-              position='top'
-              content={isOtherEmpty ? noFindingsTooltip : tooltipContent}
-              anchorClassName={toolTipAnchorClass}
-            >
-              <span
-                style={{
-                  display: 'block',
-                  overflow: 'hidden',
-                  whiteSpace: 'nowrap',
-                  textOverflow: 'ellipsis',
-                }}
+            {/* The label shrinks, so the status and the actions stay next to the count */}
+            <span className='wz-mitre-technique'>
+              <EuiToolTip
+                position='top'
+                content={
+                  isOtherEmpty ? (
+                    noFindingsTooltip
+                  ) : (
+                    <>
+                      {tooltipContent}
+                      {obsoleteStatus && (
+                        <>
+                          <br />
+                          {getObsoleteStatusDescription(obsoleteStatus)}
+                        </>
+                      )}
+                    </>
+                  )
+                }
+                anchorClassName='wz-mitre-technique__label'
               >
-                {item.label}
-              </span>
-            </EuiToolTip>
+                <span className='wz-mitre-technique__text'>{item.label}</span>
+              </EuiToolTip>
 
-            {!item.isOther && state.hover === item.id && (
-              <span style={{ float: 'right', position: 'fixed' }}>
+              {obsoleteStatus && (
                 <EuiToolTip
                   position='top'
-                  content={i18n.translate(
-                    'wazuh.mitreAttack.techniques.facet.showInDashboardTooltip',
-                    {
-                      defaultMessage: 'Show {id} in {tabName}',
-                      values: {
-                        id: item.id,
-                        tabName: TAB_VIEW_NAME_DASHBOARD,
-                      },
-                    },
-                  )}
+                  content={getObsoleteStatusDescription(obsoleteStatus)}
+                  anchorClassName='wz-mitre-technique__aside'
                 >
-                  <EuiIcon
-                    onClick={e => {
-                      openDashboard(e, item.id);
-                      e.stopPropagation();
-                    }}
-                    color='primary'
-                    type='visualizeApp'
-                  ></EuiIcon>
-                </EuiToolTip>{' '}
-                &nbsp;
-                <EuiToolTip
-                  position='top'
-                  content={i18n.translate(
-                    'wazuh.mitreAttack.techniques.facet.inspectInFindingsTooltip',
-                    {
-                      defaultMessage: 'Inspect {id} in {tabName}',
-                      values: {
-                        id: item.id,
-                        tabName: TAB_VIEW_NAME_EVENTS,
-                      },
-                    },
-                  )}
-                >
-                  <EuiIcon
-                    onClick={e => {
-                      openDiscover(e, item.id);
-                      e.stopPropagation();
-                    }}
-                    color='primary'
-                    type='discoverApp'
-                  ></EuiIcon>
+                  <ObsoleteIcon item={item.status} />
                 </EuiToolTip>
-              </span>
-            )}
+              )}
+
+              {!item.isOther && state.hover === item.id && (
+                <span className='wz-mitre-technique__aside'>
+                  <EuiToolTip
+                    position='top'
+                    content={i18n.translate(
+                      'wazuh.mitreAttack.techniques.facet.showInDashboardTooltip',
+                      {
+                        defaultMessage: 'Show {id} in {tabName}',
+                        values: {
+                          id: item.id,
+                          tabName: TAB_VIEW_NAME_DASHBOARD,
+                        },
+                      },
+                    )}
+                  >
+                    <EuiIcon
+                      onClick={e => {
+                        openDashboard(e, item.id);
+                        e.stopPropagation();
+                      }}
+                      color='primary'
+                      type='visualizeApp'
+                    ></EuiIcon>
+                  </EuiToolTip>
+                  <EuiToolTip
+                    position='top'
+                    content={i18n.translate(
+                      'wazuh.mitreAttack.techniques.facet.inspectInFindingsTooltip',
+                      {
+                        defaultMessage: 'Inspect {id} in {tabName}',
+                        values: {
+                          id: item.id,
+                          tabName: TAB_VIEW_NAME_EVENTS,
+                        },
+                      },
+                    )}
+                  >
+                    <EuiIcon
+                      onClick={e => {
+                        openDiscover(e, item.id);
+                        e.stopPropagation();
+                      }}
+                      color='primary'
+                      type='discoverApp'
+                    ></EuiIcon>
+                  </EuiToolTip>
+                </span>
+              )}
+            </span>
           </EuiFacetButton>
         </EuiFlexItem>
       );
@@ -560,19 +602,30 @@ export const Techniques = withWindowSize((props: tTechniquesProps) => {
       );
     }
     if (itemsToRender.length) {
+      const obsoleteStatuses = tacticsToRender
+        .map(technique => getObsoleteStatus(technique.status))
+        .filter((status): status is ObsoleteStatus => Boolean(status));
       return (
-        <EuiFlexGrid
-          columns={techniqueColumnsResponsive()}
-          gutterSize='s'
-          style={{
-            maxHeight: 'calc(100vh - 420px)',
-            overflow: 'overlay',
-            overflowX: 'hidden',
-            paddingRight: 10,
-          }}
-        >
-          {tacticsToRenderOrdered}
-        </EuiFlexGrid>
+        <>
+          {obsoleteStatuses.length > 0 && (
+            <>
+              <ObsoleteLegend statuses={obsoleteStatuses} />
+              <EuiSpacer size='s' />
+            </>
+          )}
+          <EuiFlexGrid
+            columns={techniqueColumnsResponsive()}
+            gutterSize='s'
+            style={{
+              maxHeight: 'calc(100vh - 420px)',
+              overflow: 'overlay',
+              overflowX: 'hidden',
+              paddingRight: 10,
+            }}
+          >
+            {tacticsToRenderOrdered}
+          </EuiFlexGrid>
+        </>
       );
     } else {
       return (
@@ -664,13 +717,18 @@ export const Techniques = withWindowSize((props: tTechniquesProps) => {
     setState({ ...state, isFlyoutVisible });
   };
 
-  const hideAlerts = () => {
-    setState({ ...state, hideAlerts: !state.hideAlerts });
+  const onListFilterChange = (id: string) => {
+    if (id === HIDE_WITHOUT_FINDINGS) {
+      setState({ ...state, hideAlerts: !state.hideAlerts });
+    } else if (id === SHOW_OBSOLETE) {
+      setState({ ...state, showObsolete: !state.showObsolete });
+    }
   };
 
   return (
     <div style={{ padding: 10 }}>
-      <EuiFlexGroup>
+      {/* The filters wrap below the title when there is no room for both */}
+      <EuiFlexGroup wrap responsive={false} alignItems='center' gutterSize='m'>
         <EuiFlexItem grow={true}>
           <EuiTitle size='m'>
             <h2>
@@ -682,26 +740,39 @@ export const Techniques = withWindowSize((props: tTechniquesProps) => {
         </EuiFlexItem>
 
         <EuiFlexItem grow={false}>
-          <EuiFlexGroup>
-            <EuiFlexItem grow={false}>
-              <EuiText grow={false}>
-                <span>
-                  {i18n.translate(
-                    'wazuh.mitreAttack.techniques.hideTechniquesSwitch.label',
-                    {
-                      defaultMessage: 'Hide techniques with no findings',
-                    },
-                  )}{' '}
-                </span>{' '}
-                &nbsp;
-                <EuiSwitch
-                  label=''
-                  checked={state.hideAlerts}
-                  onChange={e => hideAlerts()}
-                />
-              </EuiText>
-            </EuiFlexItem>
-          </EuiFlexGroup>
+          <EuiButtonGroup
+            legend={i18n.translate(
+              'wazuh.mitreAttack.techniques.listFilters.legend',
+              { defaultMessage: 'Techniques to list' },
+            )}
+            className='button-group-filter'
+            data-test-subj='mitreTechniquesListFilters'
+            type='multi'
+            buttonSize='compressed'
+            options={[
+              {
+                id: HIDE_WITHOUT_FINDINGS,
+                label: i18n.translate(
+                  'wazuh.mitreAttack.techniques.listFilters.onlyWithFindings',
+                  { defaultMessage: 'Only with findings' },
+                ),
+                'data-test-subj': 'mitreTechniquesHideWithoutFindingsButton',
+              },
+              {
+                id: SHOW_OBSOLETE,
+                label: i18n.translate(
+                  'wazuh.mitreAttack.techniques.listFilters.showObsolete',
+                  { defaultMessage: 'Show deprecated and revoked' },
+                ),
+                'data-test-subj': 'mitreTechniquesShowObsoleteButton',
+              },
+            ]}
+            idToSelectedMap={{
+              [HIDE_WITHOUT_FINDINGS]: state.hideAlerts,
+              [SHOW_OBSOLETE]: state.showObsolete,
+            }}
+            onChange={onListFilterChange}
+          />
         </EuiFlexItem>
       </EuiFlexGroup>
       <EuiSpacer size='xs' />

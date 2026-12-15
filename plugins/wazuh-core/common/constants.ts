@@ -307,6 +307,14 @@ type TPluginSettingOptionsTextArea = {
   maxLength?: number;
 };
 
+export type TPluginSettingOptionsText = {
+  text: {
+    /* Also take a number, which is what YAML makes of an unquoted numeric
+    value forced through `uiSettings.overrides`. */
+    acceptNumber?: boolean;
+  };
+};
+
 type TPluginSettingOptionsSelect = {
   select: { text: string; value: any }[];
 };
@@ -381,6 +389,7 @@ interface TPluginSettingOptionsArrayOf {
 }
 
 type TPlugingSettingOptions =
+  | TPluginSettingOptionsText
   | TPluginSettingOptionsTextArea
   | TPluginSettingOptionsSelect
   | TPluginSettingOptionsEditor
@@ -447,10 +456,10 @@ export const PLUGIN_SETTINGS: Record<string, TPluginSetting> = {
     category: SettingCategory.SERVER_MANAGEMENT,
     type: EpluginSettingType.text,
     defaultValue: '',
-    validate: SettingsValidator.compose(
-      SettingsValidator.isString,
-      SettingsValidator.serverEndpointPort,
-    ),
+    /* Kept as text so that empty can mean the agent default, but a port forced
+    in the configuration file is usually written unquoted. */
+    options: { text: { acceptNumber: true } },
+    validate: SettingsValidator.serverEndpointPort,
   },
   'enrollment.path': {
     title: i18n.translate('wazuhCore.settings.enrollmentPath.title', {
@@ -471,6 +480,26 @@ export const PLUGIN_SETTINGS: Record<string, TPluginSetting> = {
       SettingsValidator.isString,
       SettingsValidator.serverEndpointPathPrefix,
     ),
+  },
+  /* Only where the Embed CA switch starts, so each token can still differ. A
+  value forced through `uiSettings.overrides` in the configuration file also
+  locks the switch, which is how every token is made to carry the CA. */
+  'enrollment.embed_ca': {
+    title: i18n.translate('wazuhCore.settings.enrollmentEmbedCa.title', {
+      defaultMessage: 'Embed CA in enrollment tokens',
+    }),
+    description: i18n.translate(
+      'wazuhCore.settings.enrollmentEmbedCa.description',
+      {
+        defaultMessage:
+          'Sets whether the Embed CA switch starts on when an enrollment token is created, from the Enrollment tokens app or while deploying a new agent. A token created with it carries the CA certificate instead of its pin. Set it in uiSettings.overrides of the configuration file to lock the switch to this value.',
+      },
+    ),
+    source: EConfigurationProviders.PLUGIN_UI_SETTINGS,
+    category: SettingCategory.SERVER_MANAGEMENT,
+    type: EpluginSettingType.switch,
+    defaultValue: false,
+    validate: SettingsValidator.isBoolean,
   },
   hosts: {
     title: i18n.translate('wazuhCore.settings.hosts.title', {
@@ -839,6 +868,7 @@ export const OSD_URL_STATE_STORAGE_ID = 'state:storeInSessionStorage';
 export const ENROLLMENT_DNS = 'enrollment.dns';
 export const ENROLLMENT_PORT = 'enrollment.port';
 export const ENROLLMENT_PATH = 'enrollment.path';
+export const ENROLLMENT_EMBED_CA = 'enrollment.embed_ca';
 export const ENROLLMENT_PASSWORD = 'enrollment.password';
 export const CHECK_UPDATES_ENABLED = 'check_updates.enabled';
 export const REQUEST_TIMEOUT = 'timeout';

@@ -109,7 +109,7 @@ export const CtiRegisterNotification = () => {
                       <EuiText color='ghost'>
                         <FormattedMessage
                           id='wazuhCheckUpdates.ctiUpsell.barMessage'
-                          defaultMessage='The open source Cyber Threat Intelligence feed is already included. Connect to the Wazuh Console to add the Professional feed.'
+                          defaultMessage='The Open Feed is included with every installation. The Professional Feed provides early access to fresh IOCs, rules, decoders, and CVEs.'
                         />
                       </EuiText>
                     </EuiFlexItem>
@@ -144,7 +144,7 @@ export const CtiRegisterNotification = () => {
                       >
                         <FormattedMessage
                           id='wazuhCheckUpdates.ctiUpsell.registerButton'
-                          defaultMessage='Register now'
+                          defaultMessage='Register deployment'
                         />
                       </EuiButton>
                     </EuiFlexItem>

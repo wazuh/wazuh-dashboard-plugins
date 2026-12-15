@@ -76,6 +76,22 @@ describe('SettingsValidator.serverEndpointPort', () => {
   ])('rejects %s', (_title, value, message) => {
     expect(SettingsValidator.serverEndpointPort(value)).toBe(message);
   });
+
+  /* YAML reads an unquoted port forced through `uiSettings.overrides` as a
+  number, so the number is checked like its text. */
+  it.each([1, 1517, 65535])('accepts the number %s', value => {
+    expect(SettingsValidator.serverEndpointPort(value)).toBeUndefined();
+  });
+
+  it.each([
+    [0, 'It should be a port number between 1 and 65535.'],
+    [65536, 'It should be a port number between 1 and 65535.'],
+    [1517.5, 'It should be a number.'],
+    [-1, 'It should be a number.'],
+    [true, 'It should be a number.'],
+  ])('rejects %s', (value, message) => {
+    expect(SettingsValidator.serverEndpointPort(value)).toBe(message);
+  });
 });
 
 describe('SettingsValidator.serverEndpointPathPrefix', () => {

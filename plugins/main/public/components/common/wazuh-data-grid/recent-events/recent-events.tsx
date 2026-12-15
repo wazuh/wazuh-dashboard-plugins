@@ -5,6 +5,7 @@ import { PatternDataSourceFilterManager } from '../../data-source';
 import { withWrapComponent } from '../../hocs';
 import { WazuhFlyoutDiscoverNewFilterManager } from '../../wazuh-discover/wz-flyout-discover';
 import { EuiFlexGroup, EuiFlexItem, EuiLink } from '@elastic/eui';
+import { TAB_VIEW_ID_EVENTS } from '../../../../../common/constants';
 import { AppState } from '../../../../react-services/app-state';
 
 const generatePathNavigate = ({
@@ -27,7 +28,7 @@ const generatePathNavigate = ({
   const destURL = getCore().application.getUrlForApp(applicationId, {
     path: `#/overview/?${[
       `tab=${applicationTab}`,
-      'tabView=events',
+      `tabView=${TAB_VIEW_ID_EVENTS}`,
       agentId && `agentId=${agentId}`,
       `_a=${predefinedFilters}`,
     ]

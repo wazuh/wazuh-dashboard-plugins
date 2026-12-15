@@ -128,3 +128,66 @@ test('updateSettings: throws when the policy is not found', async () => {
     /was not found/,
   );
 });
+
+test('updateSettings: puts the previous policy back when the indices cannot be moved', async () => {
+  const provider = new IsmSettingsProvider();
+  const calls: RequestCall[] = [];
+  const forbidden = {
+    statusCode: 403,
+    message: 'no permissions for [ism/managedindex/change]',
+  };
+  const context = fakeContext({
+    current: call => {
+      calls.push(call);
+      if (call.method === 'GET') {
+        return Promise.resolve({ body: policyBody('7d') });
+      }
+      if (call.method === 'POST') {
+        return Promise.reject(forbidden);
+      }
+      return Promise.resolve({ body: { _seq_no: 6, _primary_term: 2 } });
+    },
+  });
+
+  await assert.rejects(
+    provider.updateSettings(context, { conversationRetentionDays: 6 }),
+    error => error === forbidden,
+  );
+
+  assert.deepEqual(
+    calls.map(call => call.method),
+    ['GET', 'PUT', 'POST', 'PUT'],
+  );
+  const restoreCall = calls[3];
+  assert.match(restoreCall.path, /\?if_seq_no=6&if_primary_term=2$/);
+  assert.deepEqual(restoreCall.body, { policy: policyBody('7d').policy });
+});
+
+test('updateSettings: reports the original error when the restore fails too', async () => {
+  const provider = new IsmSettingsProvider();
+  const forbidden = {
+    statusCode: 403,
+    message: 'no permissions for [ism/managedindex/change]',
+  };
+  let puts = 0;
+  const context = fakeContext({
+    current: call => {
+      if (call.method === 'GET') {
+        return Promise.resolve({ body: policyBody('7d') });
+      }
+      if (call.method === 'POST') {
+        return Promise.reject(forbidden);
+      }
+      puts += 1;
+      return puts === 1
+        ? Promise.resolve({ body: { _seq_no: 6, _primary_term: 2 } })
+        : Promise.reject({ statusCode: 409 });
+    },
+  });
+
+  await assert.rejects(
+    provider.updateSettings(context, { conversationRetentionDays: 6 }),
+    error => error === forbidden,
+  );
+  assert.equal(puts, 2);
+});
