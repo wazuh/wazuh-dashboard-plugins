@@ -180,6 +180,40 @@ test('iterateSseLines: a real client abort during the wait still wins over the s
   }
 });
 
+// --- iterateSseLines: early exit releases the provider connection -------------------------------
+// An adapter returns from its `for await` as soon as it reads its terminal frame, often before the
+// provider closes the body. Releasing the reader's lock alone leaves that body unread and the
+// connection open, so an early exit must cancel the body.
+
+test('iterateSseLines: a caller that stops before the end of the body cancels the reader', async () => {
+  const harness = makeStallableStream();
+  harness.push('data: {"n":1}\n\ndata: {"n":2}\n\n');
+  // Deliberately not closed: the provider still has more to send.
+  const controller = new AbortController();
+  for await (const line of iterateSseLines(harness.stream, controller.signal)) {
+    assert.equal(line, '{"n":1}');
+    break;
+  }
+  assert.equal(
+    harness.wasCancelled(),
+    true,
+    'stopping early must cancel the provider body, not only release the lock',
+  );
+});
+
+test('iterateSseLines: a body read to its end is not cancelled', async () => {
+  const harness = makeStallableStream();
+  harness.push('data: {"n":1}\n\n');
+  harness.close();
+  const controller = new AbortController();
+  const received: string[] = [];
+  for await (const line of iterateSseLines(harness.stream, controller.signal)) {
+    received.push(line);
+  }
+  assert.deepEqual(received, ['{"n":1}']);
+  assert.equal(harness.wasCancelled(), false);
+});
+
 // --- retry.ts's fetchWithHeaderTimeout (via fetchProviderWithRetry) ------------------------------
 
 /** Same minimal drain helper as retry.test.ts (duplicated rather than imported -- test

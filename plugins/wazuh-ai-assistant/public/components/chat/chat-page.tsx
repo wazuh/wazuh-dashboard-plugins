@@ -4,6 +4,7 @@ import React, {
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -74,6 +75,8 @@ import {
   toPersistedMessages,
 } from '../../../common/chat-history';
 import { MessageList } from './message-list';
+import { describeProviderFailure } from './provider-failure';
+import { ProviderFailureActions } from './provider-failure-actions';
 import { AssistantMarkdown, UiChatMessage } from './message-bubble';
 import { createDiscoverUrlResolver } from './discover-link';
 import { createSecurityAnalyticsUrlResolver } from './security-analytics-link';
@@ -109,6 +112,9 @@ interface ChatPageProps {
    * `navigateTo('settings')`, assistant-chat-panel.tsx's `openSettings` — rather than a new
    * hardcoded path. */
   onManageProviders: () => void;
+  /** Opens Settings with the form of the given provider, for a turn that failed with an error the
+   * provider settings fix (provider-failure.ts). Without it the chat shows no "Edit provider". */
+  onEditProvider?: (providerId: string) => void;
   /** The app shell's router history (the same instance `<Router history={history}>` in
    * application.tsx uses) — used to read/write the open-conversation route below through
    * `history.replace` rather than the raw `window.history` API. */
@@ -379,6 +385,7 @@ export const ChatPage = React.forwardRef<ChatPageHandle, ChatPageProps>(
       onNavigateToSettings,
       onOpenPrivacySettings,
       onManageProviders,
+      onEditProvider,
       history,
       onGeneratingChange,
       isActive = true,
@@ -411,6 +418,16 @@ export const ChatPage = React.forwardRef<ChatPageHandle, ChatPageProps>(
      * suppress a DIFFERENT, still-current `providersError` underneath it.
      */
     const [dismissedError, setDismissedError] = useState<string | null>(null);
+    /** Status and provider of the failure in `error`; ignored once `error` changes. */
+    const [errorFailure, setErrorFailure] = useState<{
+      message: string;
+      status?: number;
+      providerId?: string;
+    } | null>(null);
+    /** `wazuh_ai_assistant.settingsReadOnly`, `null` until probed. Probed only after a failure
+     * that points to the provider settings, not on mount. */
+    const [settingsLocked, setSettingsLocked] = useState<boolean | null>(null);
+    const settingsAccessProbedRef = useRef(false);
 
     // Persistent conversations (server/routes/conversations.ts). `activeConversationId` is
     // `null` for a brand-new, never-yet-saved conversation; `activeConversationIdRef` mirrors it the
@@ -458,6 +475,10 @@ export const ChatPage = React.forwardRef<ChatPageHandle, ChatPageProps>(
      */
     const [privacyLockNoteId] = useState(() =>
       htmlIdGenerator('wzPrivacyLockNote')(),
+    );
+    // Same reason: the app page and the header panel can both be mounted.
+    const [errorDetailsId] = useState(() =>
+      htmlIdGenerator('wzChatErrorDetails')(),
     );
     /**
      * A pending request to point the provider picker at whatever provider a just-restored
@@ -659,6 +680,46 @@ export const ChatPage = React.forwardRef<ChatPageHandle, ChatPageProps>(
      * so passing it down through the memoized MessageList never defeats that memo.
      */
     const [tableGrowthNonce, setTableGrowthNonce] = useState(0);
+    // Providers "Edit provider" can open: existing ones, once the settings are known unlocked.
+    const editableProviderIds = useMemo(
+      () =>
+        new Set(
+          onEditProvider && settingsLocked === false
+            ? providers.map(provider => provider.id)
+            : [],
+        ),
+      [onEditProvider, settingsLocked, providers],
+    );
+    const editProvider = useCallback(
+      (providerId: string) => onEditProvider?.(providerId),
+      [onEditProvider],
+    );
+    const needsSettingsAccess = useMemo(
+      () =>
+        [
+          errorFailure?.status,
+          ...messages.map(message => message.failureStatus),
+        ].some(
+          status =>
+            describeProviderFailure(status, false)?.fixedInProviderSettings,
+        ),
+      [errorFailure, messages],
+    );
+    useEffect(() => {
+      if (!needsSettingsAccess || settingsAccessProbedRef.current) {
+        return;
+      }
+      settingsAccessProbedRef.current = true;
+      settingsService
+        .getSettingsAccess()
+        .then(access => setSettingsLocked(access.settingsLocked === true))
+        .catch(() => {
+          // Fail-open like the Settings page; the next failure probes again.
+          settingsAccessProbedRef.current = false;
+          setSettingsLocked(false);
+        });
+    }, [needsSettingsAccess, settingsService, errorFailure]);
+
     const handleTableRowsPerPageChange = useCallback(() => {
       setTableGrowthNonce(previous => previous + 1);
     }, []);
@@ -2189,6 +2250,8 @@ export const ChatPage = React.forwardRef<ChatPageHandle, ChatPageProps>(
        * `turnCompleted`: nothing outside this function reads it.
        */
       let turnFailureReason: string | undefined;
+      /** The provider's HTTP status that came with `turnFailureReason`, stamped next to it. */
+      let turnFailureStatus: number | undefined;
 
       // Delta batching (typing-lag/streaming-jank fix): a fast-streaming provider can
       // emit a `delta` event per token, and without batching EVERY one committed its own React state
@@ -2368,6 +2431,7 @@ export const ChatPage = React.forwardRef<ChatPageHandle, ChatPageProps>(
             // onto an abandoned turn's own transcript too — a turn the user walked away from still
             // failed, and its saved record has to say so.
             turnFailureReason = event.message;
+            turnFailureStatus = event.providerStatus;
             flushPendingEmptyTable();
             // Released before the placeholder cleanup below, which drops an assistant message with
             // neither content nor table — a turn whose tool succeeded and whose narration then failed
@@ -2382,6 +2446,13 @@ export const ChatPage = React.forwardRef<ChatPageHandle, ChatPageProps>(
               setManagerAuthHint(true);
             } else {
               setError(event.message);
+              setErrorFailure({
+                message: event.message,
+                status: event.providerStatus,
+                providerId: baseMessages.find(
+                  message => message.id === assistantMessageId,
+                )?.providerId,
+              });
             }
             // The placeholder is KEPT and marked failed, not dropped: removing it whenever nothing
             // had streamed into it would leave the failure recorded only in the callout band above
@@ -2403,6 +2474,9 @@ export const ChatPage = React.forwardRef<ChatPageHandle, ChatPageProps>(
                   ? {
                       ...message,
                       failureReason: event.message,
+                      ...(event.providerStatus
+                        ? { failureStatus: event.providerStatus }
+                        : {}),
                       statusMessage: undefined,
                     }
                   : message,
@@ -2468,7 +2542,12 @@ export const ChatPage = React.forwardRef<ChatPageHandle, ChatPageProps>(
                     // vanish from a saved conversation entirely: the `error` branch above bails out
                     // before stamping anything once the turn is no longer active.
                     ...(turnFailureReason
-                      ? { failureReason: turnFailureReason }
+                      ? {
+                          failureReason: turnFailureReason,
+                          ...(turnFailureStatus
+                            ? { failureStatus: turnFailureStatus }
+                            : {}),
+                        }
                       : {}),
                   }
                 : message,
@@ -2764,6 +2843,19 @@ export const ChatPage = React.forwardRef<ChatPageHandle, ChatPageProps>(
     const activeError = error ?? providersError;
     const showErrorCallout =
       Boolean(activeError) && activeError !== dismissedError;
+    const activeErrorFailure =
+      error && errorFailure?.message === error ? errorFailure : null;
+    const activeErrorSummary = describeProviderFailure(
+      activeErrorFailure?.status,
+      settingsLocked,
+    );
+    const failedProviderId = activeErrorFailure?.providerId;
+    const activeErrorEditProvider =
+      activeErrorSummary?.fixedInProviderSettings &&
+      failedProviderId &&
+      editableProviderIds.has(failedProviderId)
+        ? () => editProvider(failedProviderId)
+        : undefined;
     /**
      * Gates the sticky status-callout band below, so an empty band never paints its opaque ground
      * over the first transcript row. Mirrors the conditions of the individual callouts inside it —
@@ -3272,11 +3364,26 @@ export const ChatPage = React.forwardRef<ChatPageHandle, ChatPageProps>(
                           iconType='alert'
                           // `activeError` is the same class of text as a failed turn's
                           // `failureReason`, so it renders the same way as FailedTurnNotice
-                          // (message-bubble.tsx).
+                          // (message-bubble.tsx). A failure `describeProviderFailure` explains shows
+                          // its sentence instead, with that text under "Show details".
                           body={
-                            <AssistantMarkdown variant='error'>
-                              {activeError ?? ''}
-                            </AssistantMarkdown>
+                            activeErrorSummary ? (
+                              activeErrorSummary.summary
+                            ) : (
+                              <AssistantMarkdown variant='error'>
+                                {activeError ?? ''}
+                              </AssistantMarkdown>
+                            )
+                          }
+                          action={
+                            activeErrorSummary && (
+                              <ProviderFailureActions
+                                key={activeError ?? ''}
+                                reason={activeError ?? ''}
+                                detailsId={errorDetailsId}
+                                onEditProvider={activeErrorEditProvider}
+                              />
+                            )
                           }
                           onDismiss={() => setDismissedError(activeError)}
                         />
@@ -3634,6 +3741,9 @@ export const ChatPage = React.forwardRef<ChatPageHandle, ChatPageProps>(
                       // Same gate, for the same reason: an older failed turn's "Ask again" would
                       // also collide with a turn already in flight.
                       onRetryTurn={isGenerating ? undefined : handleAskAgain}
+                      onEditProvider={onEditProvider && editProvider}
+                      editableProviderIds={editableProviderIds}
+                      settingsLocked={settingsLocked}
                     />
                   )}
               </div>

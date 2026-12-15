@@ -3,6 +3,7 @@ import { i18n } from '@osd/i18n';
 import {
   EuiFlexGroup,
   EuiFlexItem,
+  EuiLink,
   EuiPage,
   EuiPageBody,
   EuiPageHeader,
@@ -18,6 +19,10 @@ import { useFeedContentCounts } from './hooks/use-feed-content-counts';
 import { CheckForUpdatesAbout } from './check-for-updates-about';
 import { CheckForUpdatesButton } from './check-for-updates-button';
 import { CtiTimestamp } from './cti-timestamp';
+import { ctiFlowState } from '../../services/cti-flow-state';
+import { isPlanChangePending } from '../../services/cti-consumer-sync-state';
+import { getWazuhCore } from '../../plugin-services';
+import { CTI_DOCS_PATH } from '../../../common/constants';
 
 export interface CtiFeedAppProps {
   /** Opens the registration modal on mount. */
@@ -68,11 +73,10 @@ export const CtiFeedApp: React.FC<CtiFeedAppProps> = ({
     }, [followRunningUpdate, refetchSync]),
   );
 
-  // The status read turns the card to Open feed; the change above refreshes the feeds.
-  const refetchStatus = registration.refetchStatus;
-  const onRegistrationCleared = useCallback(() => {
-    void refetchStatus();
-  }, [refetchStatus]);
+  // The plan as the Wazuh Console reports it now. The page re-renders when it changes:
+  // the registration status follows the flow state.
+  const plan = ctiFlowState.getSubscription()?.message?.plan;
+  const planChangePending = isPlanChangePending(sync.consumers, plan);
 
   return (
     <EuiPage paddingSize='l' className='ctiFeed' data-test-subj='ctiFeedApp'>
@@ -80,15 +84,28 @@ export const CtiFeedApp: React.FC<CtiFeedAppProps> = ({
         <EuiPageHeader
           className='ctiFeed__header'
           pageTitle={i18n.translate('wazuhCheckUpdates.ctiFeed.page.title', {
-            defaultMessage: 'CTI feed',
+            defaultMessage: 'CTI Feed',
           })}
-          description={i18n.translate(
-            'wazuhCheckUpdates.ctiFeed.page.description',
-            {
-              defaultMessage:
-                'Manage your Wazuh Cyber Threat Intelligence feeds, monitor their sync status, and explore the threat intelligence available in this environment.',
-            },
-          )}
+          description={
+            <>
+              {i18n.translate('wazuhCheckUpdates.ctiFeed.page.description', {
+                defaultMessage:
+                  'Keep this deployment up to date with the latest threat intelligence. Check the sync status of each feed and browse its content.',
+              })}{' '}
+              <EuiLink
+                href={getWazuhCore().utils.webDocumentationLink(CTI_DOCS_PATH)}
+                target='_blank'
+                rel='noopener noreferrer'
+                external
+                data-test-subj='ctiFeedDocumentationLink'
+              >
+                {i18n.translate(
+                  'wazuhCheckUpdates.ctiFeed.page.documentationLink',
+                  { defaultMessage: 'View documentation' },
+                )}
+              </EuiLink>
+            </>
+          }
           rightSideItems={[
             <EuiFlexGroup
               key='checkForUpdates'
@@ -142,7 +159,6 @@ export const CtiFeedApp: React.FC<CtiFeedAppProps> = ({
               loading={registration.loading}
               deviceFlowActive={registration.deviceFlowActive}
               onOpenRegistration={registration.openModal}
-              onRegistrationCleared={onRegistrationCleared}
             />
           </EuiFlexItem>
           <EuiFlexItem grow={3}>
@@ -156,8 +172,13 @@ export const CtiFeedApp: React.FC<CtiFeedAppProps> = ({
               onUpdateRequested={sync.refetchAfterCheck}
               updateInProgress={sync.updateInProgress}
               onUpdateRunning={sync.followRunningUpdate}
+              scheduledSyncDisabled={sync.updateOnSchedule === false}
+              checkNotRecorded={sync.checkNotRecorded}
               contentCounts={content.counts}
               contentLoading={content.loading}
+              planChangePending={planChangePending}
+              planName={plan?.name}
+              planIsPublic={plan?.is_public}
             />
           </EuiFlexItem>
         </EuiFlexGroup>

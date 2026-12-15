@@ -8,13 +8,7 @@ jest.mock('../../plugin-services', () => ({
 
 import React from 'react';
 import moment from 'moment';
-import {
-  configure,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react';
+import { configure, fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import {
   ctiConsolePaths,
@@ -22,14 +16,7 @@ import {
   WAZUH_CTI_CONSOLE_HREF,
 } from '../../../common/constants';
 import { ctiFlowState } from '../../services/cti-flow-state';
-import { fetchCtiRegistrationPermission } from '../../services/cti-registration-permission';
 import { getSubscriptionState, SubscriptionPanel } from './subscription-panel';
-
-jest.mock('../../services/cti-registration-permission', () => ({
-  fetchCtiRegistrationPermission: jest.fn(),
-}));
-
-const mockedFetchPermission = fetchCtiRegistrationPermission as jest.Mock;
 
 configure({ testIdAttribute: 'data-test-subj' });
 
@@ -44,18 +31,16 @@ const renderPanel = (
   props: Partial<React.ComponentProps<typeof SubscriptionPanel>> = {},
 ) => {
   const onOpenRegistration = jest.fn();
-  const onRegistrationCleared = jest.fn();
   render(
     <SubscriptionPanel
       statusCTI={NOT_FOUND}
       loading={false}
       deviceFlowActive={false}
       onOpenRegistration={onOpenRegistration}
-      onRegistrationCleared={onRegistrationCleared}
       {...props}
     />,
   );
-  return { onOpenRegistration, onRegistrationCleared };
+  return { onOpenRegistration };
 };
 
 describe('getSubscriptionState', () => {
@@ -64,17 +49,16 @@ describe('getSubscriptionState', () => {
     expect(getSubscriptionState(FAILED, false)).toBe('failed');
     expect(getSubscriptionState(NOT_FOUND, true)).toBe('pending');
     expect(getSubscriptionState(NOT_FOUND, false)).toBe('notRegistered');
+    expect(getSubscriptionState(NOT_FOUND, false, true)).toBe('unreachable');
+    // A known registration or activation wins over an unreachable CTI.
+    expect(getSubscriptionState(SUCCESS, false, true)).toBe('registered');
+    expect(getSubscriptionState(NOT_FOUND, true, true)).toBe('pending');
   });
 });
 
 describe('SubscriptionPanel', () => {
   beforeEach(() => {
     ctiFlowState.reset();
-    mockedFetchPermission.mockReset();
-    mockedFetchPermission.mockResolvedValue({
-      accessAllowed: false,
-      missingPrivileges: [],
-    });
   });
 
   test('shows a placeholder while the status loads', () => {
@@ -89,21 +73,66 @@ describe('SubscriptionPanel', () => {
   test('offers to register and compares the plans when not registered', () => {
     const { onOpenRegistration } = renderPanel();
 
-    expect(screen.getByTestId('ctiFeedSubscriptionTitle')).toHaveTextContent(
-      'Open feed',
-    );
+    // The plan cards name the plan: the header keeps only the status.
+    expect(screen.queryByTestId('ctiFeedSubscriptionTitle')).toBeNull();
     expect(screen.getByTestId('ctiFeedSubscriptionStatus')).toHaveTextContent(
       'Not registered',
     );
     expect(
       screen.getByTestId('ctiFeedPlanCard-professional'),
-    ).toHaveTextContent('Professional feed');
+    ).toHaveTextContent('Professional Feed');
 
     fireEvent.click(screen.getByTestId('ctiFeedSubscriptionAction'));
     expect(onOpenRegistration).toHaveBeenCalledTimes(1);
   });
 
-  test('shows the plan name once registered', () => {
+  test('says that Wazuh CTI is unreachable instead of offering to register', () => {
+    ctiFlowState.setSubscription({ status: 504, message: null });
+
+    renderPanel();
+
+    expect(screen.getByTestId('ctiFeedSubscriptionStatus')).toHaveTextContent(
+      'Offline',
+    );
+    expect(screen.queryByTestId('ctiFeedSubscriptionAction')).toBeNull();
+    expect(screen.queryByTestId('ctiFeedPlanCard-professional')).toBeNull();
+  });
+
+  test('keeps a registration whose plan cannot be read and says why', () => {
+    ctiFlowState.setSubscription({ status: 502, message: null });
+
+    renderPanel({ statusCTI: SUCCESS });
+
+    expect(screen.getByTestId('ctiFeedSubscriptionStatus')).toHaveTextContent(
+      'Registered',
+    );
+    expect(
+      screen.getByTestId('ctiFeedSubscriptionUnreachable'),
+    ).toHaveTextContent('The registration is unchanged.');
+  });
+
+  test.each([500, 503])(
+    'does not call an indexer error (%i) unreachable',
+    status => {
+      ctiFlowState.setSubscription({ status, message: null });
+
+      renderPanel();
+
+      expect(
+        screen.getByTestId('ctiFeedSubscriptionStatus'),
+      ).not.toHaveTextContent('Offline');
+    },
+  );
+
+  test('does not call a denied plan read unreachable', () => {
+    ctiFlowState.setSubscription({ status: 403, message: null });
+
+    renderPanel({ statusCTI: SUCCESS });
+
+    expect(screen.queryByTestId('ctiFeedSubscriptionUnreachable')).toBeNull();
+  });
+
+  test('shows the status, not the plan name, once registered', () => {
     ctiFlowState.setSubscription({
       status: 200,
       message: {
@@ -114,9 +143,7 @@ describe('SubscriptionPanel', () => {
 
     renderPanel({ statusCTI: SUCCESS });
 
-    expect(screen.getByTestId('ctiFeedSubscriptionTitle')).toHaveTextContent(
-      'Pro Plan feed',
-    );
+    expect(screen.queryByTestId('ctiFeedSubscriptionTitle')).toBeNull();
     expect(screen.getByTestId('ctiFeedSubscriptionStatus')).toHaveTextContent(
       'Registered',
     );
@@ -134,15 +161,13 @@ describe('SubscriptionPanel', () => {
 
     renderPanel({ statusCTI: SUCCESS });
 
-    expect(screen.getByTestId('ctiFeedSubscriptionTitle')).toHaveTextContent(
-      'Open feed',
-    );
+    expect(screen.queryByTestId('ctiFeedSubscriptionTitle')).toBeNull();
     expect(screen.getByTestId('ctiFeedSubscriptionStatus')).toHaveTextContent(
       'Registered',
     );
     expect(
       screen.getByText(
-        /Upgrade it to the Professional feed from the Wazuh Console to get new vulnerabilities, IOCs and rules faster/,
+        'This deployment is linked to the Wazuh Console. You can add the Professional Feed.',
       ),
     ).toBeInTheDocument();
     // The plans are compared in cards, the Open one marked as this plan.
@@ -153,7 +178,7 @@ describe('SubscriptionPanel', () => {
     expect(
       screen.getByTestId('ctiFeedPlanCard-professional'),
     ).toHaveTextContent(
-      'Early access to new vulnerabilities, IOCs, and rules.',
+      'Early access to fresh IOCs, rules, decoders, and CVEs.',
     );
     expect(screen.queryByTestId('ctiFeedSubscriptionAction')).toBeNull();
   });
@@ -202,11 +227,12 @@ describe('SubscriptionPanel', () => {
     expect(screen.queryByTestId('ctiFeedPlanCards')).toBeNull();
   });
 
-  test('falls back to a generic title when the plan is unknown', () => {
+  test('shows only the status when the plan is unknown', () => {
     renderPanel({ statusCTI: SUCCESS });
 
-    expect(screen.getByTestId('ctiFeedSubscriptionTitle')).toHaveTextContent(
-      'Wazuh CTI subscription',
+    expect(screen.queryByTestId('ctiFeedSubscriptionTitle')).toBeNull();
+    expect(screen.getByTestId('ctiFeedSubscriptionHeader')).toHaveTextContent(
+      'Registered',
     );
   });
 
@@ -214,10 +240,10 @@ describe('SubscriptionPanel', () => {
     renderPanel({ deviceFlowActive: true });
 
     expect(screen.getByTestId('ctiFeedSubscriptionTitle')).toHaveTextContent(
-      'Activation pending',
+      'Registration pending',
     );
     expect(screen.getByTestId('ctiFeedSubscriptionAction')).toHaveTextContent(
-      'View activation details',
+      'View registration details',
     );
   });
 
@@ -241,7 +267,9 @@ describe('SubscriptionPanel', () => {
     renderPanel({ statusCTI: SUCCESS });
 
     expect(
-      screen.getByText('This environment is on the Professional feed.'),
+      screen.getByText(
+        'This deployment has the Professional Feed: early access to fresh IOCs, rules, decoders, and CVEs.',
+      ),
     ).toBeInTheDocument();
   });
 
@@ -280,7 +308,7 @@ describe('SubscriptionPanel', () => {
     expect(details).not.toHaveTextContent('Registered');
   });
 
-  test('shows the registration date in the header, under the plan', () => {
+  test('shows the registration date in the header, next to the status', () => {
     ctiFlowState.setSubscription({
       status: 200,
       message: {
@@ -294,9 +322,7 @@ describe('SubscriptionPanel', () => {
 
     expect(
       screen.getByTestId('ctiFeedSubscriptionRegisteredAt'),
-    ).toHaveTextContent(
-      `Registered ${moment('2026-02-01T10:00:00Z').format('ll')}`,
-    );
+    ).toHaveTextContent(`Since ${moment('2026-02-01T10:00:00Z').format('ll')}`);
   });
 
   test('shows no registration date when the console did not report one', () => {
@@ -344,53 +370,5 @@ describe('SubscriptionPanel', () => {
 
     expect(screen.queryByTestId('ctiFeedSubscriptionDetails')).toBeNull();
     expect(screen.queryByTestId('ctiFeedSubscriptionConsoleLink')).toBeNull();
-    expect(mockedFetchPermission).not.toHaveBeenCalled();
-  });
-
-  describe('registration options', () => {
-    const registerInIndexer = () =>
-      ctiFlowState.setSubscription({
-        status: 200,
-        message: {
-          is_registered: true,
-          plan: { name: 'Professional', is_public: false },
-        },
-      });
-
-    test('are offered to a user allowed to clear the local registration', async () => {
-      registerInIndexer();
-      mockedFetchPermission.mockResolvedValue({
-        accessAllowed: true,
-        missingPrivileges: [],
-      });
-
-      renderPanel({ statusCTI: SUCCESS });
-
-      expect(
-        await screen.findByTestId('ctiFeedRegistrationOptions'),
-      ).toBeInTheDocument();
-      expect(mockedFetchPermission).toHaveBeenCalledWith('clear');
-    });
-
-    test('are hidden from a user the indexer did not confirm', async () => {
-      registerInIndexer();
-
-      renderPanel({ statusCTI: SUCCESS });
-
-      await waitFor(() =>
-        expect(mockedFetchPermission).toHaveBeenCalledWith('clear'),
-      );
-      expect(screen.queryByTestId('ctiFeedRegistrationOptions')).toBeNull();
-    });
-
-    test('are not probed when the indexer holds no registration', () => {
-      // A completed device flow whose subscription read failed (502).
-      ctiFlowState.setSubscription({ status: 502, message: null });
-
-      renderPanel({ statusCTI: SUCCESS });
-
-      expect(mockedFetchPermission).not.toHaveBeenCalled();
-      expect(screen.queryByTestId('ctiFeedRegistrationOptions')).toBeNull();
-    });
   });
 });

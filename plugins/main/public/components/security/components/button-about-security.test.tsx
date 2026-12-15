@@ -37,13 +37,13 @@ describe('ButtonAboutSecurity', () => {
       'wazuh-states-*',
       WAZUH_ACTIVE_RESPONSES_PATTERN,
       WAZUH_METRICS_AGENTS_PATTERN,
-      WAZUH_METRICS_COMMS_PATTERN,
       WAZUH_AGENT_CONFIG_PATTERN,
       WAZUH_AGENT_STATS_PATTERN,
       '{"terms":{"wazuh.agent.groups":["<group>"]}}',
       '{"term":{"wazuh.agent.id":"<agent id>"}}',
       'With run as, the roles come from Roles mapping instead.',
     ].forEach(text => expect(flyout).toHaveTextContent(text));
+    expect(flyout).not.toHaveTextContent(WAZUH_METRICS_COMMS_PATTERN);
     expect(flyout).not.toHaveTextContent('hides the Stats tab');
   });
 

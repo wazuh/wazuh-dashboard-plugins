@@ -26,7 +26,7 @@ export const FeedSyncBadge: React.FC<{
       );
     case 'syncing':
       return (
-        <EuiBadge color='warning' data-test-subj={dataTestSubj}>
+        <EuiBadge color='primary' data-test-subj={dataTestSubj}>
           {i18n.translate('wazuhCheckUpdates.ctiFeed.sync.badge.syncing', {
             defaultMessage: 'Syncing',
           })}

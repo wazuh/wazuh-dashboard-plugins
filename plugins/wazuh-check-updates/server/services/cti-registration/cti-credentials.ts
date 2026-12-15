@@ -1,6 +1,7 @@
 /* eslint-disable camelcase -- CTI fields keep their API names */
 import type { IScopedClusterClient } from 'opensearch-dashboards/server';
-import type {
+import {
+  CTI_SUBSCRIPTION_TIMEOUT_STATUS,
   CtiPlanSubscription,
   CtiSubscriptionEnvironment,
   CtiSubscriptionMessage,
@@ -168,14 +169,28 @@ export function normalizeSubscriptionMessage(
  * being discarded, letting callers tell "unknown" apart from "not
  * registered".
  */
+/**
+ * Longest wait for the subscription read. The indexer gives up on the CTI Console sooner
+ * (10 to 15 seconds) and answers 502; an older indexer that keeps waiting gets cut here.
+ */
+export const CTI_SUBSCRIPTION_REQUEST_TIMEOUT_MS = 20000;
+
 export async function getCtiSubscriptionStatus(
   wazuhClient: IScopedClusterClient,
 ): Promise<CtiSubscriptionSnapshot> {
   try {
-    const response = await wazuhClient.asCurrentUser.transport.request({
-      method: 'GET',
-      path: contentManagerRoutes.subscription,
-    });
+    const response = await wazuhClient.asCurrentUser.transport.request(
+      {
+        method: 'GET',
+        path: contentManagerRoutes.subscription,
+      },
+      // The indexer asks the CTI Console on every read. Without Internet access it can
+      // wait minutes, and each retry of the client waits again: answer the page soon.
+      {
+        requestTimeout: CTI_SUBSCRIPTION_REQUEST_TIMEOUT_MS,
+        maxRetries: 0,
+      },
+    );
 
     const body = response.body as ContentManagerSubscriptionGetResponse | null;
     const message = normalizeSubscriptionMessage(body?.message);
@@ -194,9 +209,13 @@ export async function getCtiSubscriptionStatus(
   } catch (error) {
     const statusCode = (error as { meta?: { statusCode?: number } })?.meta
       ?.statusCode;
+    if (typeof statusCode === 'number') {
+      return { message: null, status: statusCode };
+    }
+    const timedOut = (error as { name?: string })?.name === 'TimeoutError';
     return {
       message: null,
-      status: typeof statusCode === 'number' ? statusCode : null,
+      status: timedOut ? CTI_SUBSCRIPTION_TIMEOUT_STATUS : null,
     };
   }
 }

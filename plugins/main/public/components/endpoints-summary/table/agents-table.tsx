@@ -402,13 +402,6 @@ export const AgentsTable = withErrorBoundary((props: AgentsTableProps) => {
                       ),
                     },
                     {
-                      label: 'manager',
-                      description: i18n.translate(
-                        'wazuh.endpointsSummary.agentsTable.searchSuggestions.manager',
-                        { defaultMessage: 'filter by manager' },
-                      ),
-                    },
-                    {
                       label: 'name',
                       description: i18n.translate(
                         'wazuh.endpointsSummary.agentsTable.searchSuggestions.name',

@@ -1,6 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { i18n } from '@osd/i18n';
-import { EuiButtonGroup } from '@elastic/eui';
+import {
+  EuiButtonGroup,
+  EuiFlexGroup,
+  EuiFlexItem,
+  EuiIconTip,
+} from '@elastic/eui';
 import {
   FILTER_OPERATOR,
   PatternDataSourceFilterManager,
@@ -97,20 +102,45 @@ const VulsEvaluationFilter = ({
   };
 
   return (
-    <EuiButtonGroup
-      legend={i18n.translate(
-        'wazuh.vulnerabilityDetection.evaluationFilter.legend',
-        {
-          defaultMessage: 'Evaluated / Under evaluation',
-        },
-      )}
-      className='button-group-filter'
-      type='multi'
-      idToSelectedMap={toggleIdToSelectedMap}
-      options={toggleButtons}
-      onChange={id => handleChange(id)}
-      buttonSize='compressed'
-    />
+    <EuiFlexGroup gutterSize='xs' alignItems='flexStart' responsive={false}>
+      <EuiFlexItem grow={false}>
+        <EuiButtonGroup
+          legend={i18n.translate(
+            'wazuh.vulnerabilityDetection.evaluationFilter.legend',
+            {
+              defaultMessage: 'Evaluated / Under evaluation',
+            },
+          )}
+          className='button-group-filter'
+          type='multi'
+          idToSelectedMap={toggleIdToSelectedMap}
+          options={toggleButtons}
+          onChange={id => handleChange(id)}
+          buttonSize='compressed'
+        />
+      </EuiFlexItem>
+      <EuiFlexItem
+        grow={false}
+        // The reports remove the elements marked hide-for-sharing.
+        className='button-group-filter__help hide-for-sharing'
+      >
+        <EuiIconTip
+          type='questionInCircle'
+          color='subdued'
+          aria-label={i18n.translate(
+            'wazuh.vulnerabilityDetection.evaluationFilter.helpLabel',
+            { defaultMessage: 'About Under evaluation' },
+          )}
+          content={i18n.translate(
+            'wazuh.vulnerabilityDetection.evaluationFilter.helpText',
+            {
+              defaultMessage:
+                'Under evaluation lists the CVEs that have no score or severity yet. Their severity shows as "-" in the table and as Under evaluation in the charts.',
+            },
+          )}
+        />
+      </EuiFlexItem>
+    </EuiFlexGroup>
   );
 };
 

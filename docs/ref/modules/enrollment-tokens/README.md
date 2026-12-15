@@ -99,6 +99,16 @@ The **Remember address, port, and path prefix** switch saves the three values as
 same way the switch of **Deploy new agent** does, so the next visit to either view is prefilled with
 them.
 
+The **Embed CA** switch starts on when the `enrollment.embed_ca` setting is on, here and in
+**Deploy new agent**, and it can still be turned off for a single token. To make every token carry
+the certificate authority, force the setting in `opensearch_dashboards.yml`:
+
+```yml
+uiSettings.overrides.enrollment.embed_ca: true
+```
+
+A forced value locks the switch in both views, with a tooltip saying why.
+
 When the token is minted, the panel replaces the form with the result: the **token text**, the
 **ID**, the **address** and the **expiry**. This is the only moment the token text is available.
 Copy it before closing the panel.
@@ -148,8 +158,9 @@ permissions of the logged-in user.
 | **Purge tokens**   | `enrollment_token:delete` |
 
 Where `enrollment_token:create` is missing — including against a server whose RBAC policy
-predates the action — the **Deploy new agent** wizard falls back to the enrollment password and
-does not show its **Enrollment token** step.
+predates the action — the **Deploy new agent** wizard still shows its **Enrollment token** step,
+with only the **Use an existing token** tab, and shows no install or start command until a token
+is pasted. See [Agent deploy one-liner](../../agent-deploy-one-liner.md).
 
 ## Related documentation
 

@@ -19,6 +19,7 @@ import {
   UseFormReturn,
 } from '../../../../common/form/types';
 import { EnrollmentToken } from '../../interfaces/types';
+import { getUiSettings } from '../../../../../kibana-services';
 
 /* register-agent-data reads the theme from the UI settings when it is imported,
 which the wizard's data module is pulled in by the component under test. The
@@ -34,6 +35,7 @@ jest.mock('../../../../../kibana-services', () => {
     ...(jest.requireActual('../../../../../kibana-services') as object),
     getUiSettings: jest.fn().mockReturnValue({
       get: (key: string) => uiSettings[key] ?? false,
+      isOverridden: () => false,
     }),
     getToasts: () => ({ addSuccess: mockAddSuccess }),
   };
@@ -87,6 +89,20 @@ jest.mock('../../../../../react-services/navigation-service', () => ({
 }));
 
 const createToken = createEnrollmentToken as jest.Mock;
+/* The settings are read at import time as well, before anything declared here
+exists, so a test that needs other values swaps what the mock returns instead
+of the mock reading variables of the test. */
+const getUiSettingsMock = getUiSettings as jest.Mock;
+const defaultUiSettings = getUiSettingsMock();
+const withUiSettings = (
+  values: Record<string, unknown>,
+  overridden: string[] = [],
+) =>
+  getUiSettingsMock.mockReturnValue({
+    get: (key: string) =>
+      key in values ? values[key] : defaultUiSettings.get(key),
+    isOverridden: (key: string) => overridden.includes(key),
+  });
 const listTokens = getEnrollmentTokens as jest.Mock;
 const lookupToken = getEnrollmentToken as jest.Mock;
 const revokeToken = revokeEnrollmentToken as jest.Mock;
@@ -227,6 +243,7 @@ const noCredentialSwitch = () =>
   switchFor('Mint the token without a credential');
 
 beforeEach(() => {
+  getUiSettingsMock.mockReturnValue(defaultUiSettings);
   createToken.mockReset();
   listTokens.mockReset();
   listTokens.mockResolvedValue({ tokens: [], total: 0 });
@@ -515,6 +532,80 @@ describe('EnrollmentTokenInput token flags', () => {
     expect(createToken).toHaveBeenCalledWith(
       expect.objectContaining({ [flag]: true }),
     );
+  });
+});
+
+/* The settings decide where the Embed CA switch starts, and forcing the setting
+in the configuration file is how every token is made to carry the CA. */
+describe('EnrollmentTokenInput Embed CA setting', () => {
+  /* A switch the settings start on is in effect, so it is not left folded
+  away where the operator has no reason to look. */
+  it('opens the advanced options with the switch on when the setting is on', () => {
+    withUiSettings({ 'enrollment.embed_ca': true });
+    renderInput({ collapsed: true });
+
+    expect(embedCaSwitch()).toBeChecked();
+    expect(embedCaSwitch()).not.toBeDisabled();
+  });
+
+  it('mints with the CA while the switch keeps the preset value', async () => {
+    withUiSettings({ 'enrollment.embed_ca': true });
+    createToken.mockResolvedValue(MINTED);
+    renderInput();
+
+    fireEvent.click(generateButton());
+
+    await waitFor(() => expect(createToken).toHaveBeenCalled());
+    expect(createToken).toHaveBeenCalledWith(
+      expect.objectContaining({ embedCa: true }),
+    );
+  });
+
+  it('lets a token leave the CA out while the setting is not forced', async () => {
+    withUiSettings({ 'enrollment.embed_ca': true });
+    createToken.mockResolvedValue(MINTED);
+    renderInput();
+
+    fireEvent.click(embedCaSwitch());
+    fireEvent.click(generateButton());
+
+    await waitFor(() => expect(createToken).toHaveBeenCalled());
+    expect(createToken).toHaveBeenCalledWith(
+      expect.objectContaining({ embedCa: false }),
+    );
+  });
+
+  it.each([true, false])(
+    'locks the switch to a forced %s and mints with it',
+    async value => {
+      withUiSettings({ 'enrollment.embed_ca': value }, ['enrollment.embed_ca']);
+      createToken.mockResolvedValue(MINTED);
+      renderInput();
+
+      expect(embedCaSwitch()).toBeDisabled();
+      expect(embedCaSwitch()).toHaveAttribute('aria-checked', String(value));
+      fireEvent.click(generateButton());
+
+      await waitFor(() => expect(createToken).toHaveBeenCalled());
+      expect(createToken).toHaveBeenCalledWith(
+        expect.objectContaining({ embedCa: value }),
+      );
+    },
+  );
+
+  it('explains why the switch is locked', async () => {
+    withUiSettings({}, ['enrollment.embed_ca']);
+    renderInput();
+
+    fireEvent.mouseOver(
+      screen.getByText('Carry the CA certificate in the token'),
+    );
+
+    expect(
+      await screen.findByText(
+        'This value is set in the dashboard configuration file and cannot be changed here.',
+      ),
+    ).toBeInTheDocument();
   });
 });
 

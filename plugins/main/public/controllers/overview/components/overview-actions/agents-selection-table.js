@@ -326,7 +326,7 @@ export class AgentSelectionTable extends Component {
                             sort: `+${field}`,
                             ...(currentValue
                               ? {
-                                  q: `;${field}~${currentValue}`,
+                                  q: `${field}~${currentValue}`,
                                 }
                               : {
                                   q: ``,

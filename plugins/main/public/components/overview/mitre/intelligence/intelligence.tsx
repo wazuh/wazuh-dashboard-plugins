@@ -23,6 +23,7 @@ import { PanelSplit } from '../../../common/panels';
 import { withUserAuthorizationPrompt } from '../../../common/hocs';
 import { compose } from 'redux';
 import NavigationService from '../../../../react-services/navigation-service';
+import { withCurrentObjectsFilter } from '../lib/obsolete-objects';
 
 export const ModuleMitreAttackIntelligence = compose(
   withUserAuthorizationPrompt([{ action: 'mitre:read', resource: '*:*:*' }]),
@@ -49,14 +50,20 @@ export const ModuleMitreAttackIntelligence = compose(
               'GET',
               resource.apiEndpoint,
               {
-                params: {
-                  ...(searchTerm
-                    ? {
-                        q: fields.map(key => `${key}~${searchTerm}`).join(','),
-                      }
-                    : {}),
-                  limit: limitResults,
-                },
+                // As in the tables, deprecated and revoked objects are left out
+                params: withCurrentObjectsFilter(
+                  {
+                    ...(searchTerm
+                      ? {
+                          q: fields
+                            .map(key => `${key}~${searchTerm}`)
+                            .join(','),
+                        }
+                      : {}),
+                    limit: limitResults,
+                  },
+                  resource.hasObsoleteObjects,
+                ),
               },
             );
             return {

@@ -18,16 +18,24 @@ jest.mock('../../../../react-services/common-services', () => ({
   }),
 }));
 
-const buildAgent = (version: string) => ({
+const buildAgent = (
+  version: string,
+  os: Record<string, string> = {
+    name: 'Ubuntu',
+    type: 'linux',
+    platform: 'ubuntu',
+  },
+) => ({
   id: '001',
   name: 'agent1',
   version,
   group: ['default'],
-  os: { name: 'Ubuntu', uname: 'Linux', platform: 'ubuntu' },
+  os,
 });
 
 beforeEach(() => {
   mockHandleError.mockClear();
+  (upgradeAgentService as jest.Mock).mockReset();
   (getWazuhAPIVersion as jest.Mock).mockResolvedValue('5.0.0');
 });
 
@@ -40,7 +48,7 @@ describe('UpgradeAgentModal component', () => {
           name: 'agent1',
           version: 'v4.8.0',
           group: ['default'],
-          os: { name: 'Ubuntu', uname: 'Linux', platform: 'ubuntu' },
+          os: { name: 'Ubuntu', type: 'linux', platform: 'ubuntu' },
         }}
         onClose={() => {}}
         reloadAgents={() => {}}
@@ -76,7 +84,7 @@ describe('UpgradeAgentModal component', () => {
           name: 'agent1',
           version: 'v4.8.0',
           group: ['default'],
-          os: { name: 'Ubuntu', uname: 'Linux', platform: 'ubuntu' },
+          os: { name: 'Ubuntu', type: 'linux', platform: 'ubuntu' },
         }}
         onClose={() => {}}
         reloadAgents={() => {}}
@@ -164,6 +172,70 @@ describe('UpgradeAgentModal component', () => {
           ),
         }),
       }),
+    );
+  });
+
+  describe('package type selector', () => {
+    const renderModal = (os: Record<string, string>) =>
+      render(
+        <UpgradeAgentModal
+          agent={buildAgent('v4.14.0', os)}
+          onClose={() => {}}
+          reloadAgents={() => {}}
+        />,
+      );
+
+    test.each([
+      ['Linux Mint', 'linuxmint'],
+      ['Kali GNU/Linux', 'kali'],
+      ['Raspbian GNU/Linux', 'raspbian'],
+    ])(
+      'should ask for the package type of a %s agent, which the manager cannot map',
+      async (name, platform) => {
+        (upgradeAgentService as jest.Mock).mockResolvedValue({});
+        const { getByRole, getByText, findByText } = renderModal({
+          name,
+          type: 'linux',
+          platform,
+        });
+
+        await findByText('The agent will be upgraded to version 5.0.0.');
+        expect(getByText('Package type')).toBeInTheDocument();
+        const upgradeButton = getByRole('button', { name: 'Upgrade' });
+        expect(upgradeButton).toBeDisabled();
+
+        fireEvent.change(getByRole('combobox'), { target: { value: 'deb' } });
+        expect(upgradeButton).toBeEnabled();
+
+        act(() => {
+          fireEvent.click(upgradeButton);
+        });
+        await waitFor(() =>
+          expect(upgradeAgentService).toHaveBeenCalledWith('001', 'deb'),
+        );
+      },
+    );
+
+    test.each([
+      ['Ubuntu', 'linux', 'ubuntu'],
+      ['Amazon Linux', 'linux', 'amzn'],
+      ['Rocky Linux', 'linux', 'rocky'],
+      ['AlmaLinux', 'linux', 'almalinux'],
+      ['Microsoft Windows 11 Pro', 'windows', 'windows'],
+      ['macOS', 'darwin', 'darwin'],
+    ])(
+      'should not ask for the package type of a %s agent',
+      async (name, type, platform) => {
+        const { queryByText, getByRole, findByText } = renderModal({
+          name,
+          type,
+          platform,
+        });
+
+        await findByText('The agent will be upgraded to version 5.0.0.');
+        expect(queryByText('Package type')).not.toBeInTheDocument();
+        expect(getByRole('button', { name: 'Upgrade' })).toBeEnabled();
+      },
     );
   });
 });
