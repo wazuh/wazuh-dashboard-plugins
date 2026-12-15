@@ -17,6 +17,7 @@ import {
 } from '@elastic/eui';
 import { i18n } from '@osd/i18n';
 import { getAllowRunAsHelpText } from './allow-run-as-help-text';
+import { isValidPassword } from './password-validation';
 
 import { useApiService } from '../../../common/hooks/useApiService';
 import { Role } from '../../roles/types/role.type';
@@ -102,15 +103,12 @@ export const EditUser = ({ currentUser, closeFlyout, rolesObject }) => {
     password: [
       {
         fn: () =>
-          password !== '' &&
-          !password.match(
-            /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{12,64}$/,
-          )
+          password !== '' && !isValidPassword(password)
             ? i18n.translate(
                 'wazuh.security.editUser.validation.passwordComplexity',
                 {
                   defaultMessage:
-                    'The password must contain a length between 12 and 64 characters, and must contain at least one upper and lower case letter, a number and a symbol.',
+                    'The password must be between 12 and 64 characters long, contain at least one letter and one number, and use only printable ASCII characters without spaces.',
                 },
               )
             : '',
@@ -175,7 +173,7 @@ export const EditUser = ({ currentUser, closeFlyout, rolesObject }) => {
 
     userPromises.push(updateRoles());
     try {
-      await Promise.all([userPromises]);
+      await Promise.all(userPromises);
 
       ErrorHandler.info(
         i18n.translate('wazuh.security.editUser.updateSuccess', {

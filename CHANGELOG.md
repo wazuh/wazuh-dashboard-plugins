@@ -20,11 +20,12 @@
 
 ### Fixed
 
-| Issue                                                                 | Comment                                                                                                 |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| [#9595](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9595) | Renamed "Endpoint" to "Path prefix" in the Server settings of the agent configuration                   |
-| [#9804](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9804) | Fixed the title of the PDF from Generate report, now the name of the app instead of "Dashboard reports" |
-| [#9806](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9806) | Fixed the CTI registration error that blamed the CTI service when the indexer refused the request       |
+| Issue                                                                 | Comment                                                                                                                                |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| [#9595](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9595) | Renamed "Endpoint" to "Path prefix" in the Server settings of the agent configuration                                                  |
+| [#9804](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9804) | Fixed the title of the PDF from Generate report, now the name of the app instead of "Dashboard reports"                                |
+| [#9806](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9806) | Fixed the CTI registration error that blamed the CTI service when the indexer refused the request                                      |
+| [#9842](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9842) | Fixed the Edit user flyout reporting success when the server API refused the change, and aligned the password rule with the server API |
 
 ## Prior versions
 

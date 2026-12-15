@@ -1,6 +1,15 @@
 import React from 'react';
-import { render, screen, within } from '@testing-library/react';
-import { ExpandedTableRow } from './edit-role-table';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { EditRolesTable, ExpandedTableRow } from './edit-role-table';
+import { WzRequest } from '../../../react-services/wz-request';
+import { ErrorHandler } from '../../../react-services/error-handler';
+import { getErrorOrchestrator } from '../../../react-services/common-services';
 
 jest.mock('../../common/hocs', () => ({
   withErrorBoundary: (Component: React.ComponentType) => Component,
@@ -12,11 +21,24 @@ jest.mock('../../../react-services/error-handler', () => ({
   ErrorHandler: { info: jest.fn(), handle: jest.fn() },
 }));
 jest.mock('../../common/permissions/button', () => ({
-  WzButtonPermissions: () => null,
+  WzButtonPermissions: ({ onClick }: { onClick: () => void }) => (
+    <button onClick={onClick}>remove</button>
+  ),
 }));
 jest.mock('../../common/tables', () => ({
-  TableBasicManageExpandedItems: () => null,
+  // Render the actions of the first row only.
+  TableBasicManageExpandedItems: ({
+    items,
+    columns,
+  }: {
+    items: object[];
+    columns: { actions?: { render: (item: object) => React.ReactNode }[] }[];
+  }) => <>{columns[1].actions?.[0].render(items[0])}</>,
 }));
+jest.mock('../../../react-services/common-services', () => {
+  const handleError = jest.fn();
+  return { getErrorOrchestrator: () => ({ handleError }) };
+});
 
 const renderRow = (policy: object) =>
   render(<ExpandedTableRow item={{ policy }} />);
@@ -71,5 +93,29 @@ describe('ExpandedTableRow', () => {
     expect(listItemsIn('policyDetailsActions')).toEqual(['cluster:status']);
     expect(listItemsIn('policyDetailsResources')).toEqual(['*:*:*']);
     expect(screen.getByText('allow')).toBeTruthy();
+  });
+});
+
+describe('EditRolesTable', () => {
+  it('shows the error when removing a policy fails', async () => {
+    (WzRequest.apiReq as jest.Mock).mockRejectedValue(new Error('Forbidden'));
+    const onChange = jest.fn();
+    render(
+      <EditRolesTable
+        policies={[{ id: 7, label: 'policy' }]}
+        role={{ id: 3, name: 'role', policies: [7] }}
+        onChange={onChange}
+        isDisabled={false}
+        loading={false}
+      />,
+    );
+
+    fireEvent.click(screen.getByText('remove'));
+
+    await waitFor(() =>
+      expect(getErrorOrchestrator().handleError).toHaveBeenCalled(),
+    );
+    expect(ErrorHandler.info).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
   });
 });
