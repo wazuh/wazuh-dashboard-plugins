@@ -33,13 +33,13 @@ export function ctiRegistrationAccessError(
     return response.forbidden({
       body: {
         message:
-          'The current user lacks the privilege required to register this environment.',
+          'The current user lacks the privilege required to register this deployment.',
       },
     });
   }
   // The probe asks the indexer, so a probe that could not be evaluated is an indexer failure
   return indexerErrorResponse(
     response,
-    'The privilege required to register this environment could not be checked.',
+    'The privilege required to register this deployment could not be checked.',
   );
 }

@@ -435,7 +435,7 @@ describe('CTI token route', () => {
     });
   });
   describe('POST start errors name the side that failed', () => {
-    test('an indexer error while reading the environment identifier answers 503 from the indexer', async () => {
+    test('an indexer error while reading the deployment identifier answers 503 from the indexer', async () => {
       mockedResolve.mockRejectedValue(
         new errors.ResponseError({ body: {}, statusCode: 429 } as never),
       );
