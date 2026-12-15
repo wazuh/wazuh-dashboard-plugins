@@ -78,7 +78,7 @@ describe('DockerEmptyStateView', () => {
         .map(item => item.textContent),
     ).toEqual([
       'Enable the Docker listener on the agent of the Docker host.',
-      'Check that the docker integration is enabled, or that another integration generates Docker findings.',
+      'Check that the Docker integration is enabled, or that another integration generates Docker findings.',
     ]);
     const link = screen.getByRole('link', {
       name: /How to monitor Docker environments/,
@@ -137,7 +137,7 @@ describe('DockerEmptyStateView', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Check that the docker integration is enabled, or that another integration generates Docker findings.',
+        'Check that the Docker integration is enabled, or that another integration generates Docker findings.',
       ).tagName,
     ).toBe('P');
     expect(screen.queryByText(/isn't set up yet/)).not.toBeInTheDocument();
