@@ -28,7 +28,9 @@ jest.mock('react-redux', () => ({
 
 jest.mock(
   '../../../react-services/error-management/error-handler/error-handler',
-  () => ({ ErrorHandler: { handleError: jest.fn() } }),
+  () => ({
+    ErrorHandler: { handleError: jest.fn() },
+  }),
 );
 
 jest.mock('../../../kibana-services', () => ({
@@ -109,7 +111,7 @@ const switchFor = (label: string) =>
 
 const embedCaSwitch = () => switchFor('Carry the CA certificate in the token');
 const noCredentialSwitch = () =>
-  switchFor('Mint the token without a credential');
+  switchFor('Create the token without a credential');
 
 const mint = async () => {
   fillAddress();
@@ -400,14 +402,14 @@ describe('CreateEnrollmentTokenFlyout', () => {
       await waitFor(() => expect(warning()).toBeNull());
     });
 
-    it('keeps Create enabled, the manager decides', async () => {
+    it('disables Create, as the warning says the token cannot be created', async () => {
       getNames.mockResolvedValue(['10.0.0.5']);
       renderFlyout();
       await waitFor(() => expect(getNames).toHaveBeenCalled());
       typeAddress('other.example.com');
       await waitFor(() => expect(warning()).not.toBeNull());
 
-      expect(createButton()).not.toBeDisabled();
+      expect(createButton()).toBeDisabled();
     });
   });
 
@@ -567,7 +569,7 @@ describe('CreateEnrollmentTokenFlyout', () => {
     });
 
     it('accepts a typed address that is not suggested', async () => {
-      getNames.mockResolvedValue(['manager.example.com']);
+      getNames.mockResolvedValue(['manager.example.com', '*.example.com']);
       renderFlyout();
       await waitFor(() => expect(getNames).toHaveBeenCalled());
 

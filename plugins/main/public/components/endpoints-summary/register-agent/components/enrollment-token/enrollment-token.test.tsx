@@ -175,11 +175,13 @@ const Harness = ({
   initialToken,
   onTokenChange,
   canCreateEnrollmentToken,
+  certificateNames,
 }: {
   formFields: UseFormReturn['fields'];
   initialToken: EnrollmentToken | null;
   onTokenChange: (token: EnrollmentToken | null) => void;
   canCreateEnrollmentToken?: boolean;
+  certificateNames?: string[];
 }) => {
   const [token, setToken] = useState<EnrollmentToken | null>(initialToken);
   return (
@@ -191,6 +193,7 @@ const Harness = ({
         onTokenChange(next);
       }}
       canCreateEnrollmentToken={canCreateEnrollmentToken}
+      certificateNames={certificateNames}
     />
   );
 };
@@ -203,6 +206,7 @@ interface RenderOptions {
   enrollmentToken?: EnrollmentToken | null;
   collapsed?: boolean;
   canCreateEnrollmentToken?: boolean;
+  certificateNames?: string[];
 }
 
 const renderInput = (props: RenderOptions = {}) => {
@@ -213,6 +217,7 @@ const renderInput = (props: RenderOptions = {}) => {
       initialToken={props.enrollmentToken ?? null}
       onTokenChange={onEnrollmentTokenChange}
       canCreateEnrollmentToken={props.canCreateEnrollmentToken}
+      certificateNames={props.certificateNames}
     />,
   );
   if (!props.collapsed && screen.queryByText('View advanced options')) {
@@ -240,7 +245,7 @@ const switchFor = (label: string) =>
 
 const embedCaSwitch = () => switchFor('Carry the CA certificate in the token');
 const noCredentialSwitch = () =>
-  switchFor('Mint the token without a credential');
+  switchFor('Create the token without a credential');
 
 beforeEach(() => {
   getUiSettingsMock.mockReturnValue(defaultUiSettings);
@@ -298,6 +303,20 @@ describe('EnrollmentTokenInput without the permission to mint', () => {
 one tab at a time is what keeps the step short, and it replaces the pair of
 inputs that used to sit on screen together with whichever one was not in use
 disabled. */
+describe('EnrollmentTokenInput with an address outside the certificate', () => {
+  it('does not offer to generate the token', () => {
+    renderInput({ certificateNames: ['10.0.0.5'] });
+
+    expect(generateButton()).toBeDisabled();
+  });
+
+  it('offers it when the address is in the certificate', () => {
+    renderInput({ certificateNames: ['manager.example.com'] });
+
+    expect(generateButton()).not.toBeDisabled();
+  });
+});
+
 describe('EnrollmentTokenInput token source tabs', () => {
   it('opens on the generate tab, with the reuse field off screen', () => {
     renderInput();
@@ -495,7 +514,7 @@ describe('EnrollmentTokenInput token flags', () => {
       screen.queryByText('Carry the CA certificate in the token'),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByText('Mint the token without a credential'),
+      screen.queryByText('Create the token without a credential'),
     ).not.toBeInTheDocument();
   });
 
@@ -519,7 +538,7 @@ describe('EnrollmentTokenInput token flags', () => {
 
   it.each([
     ['Carry the CA certificate in the token', 'embedCa'],
-    ['Mint the token without a credential', 'noCredential'],
+    ['Create the token without a credential', 'noCredential'],
   ])('sends %s with the mint request', async (label, flag) => {
     createToken.mockResolvedValue(MINTED);
     renderInput();
@@ -617,7 +636,7 @@ describe('EnrollmentTokenInput', () => {
     renderInput();
 
     const link = screen.getByRole('link', {
-      name: /Manage the minted tokens/,
+      name: /Manage the created tokens/,
     });
 
     expect(link).toHaveAttribute('href', '/app/enrollment-tokens');

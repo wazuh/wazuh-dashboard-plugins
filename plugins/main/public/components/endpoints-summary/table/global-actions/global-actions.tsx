@@ -71,7 +71,7 @@ export const AgentsTableGlobalActions = ({
     <EuiToolTip
       content={i18n.translate(
         'wazuh.endpointsSummary.globalActions.selectAgentsTooltip',
-        { defaultMessage: 'Select agents to perfom the action' },
+        { defaultMessage: 'Select agents to perform the action' },
       )}
     >
       <span>{content}</span>

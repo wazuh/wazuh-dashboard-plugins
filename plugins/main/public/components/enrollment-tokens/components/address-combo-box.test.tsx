@@ -2,7 +2,7 @@ import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/extend-expect';
 import { getListenerCertificateNames } from '../../../services/enrollment-tokens';
-import { AddressComboBox } from './address-combo-box';
+import { AddressComboBox, isLoopbackAddress } from './address-combo-box';
 
 jest.mock('../../../services/enrollment-tokens', () => ({
   getListenerCertificateNames: jest.fn(),
@@ -103,5 +103,64 @@ describe('AddressComboBox', () => {
       help?.compareDocumentPosition(patterns) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  it('tells the loopback names apart', () => {
+    expect(
+      ['localhost', 'LOCALHOST', '127.0.0.1', '127.1.2.3', '::1'].every(
+        isLoopbackAddress,
+      ),
+    ).toBe(true);
+    expect(
+      ['manager.example.com', '172.31.28.145', 'localhost.example.com'].some(
+        isLoopbackAddress,
+      ),
+    ).toBe(false);
+  });
+
+  it('does not offer the loopback names and labels the others', async () => {
+    getNames.mockResolvedValue([
+      'server',
+      '172.31.28.145',
+      'localhost',
+      '127.0.0.1',
+      '::1',
+    ]);
+    const onNamesLoaded = jest.fn();
+
+    render(
+      <AddressComboBox
+        value=''
+        onChange={jest.fn()}
+        onNamesLoaded={onNamesLoaded}
+      />,
+    );
+
+    await waitFor(() =>
+      expect(
+        document.querySelector('[data-test-subj="addressLoopbackHelp"]'),
+      ).not.toBeNull(),
+    );
+    fireEvent.click(
+      document.querySelector(
+        '[data-test-subj="comboBoxToggleListButton"]',
+      ) as HTMLElement,
+    );
+
+    const options = await waitFor(() => {
+      const found = Array.from(
+        document.querySelectorAll('.euiFilterSelectItem'),
+      ).map(option => option.textContent);
+
+      expect(found).toHaveLength(2);
+
+      return found;
+    });
+
+    expect(options).toEqual(['serverDNS name', '172.31.28.145IP address']);
+    /* The certificate check still compares against every name. */
+    expect(onNamesLoaded).toHaveBeenCalledWith(
+      expect.arrayContaining(['localhost', '127.0.0.1', '::1']),
+    );
   });
 });

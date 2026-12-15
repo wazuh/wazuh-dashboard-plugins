@@ -18,6 +18,7 @@ import {
   EuiComboBoxOptionOption,
   EuiFlexGroup,
   EuiFlexItem,
+  EuiHighlight,
   EuiSpacer,
   EuiText,
 } from '@elastic/eui';
@@ -40,6 +41,25 @@ interface AddressComboBoxProps {
   help?: React.ReactNode;
   'data-test-subj'?: string;
 }
+
+/* An agent on another host cannot reach the manager through these, so they are
+not suggested. Typed, they are still accepted: the certificate holds them and an
+agent on the manager host can use them. */
+export const isLoopbackAddress = (name: string) =>
+  /^(localhost|127(\.\d{1,3}){3}|::1)$/i.test(name.trim());
+
+/* An IPv4 address, or anything with a colon: no DNS name holds one. */
+const isIpAddress = (name: string) =>
+  /^(\d{1,3}\.){3}\d{1,3}$/.test(name) || name.includes(':');
+
+const getAddressKind = (name: string) =>
+  isIpAddress(name)
+    ? i18n.translate('wazuh.enrollmentTokens.addressComboBox.kind.ipAddress', {
+        defaultMessage: 'IP address',
+      })
+    : i18n.translate('wazuh.enrollmentTokens.addressComboBox.kind.dnsName', {
+        defaultMessage: 'DNS name',
+      });
 
 /* Without suggestions the input still takes any typed address. */
 const useListenerCertificateNames = () => {
@@ -117,8 +137,27 @@ export const AddressComboBox = ({
         placeholder={placeholder}
         singleSelection={{ asPlainText: true }}
         options={names
-          .filter(name => !name.includes('*'))
+          .filter(name => !name.includes('*') && !isLoopbackAddress(name))
           .map(name => ({ label: name }))}
+        renderOption={(
+          option: EuiComboBoxOptionOption,
+          searchValue: string,
+        ) => (
+          <EuiFlexGroup
+            gutterSize='s'
+            justifyContent='spaceBetween'
+            responsive={false}
+          >
+            <EuiFlexItem grow={false}>
+              <EuiHighlight search={searchValue}>{option.label}</EuiHighlight>
+            </EuiFlexItem>
+            <EuiFlexItem grow={false}>
+              <EuiText size='xs' color='subdued'>
+                {getAddressKind(option.label)}
+              </EuiText>
+            </EuiFlexItem>
+          </EuiFlexGroup>
+        )}
         selectedOptions={value ? [{ label: value }] : []}
         onChange={(selected: EuiComboBoxOptionOption[]) =>
           setValue(selected[0]?.label ?? '')
@@ -130,6 +169,17 @@ export const AddressComboBox = ({
         data-test-subj={dataTestSubj}
       />
       {help}
+      {!disabled && names.some(isLoopbackAddress) && (
+        <EuiText size='xs' color='subdued' data-test-subj='addressLoopbackHelp'>
+          {i18n.translate(
+            'wazuh.enrollmentTokens.addressComboBox.loopbackHelp',
+            {
+              defaultMessage:
+                'The loopback names in the certificate (localhost, 127.0.0.1, ::1) are not listed: they only work for an agent installed on the manager host.',
+            },
+          )}
+        </EuiText>
+      )}
       {!disabled && wildcardNames.length > 0 && (
         <>
           <EuiSpacer size='s' />

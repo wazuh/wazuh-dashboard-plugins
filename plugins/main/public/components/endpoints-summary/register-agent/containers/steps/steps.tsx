@@ -1,5 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { EuiCallOut, EuiSteps, EuiButton, EuiCode } from '@elastic/eui';
+import {
+  EuiCallOut,
+  EuiSteps,
+  EuiButton,
+  EuiCode,
+  EuiLink,
+  EuiText,
+} from '@elastic/eui';
 import { i18n } from '@osd/i18n';
 import { FormattedMessage } from '@osd/i18n/react';
 import './steps.scss';
@@ -11,6 +18,9 @@ import {
 } from '../../services/register-agent-services';
 
 import { useRegisterAgentCommands } from '../../hooks/use-register-agent-commands';
+import { useLeaveGuard } from '../../hooks/use-leave-guard';
+import { DOCS_PATHS } from '../../../../../../common/services/docs-paths';
+import { webDocumentationLink } from '../../../../../../common/services/web_documentation';
 import {
   osCommandsDefinitions,
   optionalParamsDefinitions,
@@ -50,15 +60,15 @@ names shown in the warning callouts are looked up here. */
 const STEP_LABELS: Record<tFormStepsLabel, string> = {
   [tFormStepsLabel.operatingSystemSelection]: i18n.translate(
     'wazuh.endpointsSummary.registerAgentSteps.stepLabels.operatingSystem',
-    { defaultMessage: 'operating system' },
+    { defaultMessage: 'the operating system' },
   ),
   [tFormStepsLabel.serverAddress]: i18n.translate(
     'wazuh.endpointsSummary.registerAgentSteps.stepLabels.serverAddress',
-    { defaultMessage: 'server address' },
+    { defaultMessage: 'the server address' },
   ),
   [tFormStepsLabel.enrollmentToken]: i18n.translate(
     'wazuh.endpointsSummary.registerAgentSteps.stepLabels.enrollmentToken',
-    { defaultMessage: 'enrollment token' },
+    { defaultMessage: 'the enrollment token' },
   ),
 };
 
@@ -101,18 +111,21 @@ const FIELD_LABELS: Record<tFormFieldsLabel, string> = {
   ),
 };
 
-/* Joins the labels into one list, leaving the conjunction and the word order to
-the translation. */
+/* Joins the labels into one list ("a, b and c"), leaving the conjunction and the
+word order to the translation. */
 const joinLabels = (labels: string[]): string =>
-  labels.reduce((previous, next) =>
-    i18n.translate(
-      'wazuh.endpointsSummary.registerAgentSteps.labelListConjunction',
-      {
-        defaultMessage: '{previous} and {next}',
-        values: { previous, next },
-      },
-    ),
-  );
+  labels.length < 2
+    ? labels.join('')
+    : i18n.translate(
+        'wazuh.endpointsSummary.registerAgentSteps.labelListConjunction',
+        {
+          defaultMessage: '{previous} and {next}',
+          values: {
+            previous: labels.slice(0, -1).join(', '),
+            next: labels[labels.length - 1],
+          },
+        },
+      );
 
 interface IStepsProps {
   form: UseFormReturn;
@@ -163,7 +176,7 @@ export const Steps = ({
     ? i18n.translate(
         'wazuh.endpointsSummary.registerAgentSteps.missingStepsWarning',
         {
-          defaultMessage: 'Please select the {steps}.',
+          defaultMessage: 'Please select {steps}.',
           values: {
             steps: joinLabels(
               missingStepsName.map(label => STEP_LABELS[label] ?? label),
@@ -288,6 +301,22 @@ export const Steps = ({
     );
   }, [startCommandWasCopied]);
 
+  /* The server returns a generated token once, so leaving before it, or the
+  command that carries it, is copied loses it. */
+  const [copiedToken, setCopiedToken] = useState<string | null>(null);
+
+  useLeaveGuard(
+    enrollmentToken?.source === 'generated' &&
+      enrollmentToken.token !== copiedToken,
+    i18n.translate(
+      'wazuh.endpointsSummary.registerAgentSteps.tokenNotCopiedLeaveMessage',
+      {
+        defaultMessage:
+          'The enrollment token was not copied and cannot be retrieved again. Are you sure you want to leave?',
+      },
+    ),
+  );
+
   const showsInstallCommand = showCommandsSections(
     form.fields,
     enrollmentTokenIsMissing,
@@ -364,6 +393,8 @@ export const Steps = ({
           enrollmentToken={enrollmentToken}
           onEnrollmentTokenChange={onEnrollmentTokenChange}
           canCreateEnrollmentToken={canCreateEnrollmentToken}
+          certificateNames={certificateNames}
+          onTokenCopied={setCopiedToken}
         />
       ),
       status: getEnrollmentTokenStepStatus(
@@ -462,12 +493,44 @@ export const Steps = ({
                 }
                 showCommand={showsInstallCommand}
                 os={registerAgentFormValues.operatingSystem.name}
-                onCopy={() => setInstallCommandWasCopied(true)}
+                onCopy={() => {
+                  setInstallCommandWasCopied(true);
+                  setCopiedToken(enrollmentToken?.token ?? null);
+                }}
                 enrollmentToken={
                   registerAgentFormValues.optionalParams.enrollmentToken
                 }
                 showSecret={showInstallCommandSecret}
               />
+              {showsInstallCommand && installCommandSecret ? (
+                <EuiText
+                  size='xs'
+                  color='subdued'
+                  data-test-subj='registerAgentShellHistoryNote'
+                >
+                  <FormattedMessage
+                    id='wazuh.endpointsSummary.registerAgentSteps.shellHistoryNote'
+                    defaultMessage='The shell saves the command you run, with the enrollment token, in its history. To keep the token out of it, install the agent without the deployment variables and enroll it from a token file. {docsLink}'
+                    values={{
+                      docsLink: (
+                        <EuiLink
+                          href={webDocumentationLink(
+                            DOCS_PATHS.agentInstallationGuide,
+                          )}
+                          target='_blank'
+                          rel='noopener noreferrer'
+                          external
+                        >
+                          {i18n.translate(
+                            'wazuh.endpointsSummary.registerAgentSteps.shellHistoryNoteDocsLink',
+                            { defaultMessage: 'Agent installation guide' },
+                          )}
+                        </EuiLink>
+                      ),
+                    }}
+                  />
+                </EuiText>
+              ) : null}
               {showsInstallCommand && showsLocalInstallCommand ? (
                 <LocalPackageCallout
                   packageName={packageName}
