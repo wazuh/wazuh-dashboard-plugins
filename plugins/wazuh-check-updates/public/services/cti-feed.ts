@@ -90,11 +90,9 @@ export async function fetchFeedContentCounts(): Promise<FeedContentCounts> {
       size: 0,
       query: FEED_SPACE,
     }),
-    // The integrations route treats the whole body (minus `size`/`_source`) as
-    // the query, so the filter goes at the top level.
     fetchSecurityAnalyticsCount(SECURITY_ANALYTICS_ROUTES.integrations, {
       size: 0,
-      ...FEED_SPACE,
+      query: FEED_SPACE,
     }),
     fetchSecurityAnalyticsCount(SECURITY_ANALYTICS_ROUTES.kvdbs, {
       size: 0,
