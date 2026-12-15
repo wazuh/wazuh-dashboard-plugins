@@ -10,7 +10,9 @@ import {
 } from '../../../../react-services/error-management';
 import { LoadingSearchbarProgress } from '../../../common/loading-searchbar-progress/loading-searchbar-progress';
 import { withErrorBoundary } from '../../../common/hocs/error-boundary/with-error-boundary';
-import { EuiSpacer, EuiFlexItem } from '@elastic/eui';
+import { i18n } from '@osd/i18n';
+import { EuiCallOut, EuiSpacer, EuiFlexItem } from '@elastic/eui';
+import { getDisconnectedNodes } from '../get-disconnected-nodes';
 
 import { OverviewCards } from '../components/overview_cards';
 import { endpointSummary } from '../../../../utils/applications';
@@ -27,6 +29,7 @@ interface ClusterDashboardState {
   version: any;
   nodesCount: number;
   agentsCount: number;
+  disconnectedNodes: { name: string; agents: number }[];
 }
 
 const DashboardCT: React.FC<{}> = () => {
@@ -41,6 +44,7 @@ const DashboardCT: React.FC<{}> = () => {
     version: undefined,
     nodesCount: 0,
     agentsCount: 0,
+    disconnectedNodes: [],
   });
 
   const switchClusterSubTab = (subTab: 'nodes' | 'config' | null) =>
@@ -77,6 +81,27 @@ const DashboardCT: React.FC<{}> = () => {
         }),
         // WzRequest.apiReq('GET', '/cluster/healthcheck', {}), // Endpoint returns Internal Server Error
       ]);
+
+      // Best effort: a failure here must not show an error of its own
+      WzRequest.apiReq('GET', '/agents/stats/distinct', {
+        params: { fields: 'node_name' },
+      })
+        .then(response => {
+          const nodes =
+            data[0].status === 'fulfilled'
+              ? data[0].value.data.data.affected_items ?? []
+              : null;
+          if (nodes) {
+            setState(prevState => ({
+              ...prevState,
+              disconnectedNodes: getDisconnectedNodes(
+                nodes,
+                response?.data?.data?.affected_items ?? [],
+              ),
+            }));
+          }
+        })
+        .catch(() => {});
 
       if (data[0].status === 'fulfilled') {
         const nodeList = data[0].value.data.data;
@@ -137,6 +162,37 @@ const DashboardCT: React.FC<{}> = () => {
   return (
     <I18nProvider>
       <EuiFlexItem>
+        {state.disconnectedNodes.length > 0 ? (
+          <>
+            <EuiCallOut
+              color='warning'
+              iconType='alert'
+              title={i18n.translate(
+                'wazuh.cluster.dashboard.disconnectedNodes.title',
+                {
+                  defaultMessage:
+                    'Some cluster nodes are not connected to the master',
+                },
+              )}
+            >
+              <p>
+                {i18n.translate(
+                  'wazuh.cluster.dashboard.disconnectedNodes.body',
+                  {
+                    defaultMessage:
+                      'The list shows only the connected nodes. Agents are registered to these nodes that are not connected: {nodes}. Check that the manager service is running on them.',
+                    values: {
+                      nodes: state.disconnectedNodes
+                        .map(node => `${node.name} (${node.agents})`)
+                        .join(', '),
+                    },
+                  },
+                )}
+              </p>
+            </EuiCallOut>
+            <EuiSpacer size='m' />
+          </>
+        ) : null}
         {!showConfig && !showNodes ? (
           <OverviewCards
             goNodes={goNodes}

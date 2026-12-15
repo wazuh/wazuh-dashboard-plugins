@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { nextRunMessage, RateLimitRerun } from './rate-limit-rerun';
 import { SavedObjectsClient } from '../../../../src/core/server';
 import { IndexPatternsFetcher } from '../../../../src/plugins/data/server';
 import {
@@ -368,7 +369,9 @@ export const initializationTaskCreatorIndexPatternBatch = ({
   indexPatterns,
   batchSize = 5,
   taskProps = {},
+  rateLimitRerun,
 }: {
+  rateLimitRerun?: RateLimitRerun;
   taskName: string;
   indexPatterns: IndexPatternTaskDefinition[];
   batchSize?: number;
@@ -413,9 +416,13 @@ export const initializationTaskCreatorIndexPatternBatch = ({
         `Some index patterns could not be initialized:\n\n` +
           failures
             .map(f => `  - [${f.indexPatternID}]: ${f.message}`)
-            .join('\n'),
+            .join('\n') +
+          `\n\n${nextRunMessage(
+            rateLimitRerun?.schedule(taskName, runCtx) === true,
+          )}`,
       );
     }
+    rateLimitRerun?.clear(taskName);
     return runCtx.taskResult.ok(results);
   },
 });
