@@ -29,6 +29,20 @@ test('chatMessageSchema: accepts a failed turn carrying its reason', () => {
   );
 });
 
+test('chatMessageSchema: accepts the provider status of a failed turn and rejects one that is not an HTTP status', () => {
+  const failed = {
+    role: 'assistant',
+    content: '',
+    failureReason: 'Provider responded with HTTP 401: invalid key',
+  };
+  assert.doesNotThrow(() =>
+    chatMessageSchema.validate({ ...failed, failureStatus: 401 }),
+  );
+  assert.throws(() =>
+    chatMessageSchema.validate({ ...failed, failureStatus: 1000 }),
+  );
+});
+
 test('chatMessageSchema: accepts provider provenance on an assistant message', () => {
   assert.doesNotThrow(() =>
     chatMessageSchema.validate({
