@@ -95,9 +95,24 @@ describe('getListenerCertificateNames', () => {
       worker: tlsResponse(listener('worker', ['worker.example.com'])),
     });
 
-    await expect(getListenerCertificateNames()).resolves.toEqual([
+    const onIncomplete = jest.fn();
+
+    await expect(getListenerCertificateNames(onIncomplete)).resolves.toEqual([
       'worker.example.com',
     ]);
+    /* The caller is told the names are not all the manager accepts. */
+    expect(onIncomplete).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not report complete names as incomplete', async () => {
+    mockApi(['master'], {
+      master: tlsResponse(listener('master', ['master.example.com'])),
+    });
+    const onIncomplete = jest.fn();
+
+    await getListenerCertificateNames(onIncomplete);
+
+    expect(onIncomplete).not.toHaveBeenCalled();
   });
 
   it('skips a node without names or unable to describe its certificate', async () => {

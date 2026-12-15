@@ -35,7 +35,8 @@ interface AddressComboBoxProps {
   patterns to fill it with. */
   disabled?: boolean;
   /* Called with the names once they are known, `[]` when they cannot be
-  loaded, so the parent can compare the address against them. */
+  loaded or a manager node did not answer, so the parent can compare the
+  address against them. */
   onNamesLoaded?: (names: string[]) => void;
   /* Shown under the input, before the wildcard patterns. */
   help?: React.ReactNode;
@@ -46,7 +47,12 @@ interface AddressComboBoxProps {
 not suggested. Typed, they are still accepted: the certificate holds them and an
 agent on the manager host can use them. */
 export const isLoopbackAddress = (name: string) =>
-  /^(localhost|127(\.\d{1,3}){3}|::1)$/i.test(name.trim());
+  /^(localhost(\.localdomain)?|127(\.\d{1,3}){3}|(0{0,4}:){1,7}0{0,3}1|::ffff:127(\.\d{1,3}){3})$/i.test(
+    name
+      .trim()
+      .replace(/^\[(.*)\]$/, '$1')
+      .replace(/\.$/, ''),
+  );
 
 /* An IPv4 address, or anything with a colon: no DNS name holds one. */
 const isIpAddress = (name: string) =>
@@ -64,12 +70,15 @@ const getAddressKind = (name: string) =>
 /* Without suggestions the input still takes any typed address. */
 const useListenerCertificateNames = () => {
   const [names, setNames] = useState<string[]>([]);
+  /* False when a manager node did not answer: the names are then not all the
+  manager accepts. */
+  const [isComplete, setIsComplete] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     let isMounted = true;
 
-    getListenerCertificateNames()
+    getListenerCertificateNames(() => isMounted && setIsComplete(false))
       .then(found => isMounted && setNames(found))
       .catch(() => isMounted && setNames([]))
       .finally(() => isMounted && setIsLoading(false));
@@ -79,7 +88,7 @@ const useListenerCertificateNames = () => {
     };
   }, []);
 
-  return { names, isLoading };
+  return { names, isComplete, isLoading };
 };
 
 export const AddressComboBox = ({
@@ -93,13 +102,17 @@ export const AddressComboBox = ({
   help,
   'data-test-subj': dataTestSubj = 'enrollmentTokenAddress',
 }: AddressComboBoxProps) => {
-  const { names, isLoading } = useListenerCertificateNames();
+  const { names, isComplete, isLoading } = useListenerCertificateNames();
+  const loopbackNames = names.filter(isLoopbackAddress);
 
+  /* A partial list is still suggested, but it is not reported: an address
+  missing from it may be in the certificate of the node that did not answer,
+  so the parent must not take it as refused. */
   useEffect(() => {
     if (!isLoading) {
-      onNamesLoaded?.(names);
+      onNamesLoaded?.(isComplete ? names : []);
     }
-  }, [isLoading, names, onNamesLoaded]);
+  }, [isLoading, isComplete, names, onNamesLoaded]);
 
   const comboBoxRef = useRef<EuiComboBox<string>>(null);
 
@@ -169,13 +182,14 @@ export const AddressComboBox = ({
         data-test-subj={dataTestSubj}
       />
       {help}
-      {!disabled && names.some(isLoopbackAddress) && (
+      {!disabled && loopbackNames.length > 0 && (
         <EuiText size='xs' color='subdued' data-test-subj='addressLoopbackHelp'>
           {i18n.translate(
             'wazuh.enrollmentTokens.addressComboBox.loopbackHelp',
             {
               defaultMessage:
-                'The loopback names in the certificate (localhost, 127.0.0.1, ::1) are not listed: they only work for an agent installed on the manager host.',
+                'The loopback names in the certificate ({names}) are not listed: they only work for an agent installed on the manager host.',
+              values: { names: loopbackNames.join(', ') },
             },
           )}
         </EuiText>

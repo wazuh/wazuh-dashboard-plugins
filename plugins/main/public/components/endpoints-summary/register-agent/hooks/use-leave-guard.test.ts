@@ -23,7 +23,12 @@ const answerOf = (call: number) =>
   });
 
 describe('useLeaveGuard', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => jest.useRealTimers());
 
   it('does nothing while inactive', () => {
     renderHook(() => useLeaveGuard(false, 'Leave?'));
@@ -44,21 +49,59 @@ describe('useLeaveGuard', () => {
 
     const prompt = mockBlock.mock.calls[0][0] as () => false | undefined;
     const confirm = jest.spyOn(window, 'confirm');
+    const go = jest.spyOn(window.history, 'go').mockImplementation();
     const guardedUrl = window.location.href;
 
     confirm.mockReturnValue(true);
     expect(prompt()).toBeUndefined();
 
-    /* Declined after the URL already changed: it is put back. */
+    /* Declined and undone by the router: nothing else to do. */
     confirm.mockReturnValue(false);
-    window.history.pushState(null, '', '#/elsewhere');
     expect(prompt()).toBe(false);
     expect(confirm).toHaveBeenCalledWith('Leave?');
+    jest.runAllTimers();
+    expect(go).not.toHaveBeenCalled();
+
+    /* Declined with the URL still changed and no entry index to tell the
+    direction: the URL is put back in place. */
+    window.history.pushState(null, '', '#/elsewhere');
+    expect(prompt()).toBe(false);
+    jest.runAllTimers();
     expect(window.location.href).toBe(guardedUrl);
+    expect(go).not.toHaveBeenCalled();
 
     rerender({ active: false });
 
     expect(answerOf(1)).toEqual({ type: 'default' });
     expect(mockUnblock).toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a declined Back', 3, 1],
+    ['a declined link', 5, -1],
+  ])('steps over the history to undo %s', (_case, indexReached, delta) => {
+    const navigation = { currentEntry: { index: 4 } };
+
+    Object.defineProperty(window, 'navigation', {
+      value: navigation,
+      configurable: true,
+    });
+    jest.spyOn(window, 'confirm').mockReturnValue(false);
+
+    const go = jest.spyOn(window.history, 'go').mockImplementation();
+    const { unmount } = renderHook(() => useLeaveGuard(true, 'Leave?'));
+    const prompt = mockBlock.mock.calls[0][0] as () => false | undefined;
+    const guardedUrl = window.location.href;
+
+    window.history.pushState(null, '', '#/elsewhere');
+    navigation.currentEntry.index = indexReached;
+    prompt();
+    jest.runAllTimers();
+
+    expect(go).toHaveBeenCalledWith(delta);
+
+    unmount();
+    window.history.replaceState(null, '', guardedUrl);
+    delete (window as unknown as { navigation?: unknown }).navigation;
   });
 });

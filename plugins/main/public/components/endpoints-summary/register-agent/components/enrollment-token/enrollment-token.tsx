@@ -39,7 +39,10 @@ import { EnrollmentToken } from '../../interfaces/types';
 import { enrollmentTokens } from '../../../../../utils/applications';
 import NavigationService from '../../../../../react-services/navigation-service';
 import { formatUIDate } from '../../../../../react-services/time-service';
-import { isAddressOutsideCertificate } from '../../../../enrollment-tokens/components/address-outside-certificate-warning';
+import {
+  getTokenRequestErrorMessage,
+  isAddressOutsideCertificate,
+} from '../../../../enrollment-tokens/components/address-outside-certificate-warning';
 import { getEnrollmentTokenStatus } from '../../../../enrollment-tokens/utils/token-status';
 import { getEmbedCaSetting } from '../../../../enrollment-tokens/utils/embed-ca-setting';
 import { getOverriddenFieldProps } from '../../../../common/remember-server-endpoint';
@@ -276,12 +279,15 @@ const EnrollmentTokenInput = ({
     setTokenSource(nextSource);
   };
 
-  /* An address outside the certificate has its own warning under the address
-  field, which says the token cannot be created. */
   const endpointIsInvalid =
     !serverAddress?.value ||
-    ENDPOINT_FIELDS.some(field => Boolean(formFields[field]?.error)) ||
-    isAddressOutsideCertificate(serverAddress.value, certificateNames);
+    ENDPOINT_FIELDS.some(field => Boolean(formFields[field]?.error));
+  /* A valid address the manager will refuse: it has its own warning under the
+  address field, so only the button is turned off. */
+  const addressIsOutsideCertificate = isAddressOutsideCertificate(
+    serverAddress?.value,
+    certificateNames,
+  );
   const tokenRequestIsInvalid = TOKEN_REQUEST_FIELDS.some(field =>
     Boolean(formFields[field]?.error),
   );
@@ -392,7 +398,7 @@ const EnrollmentTokenInput = ({
       setGeneratedToken(null);
       onEnrollmentTokenChange(null);
       setError(
-        requestError?.message ||
+        getTokenRequestErrorMessage(requestError, serverAddress.value) ||
           i18n.translate(
             'wazuh.endpointsSummary.enrollmentTokenInput.generateErrorFallback',
             {
@@ -732,7 +738,10 @@ const EnrollmentTokenInput = ({
                 fill={!enrollmentToken}
                 isLoading={isGenerating}
                 isDisabled={
-                  endpointIsInvalid || tokenRequestIsInvalid || isRevoking
+                  endpointIsInvalid ||
+                  addressIsOutsideCertificate ||
+                  tokenRequestIsInvalid ||
+                  isRevoking
                 }
                 onClick={generateEnrollmentToken}
               >

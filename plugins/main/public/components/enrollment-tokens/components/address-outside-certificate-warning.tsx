@@ -64,6 +64,26 @@ export const isAddressOutsideCertificate = (
   );
 };
 
+/* The manager's own words for an address outside its certificate are replaced
+by the ones the warning uses. Any other error is shown as the manager wrote it. */
+export const getTokenRequestErrorMessage = (
+  error: unknown,
+  address: unknown,
+): string | undefined => {
+  const message = (error as { message?: string } | undefined)?.message;
+
+  return message && /address not in certificate/i.test(message)
+    ? i18n.translate(
+        'wazuh.enrollmentTokens.addressOutsideCertificateWarning.refusedError',
+        {
+          defaultMessage:
+            "{address} isn't in the manager's certificate. Agents can only connect through an address in that certificate, so the token can't be created.",
+          values: { address: String(address ?? '').trim() },
+        },
+      )
+    : message;
+};
+
 /* Empties the address prefilled from `enrollment.dns` once the names load, when
 the manager would refuse it, so the form opens without a warning. `onCleared`
 lets the form take the empty value as its starting point. */

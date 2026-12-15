@@ -111,21 +111,26 @@ const FIELD_LABELS: Record<tFormFieldsLabel, string> = {
   ),
 };
 
-/* Joins the labels into one list ("a, b and c"), leaving the conjunction and the
+/* Joins the labels into one list ("a, b and c"), leaving the separators and the
 word order to the translation. */
 const joinLabels = (labels: string[]): string =>
-  labels.length < 2
-    ? labels.join('')
-    : i18n.translate(
-        'wazuh.endpointsSummary.registerAgentSteps.labelListConjunction',
-        {
-          defaultMessage: '{previous} and {next}',
-          values: {
-            previous: labels.slice(0, -1).join(', '),
-            next: labels[labels.length - 1],
+  labels.reduce((previous, next, index) =>
+    index === labels.length - 1
+      ? i18n.translate(
+          'wazuh.endpointsSummary.registerAgentSteps.labelListConjunction',
+          {
+            defaultMessage: '{previous} and {next}',
+            values: { previous, next },
           },
-        },
-      );
+        )
+      : i18n.translate(
+          'wazuh.endpointsSummary.registerAgentSteps.labelListSeparator',
+          {
+            defaultMessage: '{previous}, {next}',
+            values: { previous, next },
+          },
+        ),
+  );
 
 interface IStepsProps {
   form: UseFormReturn;

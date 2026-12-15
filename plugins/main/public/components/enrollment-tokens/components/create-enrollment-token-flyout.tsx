@@ -63,6 +63,7 @@ import { AddressComboBox } from './address-combo-box';
 import {
   AddressOutsideCertificateWarning,
   isAddressOutsideCertificate,
+  getTokenRequestErrorMessage,
   useClearPrefilledAddressOutsideCertificate,
 } from './address-outside-certificate-warning';
 import { AddressCoveredByWildcardNotice } from './address-covered-by-wildcard-notice';
@@ -219,7 +220,7 @@ const CreateEnrollmentTokenFlyoutContent = ({
       certificate, and a second rule computed here would drift from the one it
       actually enforces. */
       setError(
-        requestError?.message ||
+        getTokenRequestErrorMessage(requestError, fields.address.value) ||
           i18n.translate(
             'wazuh.enrollmentTokens.createEnrollmentTokenFlyout.createError',
             {

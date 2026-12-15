@@ -127,7 +127,7 @@ token's id, address, expiry and enrollments used, and warns, without blocking th
 command, when the token:
 
 - cannot be read as an enrollment token,
-- is not in the token list (minted by another manager, or purged),
+- is not in the token list (created by another manager, or purged),
 - is revoked, expired or exhausted,
 - names a different address than the server address step (the port and the path
   are compared only when they were entered),

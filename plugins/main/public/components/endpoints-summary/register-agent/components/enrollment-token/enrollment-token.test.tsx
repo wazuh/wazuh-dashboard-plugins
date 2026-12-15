@@ -308,6 +308,10 @@ describe('EnrollmentTokenInput with an address outside the certificate', () => {
     renderInput({ certificateNames: ['10.0.0.5'] });
 
     expect(generateButton()).toBeDisabled();
+    /* The address is valid; the warning under its field says what is wrong. */
+    expect(
+      screen.queryByText(/Enter a valid server address/),
+    ).not.toBeInTheDocument();
   });
 
   it('offers it when the address is in the certificate', () => {
