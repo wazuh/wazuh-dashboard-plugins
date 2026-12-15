@@ -369,18 +369,16 @@ plugin over `core.http` at `../_plugins/_security_analytics/<type>/_search`
 from `hits.total` (decoders also accept `response.total`). If the plugin is
 absent the route 404s → the tile is hidden (`unavailable`).
 
-**Rules** (`rules/_search`) — enabled rules; summed over pre-packaged + custom
-(two calls, `?prePackaged=true|false`):
+Rules, decoders and KVDBs count only the content an enabled integration lists:
+the engine skips a disabled integration and its decoders and KVDBs, and its
+detector, which runs its rules, is off. One request reads those ids; the three
+counts load together and share it:
 
 ```jsonc
-{ "size": 0, "query": { "term": { "document.enabled": true } } }
-```
-
-**Decoders** (`decoders/_search`) — enabled, both content spaces:
-
-```jsonc
+// integrations/_search
 {
-  "size": 0,
+  "size": 10000,
+  "_source": ["document.decoders", "document.rules", "document.kvdbs"],
   "query": {
     "bool": {
       "filter": [
@@ -392,20 +390,52 @@ absent the route 404s → the tile is hidden (`unavailable`).
 }
 ```
 
-**Integrations** (`integrations/_search`) — same filter, but this route treats the
-whole body as the query, so the `bool` sits at the top level (not under `query`):
+A type with no ids is 0 with no request.
+
+**Rules** (`rules/_search`) — enabled rules with those ids; summed over
+pre-packaged + custom (two calls, `?prePackaged=true|false`):
 
 ```jsonc
 {
   "size": 0,
-  "bool": {
-    "filter": [
-      { "terms": { "space.name": ["standard", "custom"] } },
-      { "term": { "document.enabled": true } }
-    ]
+  "query": {
+    "bool": {
+      "filter": [
+        { "term": { "document.enabled": true } },
+        { "terms": { "document.id": ["<rule ids>"] } }
+      ]
+    }
   }
 }
 ```
+
+**Decoders** (`decoders/_search`) and **KVDBs** (`kvdbs/_search`) — enabled,
+both content spaces, with those ids:
+
+```jsonc
+{
+  "size": 0,
+  "query": {
+    "bool": {
+      "filter": [
+        {
+          "bool": {
+            "filter": [
+              { "terms": { "space.name": ["standard", "custom"] } },
+              { "term": { "document.enabled": true } }
+            ]
+          }
+        },
+        { "terms": { "document.id": ["<decoder or KVDB ids>"] } }
+      ]
+    }
+  }
+}
+```
+
+**Integrations** (`integrations/_search`) — enabled, both content spaces; the
+count is `hits.total` of the same query with `"size": 0`. The route reads only
+`query`, `size` and `_source`; a filter outside `query` is ignored.
 
 **Detectors** (`detectors/_search`) — total detectors:
 
