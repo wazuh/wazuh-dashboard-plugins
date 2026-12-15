@@ -27,6 +27,11 @@ interface GetIsmPolicyResponse extends PolicyVersion {
   policy: IsmPolicy;
 }
 
+interface ChangePolicyResponse {
+  failures?: boolean;
+  failed_indices?: { index_name: string; reason: string }[];
+}
+
 /** Backing indices of the sessions data stream, targeted as a wildcard pattern since ISM's
  * `change_policy` API takes an index pattern, not a data stream name, and this plugin never
  * enumerates the stream's actual backing index names anywhere else either. */
@@ -111,12 +116,19 @@ export class IsmSettingsProvider
   /** Updates the policy's delete-transition `min_index_age` (via `applyRetentionDays`) and, since
    * an ISM policy edit alone does not affect indices that are already being managed under the
    * policy's PREVIOUS version, follows up with `change_policy` so those backing indices actually
-   * pick up the new retention window rather than continuing to run the one they started with. */
+   * pick up the new retention window rather than continuing to run the one they started with.
+   * An unchanged retention writes nothing, so saving other settings needs no ISM permission. */
   async updateSettings(
     context: RequestHandlerContext,
     attributes: Pick<AssistantSettingsAttributes, IsmField>,
   ): Promise<Pick<AssistantSettingsAttributes, IsmField>> {
     const fetched = await this.fetchPolicy(context);
+    const current = fetched
+      ? extractRetentionDays(fetched.policy)
+      : this.defaults.conversationRetentionDays;
+    if (attributes.conversationRetentionDays === current) {
+      return { conversationRetentionDays: current };
+    }
     if (!fetched) {
       throw new Error(
         `Cannot update conversation retention: ISM policy "${CONVERSATION_SESSIONS_ISM_POLICY_ID}" ` +
@@ -133,13 +145,24 @@ export class IsmSettingsProvider
       body: { policy: nextPolicy },
     });
     try {
-      await writer(context).transport.request({
+      const { body: changed } = await writer(context).transport.request({
         method: 'POST',
         path: `/_plugins/_ism/change_policy/${encodeURIComponent(
           AFFECTED_INDEX_PATTERN,
         )}`,
         body: { policy_id: CONVERSATION_SESSIONS_ISM_POLICY_ID },
       });
+      // `change_policy` reports the indices it could not move with HTTP 200, not an error.
+      const { failures, failed_indices: failedIndices = [] } = (changed ??
+        {}) as ChangePolicyResponse;
+      if (failures) {
+        throw new Error(
+          'Cannot update conversation retention: the policy could not be applied to ' +
+            (failedIndices
+              .map(entry => `${entry.index_name} (${entry.reason})`)
+              .join(', ') || AFFECTED_INDEX_PATTERN),
+        );
+      }
     } catch (error) {
       // The policy already has the new retention but the indices do not: put the previous policy
       // back so a failed save changes nothing, then report the original error. If the restore
