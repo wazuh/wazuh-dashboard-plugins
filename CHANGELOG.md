@@ -2,16 +2,25 @@
 
 ### Added
 
-| Issue                                                                 | Comment                                                                                                                                             |
-| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-|                                                                       | Support for Wazuh 5.0.1                                                                                                                             |
-| [#9467](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9467) | Added a Source IP filter to IT Hygiene Listeners with the Any network, Specific address and Local only options, and a Listening address scope chart |
+| Issue                                                                 | Comment                                                                                                                                                                    |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                       | Support for Wazuh 5.0.1                                                                                                                                                    |
+| [#9467](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9467) | Added a Source IP filter to IT Hygiene Listeners with the Any network, Specific address and Local only options, and a Listening address scope chart                        |
+| [#9351](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9351) | Added a **When results update** section to the `Configuration Assessment` About flyout: how often agents scan, how to scan sooner and that reloading does not start a scan |
 
 ### Changed
 
 | Issue                                                                 | Comment                                                                                 |
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | [#9594](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9594) | Renamed the Dev Tools browser tab title from "Server API console" to "Server Dev Tools" |
+| [#9606](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9606) | Explained the `-` severity of CVEs under evaluation in Vulnerability Detection          |
+| [#9474](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9474) | Gave the AI assistant field policy readable labels and clarified history retention      |
+
+### Fixed
+
+| Issue                                                                 | Comment                                                                               |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| [#9595](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9595) | Renamed "Endpoint" to "Path prefix" in the Server settings of the agent configuration |
 
 ## Prior versions
 

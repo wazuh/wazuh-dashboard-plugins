@@ -331,7 +331,7 @@ describe('SubscriptionPanel', () => {
     );
     expect(link).toHaveAttribute(
       'href',
-      'https://console.pre.cloud.wazuh.com/cti/deployments',
+      'https://console.cloud.wazuh.com/cti/deployments',
     );
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveTextContent('Manage in Wazuh Console');

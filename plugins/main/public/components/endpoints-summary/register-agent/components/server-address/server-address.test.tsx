@@ -21,6 +21,7 @@ jest.mock('../../../../../kibana-services', () => ({
   getUiSettings: () => ({
     get: jest.fn(),
     set: (...args: unknown[]) => mockSet(...args),
+    isOverridden: () => false,
   }),
 }));
 

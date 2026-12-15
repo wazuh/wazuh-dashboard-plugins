@@ -6,6 +6,7 @@ import {
   cancelCtiRegistrationOnUnload,
 } from '../../../services/cti-registration-status';
 import { getCtiRegistrationStatusPollIntervalSec } from '../../../plugin-services';
+import { sessionExpiry } from '../../../services/session-expiry';
 
 /**
  * Registration status plus the state of the registration modal. Closing the
@@ -50,12 +51,23 @@ export const useCtiRegistrationModal = (
       return undefined;
     }
     // Browsers show their own generic message; any custom text is ignored.
+    // An expired session unloads the page to send the user to the login page:
+    // that is not the user leaving, so it isn't blocked.
     const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (sessionExpiry.isExpired()) {
+        return;
+      }
       event.preventDefault();
       event.returnValue = '';
     };
     // Fires only once the user confirmed leaving, so the activation is dropped.
-    const cancelOnPageHide = () => cancelCtiRegistrationOnUnload();
+    // With an expired session the cancel request would be rejected, so the
+    // activation stays pending on the server until its code expires.
+    const cancelOnPageHide = () => {
+      if (!sessionExpiry.isExpired()) {
+        cancelCtiRegistrationOnUnload();
+      }
+    };
     // A page restored from the back/forward cache already sent the cancel.
     const resetOnPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) {

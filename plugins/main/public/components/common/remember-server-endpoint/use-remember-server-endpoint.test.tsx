@@ -6,11 +6,16 @@ import { RememberServerEndpointSwitch } from './remember-server-endpoint-switch'
 const mockSet = jest.fn();
 const mockDispatch = jest.fn();
 const mockHandleError = jest.fn();
+/* The settings forced through `uiSettings.overrides`. */
+let mockOverridden: string[] = [];
 
 jest.mock('react-redux', () => ({ useDispatch: () => mockDispatch }));
 
 jest.mock('../../../kibana-services', () => ({
-  getUiSettings: () => ({ set: mockSet }),
+  getUiSettings: () => ({
+    set: mockSet,
+    isOverridden: (key: string) => mockOverridden.includes(key),
+  }),
 }));
 
 jest.mock(
@@ -63,6 +68,7 @@ beforeEach(() => {
   mockSet.mockResolvedValue(true);
   mockDispatch.mockReset();
   mockHandleError.mockReset();
+  mockOverridden = [];
 });
 
 describe('RememberServerEndpointSwitch', () => {
@@ -129,6 +135,20 @@ describe('RememberServerEndpointSwitch', () => {
     await waitFor(() => expect(mockSet).toHaveBeenCalledTimes(3));
     await waitFor(() => expect(toggle()).not.toBeChecked());
     expect(mockDispatch).not.toHaveBeenCalled();
+  });
+
+  it('stays on and disabled when a setting is forced in the configuration file', () => {
+    mockOverridden = ['enrollment.port'];
+    const { rerender } = renderSwitch({ value: 'a.example' }, { value: '443' });
+
+    expect(toggle()).toBeChecked();
+    expect(toggle()).toBeDisabled();
+
+    rerender({ value: 'b.example' }, { value: '443' });
+    fireEvent.click(toggle());
+
+    expect(toggle()).toBeChecked();
+    expect(mockSet).not.toHaveBeenCalled();
   });
 
   it('is disabled without an address or with an invalid field', () => {

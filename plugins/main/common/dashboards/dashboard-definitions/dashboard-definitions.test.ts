@@ -23,19 +23,107 @@ const findDefinitionFiles = (directory: string): string[] =>
     return entry.name.endsWith('.ndjson') ? [entryPath] : [];
   });
 
-const visualizations = findDefinitionFiles(__dirname).flatMap(file =>
-  fs
+interface DefinitionSavedObject {
+  id: string;
+  type: string;
+  // Only visualizations have `visState`.
+  attributes: { visState: string; [attribute: string]: unknown };
+  references?: { id: string; name: string; type: string }[];
+}
+
+const definitionFiles = findDefinitionFiles(__dirname).map(file => ({
+  file: path.relative(__dirname, file),
+  savedObjects: fs
     .readFileSync(file, 'utf8')
     .split(/\r?\n/)
     .filter(line => line.trim())
-    .map(line => JSON.parse(line))
-    .filter(({ type }) => type === 'visualization'),
+    .map(line => JSON.parse(line) as DefinitionSavedObject),
+}));
+
+const visualizations = definitionFiles.flatMap(({ savedObjects }) =>
+  savedObjects.filter(({ type }) => type === 'visualization'),
 );
+
+// Attributes such as `visState` hold JSON strings: compare their content, not their formatting
+// or the order of their keys.
+const parseNested = (value: unknown): unknown => {
+  if (typeof value === 'string' && /^\s*[[{]/.test(value)) {
+    try {
+      return parseNested(JSON.parse(value));
+    } catch {
+      return value;
+    }
+  }
+  if (Array.isArray(value)) {
+    return value.map(parseNested);
+  }
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([key, nested]) => [key, parseNested(nested)]),
+    );
+  }
+
+  return value;
+};
 
 describe('Dashboard definitions', () => {
   it('finds the visualizations', () => {
     expect(visualizations.length).toBeGreaterThan(0);
   });
+
+  // The files are provisioned one after another and each one overwrites the saved objects by
+  // id: an id defined twice in different ways ends with the definition written last, and
+  // holds the other one in between.
+  it('defines a visualization the same way in every file that has it', () => {
+    const definitionsById = new Map<string, Map<string, string[]>>();
+
+    definitionFiles.forEach(({ file, savedObjects }) =>
+      savedObjects
+        .filter(({ type }) => type === 'visualization')
+        .forEach(({ id, attributes, references = [] }) => {
+          const definition = JSON.stringify(
+            parseNested({ attributes, references }),
+          );
+          const definitions =
+            definitionsById.get(id) ?? new Map<string, string[]>();
+
+          definitions.set(definition, [
+            ...(definitions.get(definition) ?? []),
+            file,
+          ]);
+          definitionsById.set(id, definitions);
+        }),
+    );
+
+    const conflicts = [...definitionsById]
+      .filter(([, definitions]) => definitions.size > 1)
+      .map(([id, definitions]) => ({ id, files: [...definitions.values()] }));
+
+    expect(conflicts).toEqual([]);
+  });
+
+  it.each(
+    definitionFiles.map(({ file, savedObjects }) => [file, savedObjects]),
+  )(
+    'file %s defines the saved objects its dashboard references',
+    (_file, savedObjects) => {
+      const missing = savedObjects
+        .filter(({ type }) => type === 'dashboard')
+        .flatMap(({ references = [] }) => references)
+        .filter(
+          ({ id, type }) =>
+            type !== 'index-pattern' &&
+            !savedObjects.some(
+              savedObject => savedObject.id === id && savedObject.type === type,
+            ),
+        )
+        .map(({ type, id }) => `${type}:${id}`);
+
+      expect(missing).toEqual([]);
+    },
+  );
 
   // The legend of a chart with a single `Count` series only repeats the
   // metric name already shown by the value axis.

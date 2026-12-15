@@ -75,7 +75,13 @@ export const useClearPrefilledAddressOutsideCertificate = (
   const isChecked = useRef(false);
 
   useEffect(() => {
-    if (isChecked.current || certificateNames.length === 0) {
+    /* An address forced in the configuration file is left as it is: the
+    input is locked, so clearing it would leave no way to fill it again. */
+    if (
+      isChecked.current ||
+      address.disabled ||
+      certificateNames.length === 0
+    ) {
       return;
     }
     isChecked.current = true;

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
 import { fetchCtiRegistrationStatus } from '../../../services/cti-registration-status';
 import { ctiFlowState } from '../../../services/cti-flow-state';
+import { sessionExpiry } from '../../../services/session-expiry';
 import { ISubscriptionResponse } from '../../../services/types';
 import {
   statusCodes,
@@ -108,41 +109,46 @@ export const useCtiStatus = (
     !ctiFlowState.isRegistrationComplete();
   const modalOpen = ctiFlowState.isModalOpen();
 
-  const fetchStatus = useCallback(async (options?: { silent?: boolean }) => {
-    ctiFlowState.markStatusFetched();
-    try {
-      if (!options?.silent) {
-        setLoading(true);
-      }
-      const response = await fetchCtiRegistrationStatus();
-      setStatusCTI({
-        status: response.statusCode,
-        message: response.message,
-      });
-    } catch (error: unknown) {
-      // A failed request never means "no longer registered", only a real
-      // server response can change that.
-      if (isSteadyRegistered()) {
-        return;
-      }
-      const e = error as { statusCode?: number; message?: string };
-      setStatusCTI({
-        status: e.statusCode ?? statusCodes.NOT_FOUND,
-        message: e.message ?? '',
-      });
-    } finally {
-      if (!options?.silent) {
-        setLoading(false);
-        if (
-          ctiFlowState.getDeviceCode() &&
-          !ctiFlowState.isRegistrationComplete() &&
-          !ctiFlowState.isRegistered()
-        ) {
-          setPollingSeed(s => s + 1);
+  const fetchStatus = useCallback(
+    async (options?: { silent?: boolean; asSystemRequest?: boolean }) => {
+      ctiFlowState.markStatusFetched();
+      try {
+        if (!options?.silent) {
+          setLoading(true);
+        }
+        const response = await fetchCtiRegistrationStatus({
+          asSystemRequest: options?.asSystemRequest,
+        });
+        setStatusCTI({
+          status: response.statusCode,
+          message: response.message,
+        });
+      } catch (error: unknown) {
+        // A failed request never means "no longer registered", only a real
+        // server response can change that.
+        if (isSteadyRegistered()) {
+          return;
+        }
+        const e = error as { statusCode?: number; message?: string };
+        setStatusCTI({
+          status: e.statusCode ?? statusCodes.NOT_FOUND,
+          message: e.message ?? '',
+        });
+      } finally {
+        if (!options?.silent) {
+          setLoading(false);
+          if (
+            ctiFlowState.getDeviceCode() &&
+            !ctiFlowState.isRegistrationComplete() &&
+            !ctiFlowState.isRegistered()
+          ) {
+            setPollingSeed(s => s + 1);
+          }
         }
       }
-    }
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (isStatusStillFresh(pollIntervalSec)) {
@@ -178,8 +184,11 @@ export const useCtiStatus = (
         ) {
           return;
         }
-        await fetchStatus({ silent: true });
-        if (cancelled) {
+        // Polls the activation (status read and device-code exchange) with no
+        // user input, so it must not extend the session: sent as a system request.
+        await fetchStatus({ silent: true, asSystemRequest: true });
+        // An expired session rejects every poll: stop until the login page.
+        if (cancelled || sessionExpiry.isExpired()) {
           return;
         }
         if (
@@ -225,9 +234,11 @@ export const useCtiStatus = (
         // timer ticking so polling resumes immediately once visible again
         // (reuses the existing visibilitychange listener below, no
         // duplicate listener needed).
+        // The re-poll runs with no user input, so it must not extend the
+        // session: it is sent as a system request.
         if (typeof document === 'undefined' || !document.hidden) {
-          await fetchStatus({ silent: true });
-          if (cancelled) {
+          await fetchStatus({ silent: true, asSystemRequest: true });
+          if (cancelled || sessionExpiry.isExpired()) {
             return;
           }
         }

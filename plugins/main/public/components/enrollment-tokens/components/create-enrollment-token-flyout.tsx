@@ -38,7 +38,11 @@ import {
   useUnsavedChangesGuard,
 } from '../../common/unsaved-changes-guard';
 import { InputForm } from '../../common/form';
-import { RememberServerEndpointSwitch } from '../../common/remember-server-endpoint';
+import {
+  getOverriddenFieldProps,
+  getServerEndpointOverrides,
+  RememberServerEndpointSwitch,
+} from '../../common/remember-server-endpoint';
 import { useForm } from '../../common/form/hooks';
 import { FormConfiguration } from '../../common/form/types';
 import { getWazuhCorePlugin } from '../../../kibana-services';
@@ -94,11 +98,14 @@ const CreateEnrollmentTokenFlyoutContent = ({
   /* Reported by the address input once loaded; empty while loading or when
   they cannot be loaded, which leaves nothing to compare the address with. */
   const [certificateNames, setCertificateNames] = useState<string[]>([]);
+  /* The settings forced in the configuration file prefill locked inputs. */
+  const [overrides] = useState(getServerEndpointOverrides);
 
   const initialFields: FormConfiguration = {
     address: {
       type: 'custom',
       initialValue: configuration['enrollment.dns'] || '',
+      ...getOverriddenFieldProps(overrides.address),
       validate: getWazuhCorePlugin().SettingsValidator.serverEndpointAddress,
       component: props => (
         <AddressComboBox
@@ -123,11 +130,13 @@ const CreateEnrollmentTokenFlyoutContent = ({
     port: {
       type: 'text',
       initialValue: configuration['enrollment.port'] || '',
+      ...getOverriddenFieldProps(overrides.port),
       validate: getWazuhCorePlugin().SettingsValidator.serverEndpointPort,
     },
     prefix: {
       type: 'text',
       initialValue: configuration['enrollment.path'] || '',
+      ...getOverriddenFieldProps(overrides.path),
       validate: getWazuhCorePlugin().SettingsValidator.serverEndpointPathPrefix,
     },
     ttl: {

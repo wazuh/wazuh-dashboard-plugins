@@ -30,6 +30,9 @@ interface AddressComboBoxProps {
   isInvalid?: boolean;
   placeholder?: string;
   fullWidth?: boolean;
+  /* Shows the address without letting it be changed, nor offering the
+  patterns to fill it with. */
+  disabled?: boolean;
   /* Called with the names once they are known, `[]` when they cannot be
   loaded, so the parent can compare the address against them. */
   onNamesLoaded?: (names: string[]) => void;
@@ -65,6 +68,7 @@ export const AddressComboBox = ({
   isInvalid,
   placeholder,
   fullWidth = true,
+  disabled = false,
   onNamesLoaded,
   help,
   'data-test-subj': dataTestSubj = 'enrollmentTokenAddress',
@@ -122,10 +126,11 @@ export const AddressComboBox = ({
         onCreateOption={(searchValue: string) => setValue(searchValue.trim())}
         isLoading={isLoading}
         isInvalid={isInvalid}
+        isDisabled={disabled}
         data-test-subj={dataTestSubj}
       />
       {help}
-      {wildcardNames.length > 0 && (
+      {!disabled && wildcardNames.length > 0 && (
         <>
           <EuiSpacer size='s' />
           <EuiText

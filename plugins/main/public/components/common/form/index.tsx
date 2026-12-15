@@ -6,7 +6,12 @@ import { InputFormSelect } from './input_select';
 import { InputFormSwitch } from './input_switch';
 import { InputFormFilePicker } from './input_filepicker';
 import { InputFormTextArea } from './input_text_area';
-import { EuiFlexGroup, EuiFlexItem, EuiFormRow } from '@elastic/eui';
+import {
+  EuiFlexGroup,
+  EuiFlexItem,
+  EuiFormRow,
+  EuiToolTip,
+} from '@elastic/eui';
 import { SettingTypes } from './types';
 import { InputFormPassword } from './input-password';
 
@@ -28,6 +33,8 @@ export interface InputFormProps {
   postInput?:
     | React.ReactNode
     | ((props: { value: any; error?: string }) => React.ReactNode);
+  /* Shown in a tooltip over the input while it is disabled. */
+  disabledReason?: React.ReactNode;
 }
 
 interface InputFormComponentProps extends InputFormProps {
@@ -44,6 +51,7 @@ export const InputForm = ({
   footer,
   preInput,
   postInput,
+  disabledReason,
   ...rest
 }: InputFormComponentProps) => {
   const ComponentInput = Input[
@@ -56,7 +64,7 @@ export const InputForm = ({
 
   const isInvalid = Boolean(error);
 
-  const input = (
+  const componentInput = (
     <ComponentInput
       {...rest}
       value={value}
@@ -64,6 +72,14 @@ export const InputForm = ({
       isInvalid={isInvalid}
     />
   );
+  const input =
+    rest.disabled && disabledReason ? (
+      <EuiToolTip content={disabledReason} display='block'>
+        {componentInput}
+      </EuiToolTip>
+    ) : (
+      componentInput
+    );
 
   return label ? (
     <EuiFormRow label={label} fullWidth isInvalid={isInvalid} error={error}>

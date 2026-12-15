@@ -5,12 +5,33 @@ import { endpointSummary, mitreAttack } from '../../../utils/applications';
 import { WzLink } from '../../wz-link/wz-link';
 import { i18n } from '@osd/i18n';
 import { CTI_CVE_LINK_BASE_PATH } from '../../../../common/constants';
+import { isSafeHttpUrl } from '../../../../common/cti-explorer/cve-record';
 
 export const MAX_ENTRIES_PER_QUERY = 10000;
 
 const renderRequirementsSecurityOperations = (value: []) => {
   return <span>{Array.isArray(value) ? value.join(', ') : value}</span>;
 };
+
+/** Severity the scanner stores for a CVE with no severity yet. */
+export const MISSING_VULNERABILITY_SEVERITY = '-';
+
+const renderVulnerabilitySeverity = (value: string) =>
+  value === MISSING_VULNERABILITY_SEVERITY ? (
+    <EuiToolTip
+      position='top'
+      content={i18n.translate(
+        'wazuh.common.wazuhDiscover.vulnerabilitySeverity.missingTooltip',
+        {
+          defaultMessage: 'No severity yet: this CVE is under evaluation',
+        },
+      )}
+    >
+      <span tabIndex={0}>{value}</span>
+    </EuiToolTip>
+  ) : (
+    value
+  );
 
 const renderLinksReference = (value: string) => {
   if (!value) {
@@ -24,22 +45,28 @@ const renderLinksReference = (value: string) => {
       {value?.split(', ').map((link, index) => (
         <span key={index}>
           {!!index && ', '}
-          <EuiToolTip
-            position='top'
-            content={i18n.translate(
-              'wazuh.common.wazuhDiscover.fieldLinkTooltip.vulnerabilityExternalReference',
-              { defaultMessage: 'Navigate to the vulnerability reference' },
-            )}
-          >
-            <EuiLink
-              href={link}
-              target='_blank'
-              rel='noopener noreferrer'
-              external
+          {/* Only http and https references become links, any other scheme
+              (data:, file:, javascript:, custom app schemes) is plain text. */}
+          {isSafeHttpUrl(link) ? (
+            <EuiToolTip
+              position='top'
+              content={i18n.translate(
+                'wazuh.common.wazuhDiscover.fieldLinkTooltip.vulnerabilityExternalReference',
+                { defaultMessage: 'Navigate to the vulnerability reference' },
+              )}
             >
-              {link}
-            </EuiLink>
-          </EuiToolTip>
+              <EuiLink
+                href={link}
+                target='_blank'
+                rel='noopener noreferrer'
+                external
+              >
+                {link}
+              </EuiLink>
+            </EuiToolTip>
+          ) : (
+            link
+          )}
         </span>
       ))}
     </>
@@ -245,6 +272,10 @@ export const wzDiscoverRenderColumns: tDataGridRenderColumn[] = [
   {
     id: 'wazuh.rule.compliance.nis2',
     render: renderRequirementsSecurityOperations,
+  },
+  {
+    id: 'vulnerability.severity',
+    render: renderVulnerabilitySeverity,
   },
   {
     id: 'vulnerability.id',

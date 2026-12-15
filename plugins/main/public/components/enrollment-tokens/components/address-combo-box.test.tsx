@@ -1,5 +1,6 @@
 import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react';
+import '@testing-library/jest-dom/extend-expect';
 import { getListenerCertificateNames } from '../../../services/enrollment-tokens';
 import { AddressComboBox } from './address-combo-box';
 
@@ -54,6 +55,26 @@ describe('AddressComboBox', () => {
 
     expect(help.textContent).toContain('Replace the * with the missing part');
     expect(help.textContent).toContain('reachable from the agents');
+  });
+
+  it('neither takes edits nor offers the patterns while disabled', async () => {
+    getNames.mockResolvedValue(['manager.example.com', '*.acme.example']);
+
+    render(
+      <AddressComboBox
+        value='manager.example.com'
+        onChange={jest.fn()}
+        disabled
+      />,
+    );
+
+    await waitFor(() => expect(getNames).toHaveBeenCalled());
+    expect(
+      document.querySelector('[data-test-subj="enrollmentTokenAddress"] input'),
+    ).toBeDisabled();
+    expect(
+      document.querySelector('[data-test-subj="addressWildcardPatterns"]'),
+    ).toBeNull();
   });
 
   it('shows the help before the wildcard patterns', async () => {
