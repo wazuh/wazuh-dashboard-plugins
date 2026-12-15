@@ -14,6 +14,12 @@ describe('PlanCards', () => {
     expect(open).toHaveAttribute('data-current', 'true');
     expect(within(open).queryByText('Included')).toBeNull();
     expect(professional).toHaveAttribute('data-current', 'false');
+    expect(
+      screen.getByTestId('ctiFeedPlanCardCurrent-open'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('ctiFeedPlanCardCurrent-professional'),
+    ).toBeNull();
   });
 
   test('marks the Professional feed as the current plan, the Open one as included', () => {
@@ -23,11 +29,33 @@ describe('PlanCards', () => {
     const professional = screen.getByTestId('ctiFeedPlanCard-professional');
     expect(professional).toHaveAttribute('data-current', 'true');
     expect(within(open).getByText('Included')).toBeInTheDocument();
+    expect(
+      within(professional).getByLabelText('Current plan'),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('ctiFeedPlanCardCurrent-open')).toBeNull();
     expect(professional).toHaveTextContent(
-      'Early access to new vulnerabilities, IOCs, and rules.',
+      'Early access to fresh IOCs, rules, decoders, and CVEs.',
     );
     expect(open).toHaveTextContent(
       'Public rules, IOCs and vulnerabilities for every installation.',
+    );
+  });
+
+  test('links the Feeds page for the details of each feed', () => {
+    render(<PlanCards currentPlan='open' />);
+
+    const compare = screen.getByTestId('ctiFeedPlanCardsCompare');
+    expect(compare).toHaveTextContent(
+      'You can view the specifications and plan details for each feed here',
+    );
+    expect(compare).toHaveTextContent(/\.$/);
+    expect(screen.getByTestId('ctiFeedPlanCardsFeedsLink')).toHaveTextContent(
+      'here',
+    );
+    expect(compare).not.toHaveTextContent('Wazuh Console');
+    expect(screen.getByTestId('ctiFeedPlanCardsFeedsLink')).toHaveAttribute(
+      'href',
+      'https://wazuh.com/cti',
     );
   });
 

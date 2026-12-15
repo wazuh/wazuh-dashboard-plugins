@@ -10,6 +10,9 @@ interface AdvancedOptionsProps {
   content is only mounted while it is: a collapsed section is not somewhere the
   operator can be expected to look. */
   fields: FormField[];
+  /* A value in effect that lives outside `fields`, such as a switch the
+  settings start on. It opens the section on arrival like a field value does. */
+  hasPresetValue?: boolean;
   children: React.ReactNode;
 }
 
@@ -25,14 +28,18 @@ const fieldHasError = (field: FormField) => Boolean(field?.error);
  * What is folded away is still in effect, so the section opens itself rather
  * than hiding something the operator has not seen: a value already in one of
  * the fields -- the endpoint's port and path prefix arrive from the app
- * configuration -- opens it on arrival, and an error opens it whenever one
- * appears, since an error that cannot be seen cannot be corrected and the
- * deployment commands stay blocked until it is.
+ * configuration -- or a preset value outside them opens it on arrival, and an
+ * error opens it whenever one appears, since an error that cannot be seen
+ * cannot be corrected and the deployment commands stay blocked until it is.
  */
-const AdvancedOptions = ({ fields, children }: AdvancedOptionsProps) => {
+const AdvancedOptions = ({
+  fields,
+  hasPresetValue = false,
+  children,
+}: AdvancedOptionsProps) => {
   const sectionHasError = fields.some(fieldHasError);
   const [isOpen, setIsOpen] = useState(
-    () => fields.some(fieldHasValue) || sectionHasError,
+    () => hasPresetValue || fields.some(fieldHasValue) || sectionHasError,
   );
 
   useEffect(() => {

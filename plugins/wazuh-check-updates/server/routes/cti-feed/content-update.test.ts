@@ -85,10 +85,32 @@ describe(`POST ${routes.ctiFeedContentUpdate}`, () => {
 
   test('returns the indexer status code and reason on failure', async () => {
     mockRequest.mockRejectedValue({
+      message: 'illegal_state_exception',
+      meta: {
+        statusCode: 400,
+        body: { message: 'Content Manager is not ready' },
+      },
+    });
+
+    const response = await supertest(innerServer.listener)
+      .post(routes.ctiFeedContentUpdate)
+      .set('osd-xsrf', 'true')
+      .expect(400);
+
+    expect(response.body.message).toBe(
+      'Could not update the CTI content: Content Manager is not ready',
+    );
+  });
+
+  test('keeps the user and its roles out of a missing privilege answer', async () => {
+    mockRequest.mockRejectedValue({
       message: 'security_exception',
       meta: {
         statusCode: 403,
-        body: { message: 'no permissions for [cluster:admin/content]' },
+        body: {
+          message:
+            'no permissions for [cluster:admin/content_manager/update/trigger] and User [name=reader, backend_roles=[], requestedTenant=null]',
+        },
       },
     });
 
@@ -98,8 +120,9 @@ describe(`POST ${routes.ctiFeedContentUpdate}`, () => {
       .expect(403);
 
     expect(response.body.message).toBe(
-      'Could not update the CTI content: no permissions for [cluster:admin/content]',
+      'Could not update the CTI content: missing privilege cluster:admin/content_manager/update/trigger',
     );
+    expect(response.body.message).not.toContain('reader');
   });
 
   test('falls back to a 500 when the error carries no status code', async () => {

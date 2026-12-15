@@ -16,7 +16,6 @@ export type Agent = {
   lastKeepAlive: Date;
   dateAdd: Date;
   configSum: string;
-  manager: string;
   registerIP: string;
   status: string;
   version: string;

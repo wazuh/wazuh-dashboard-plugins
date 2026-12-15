@@ -149,6 +149,7 @@ describe('ThreatIntelligenceFeedSection', () => {
             byThreatType: [
               { key: 'botnet_cc', count: 1420 },
               { key: 'payload_delivery', count: 628 },
+              { key: 'apt_loader', count: 12 },
             ],
           },
         }}
@@ -158,7 +159,11 @@ describe('ThreatIntelligenceFeedSection', () => {
     expect(
       container.querySelector('[data-test-subj="threat-catalog-threat-types"]'),
     ).toBeTruthy();
-    expect(screen.getAllByText('Botnet CC').length).toBeGreaterThan(0);
+    // The CTI Explorer labels, so both pages name a threat type alike.
+    expect(screen.getAllByText('Botnet C2').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Payload delivery').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Botnet CC')).not.toBeInTheDocument();
+    // A threat type the labels do not know is still made readable.
+    expect(screen.getAllByText('APT loader').length).toBeGreaterThan(0);
   });
 });
