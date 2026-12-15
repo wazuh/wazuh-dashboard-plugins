@@ -75,11 +75,8 @@ const serverEndpointIsIncomplete = (
   !formFields.serverAddress.value ||
   ENDPOINT_FIELDS.some(key => Boolean(formFields[key]?.error));
 
-/* The wizard mints an enrollment token and installs the agent with it, so
-until the operator generates one there is no command to show. The flag is false
-when the operator cannot mint -- no `enrollment_token:create`, or a manager
-that does not know the action -- and the wizard falls back to the enrollment
-password until a stored token is pasted. */
+/* The 5.0 installer registers an agent only with an enrollment token, so there
+is no command to show until the operator generates one or pastes a stored one. */
 export const showCommandsSections = (
   formFields: UseFormReturn['fields'],
   enrollmentTokenIsMissing: boolean = false,
@@ -176,20 +173,6 @@ export const getEnrollmentTokenStepStatus = (
     return 'disabled';
   }
   return hasEnrollmentToken ? 'complete' : 'current';
-};
-
-export const getPasswordStepStatus = (
-  formFields: UseFormReturn['fields'],
-): tFormStepsStatus => {
-  if (
-    !formFields.operatingSystemSelection.value ||
-    formFields.operatingSystemSelection.error ||
-    serverEndpointIsIncomplete(formFields)
-  ) {
-    return 'disabled';
-  } else {
-    return 'complete';
-  }
 };
 
 export enum tFormStepsLabel {

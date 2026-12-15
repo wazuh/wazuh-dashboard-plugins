@@ -13,14 +13,7 @@ export const getAllOptionals = (
 ) => {
   // create paramNameOrderList, which is an array of the keys of optionals add interface
   const paramNameOrderList: (keyof IOptionalParameters<tOptionalParameters>)[] =
-    [
-      'enrollmentToken',
-      'serverAddress',
-      'wazuhPassword',
-      'agentGroups',
-      'agentName',
-      'sslVerification',
-    ];
+    ['enrollmentToken', 'agentGroups', 'agentName', 'sslVerification'];
 
   if (!optionals) return '';
   let paramsText = Object.entries(paramNameOrderList).reduce(
@@ -41,14 +34,7 @@ export const getAllOptionalsMacos = (
 ) => {
   // create paramNameOrderList, which is an array of the keys of optionals add interface
   const paramNameOrderList: (keyof IOptionalParameters<tOptionalParameters>)[] =
-    [
-      'enrollmentToken',
-      'serverAddress',
-      'agentGroups',
-      'agentName',
-      'wazuhPassword',
-      'sslVerification',
-    ];
+    ['enrollmentToken', 'agentGroups', 'agentName', 'sslVerification'];
 
   if (!optionals) return '';
 
@@ -110,21 +96,32 @@ export const getDEBARM64InstallCommand = (props: tDEBInstallCommand) =>
 
 /******* RPM *******/
 
+/* rpm 4.14.2+ refuses unsigned packages with _pkgverify_level; older rpm ignores it, so
+there the grep must find a verified signature. Runs in sh, so any login shell can paste it. */
+const getRPMVerifyCommand = (packagePath: string) =>
+  `sh -c 'rpm -K --define "_pkgverify_level all" "$1" && case "$(LC_ALL=C rpm --version)" in *" 4."[0-9].*|*" 4.1"[0-3].*|*" 4.14."[01]|*" 4.14."[01].*) LC_ALL=C rpm -Kv "$1" | grep -q "Signature, key ID [0-9a-f]*: OK";; esac' _ ${packagePath}`;
+
+/* Name of the key file copied next to the package, as its URL serves it. */
+export const RPM_LOCAL_KEY_FILE = 'GPG-KEY-WAZUH';
+
 export const getRPMLocalInstallCommand = (
   props: tOSEntryLocalInstallCommand<tOptionalParameters>,
 ) => {
   const { optionals, packageName } = props;
-  return `sudo ${
+  return `sudo rpm --import ./${RPM_LOCAL_KEY_FILE} && ${getRPMVerifyCommand(
+    `./${packageName}`,
+  )} && sudo ${
     optionals && getAllOptionals(optionals)
-  }rpm -ihv ./${packageName}`;
+  }rpm -ihv --define '_pkgverify_level all' ./${packageName}`;
 };
 
 const getRPMInstallCommand = (props: tLinuxInstallCommand) => {
   const { optionals, urlPackage, packageName, gpgKeyUrl } = props;
-  // rpm -K rejects bad or unknown signatures; the grep rejects unsigned packages.
-  return `sudo rpm --import ${gpgKeyUrl} && curl -o ${packageName} ${urlPackage} && rpm -K ${packageName} && LC_ALL=C rpm -Kv ${packageName} | grep -q 'Signature, key ID [0-9a-f]*: OK' && sudo ${
+  return `sudo rpm --import ${gpgKeyUrl} && curl -o ${packageName} ${urlPackage} && ${getRPMVerifyCommand(
+    packageName,
+  )} && sudo ${
     optionals && getAllOptionals(optionals)
-  }rpm -ihv ${packageName}`;
+  }rpm -ihv --define '_pkgverify_level all' ${packageName}`;
 };
 
 export const getRPMAMD64InstallCommand = (props: tLinuxInstallCommand) =>
@@ -192,25 +189,8 @@ export const getMacOsLocalInstallCommand = (
 ) => {
   const { optionals, packageName } = props;
 
-  let optionalsForCommand = { ...optionals };
-  if (optionalsForCommand?.wazuhPassword) {
-    /**
-     * We use the JSON.stringify to prevent that the scaped specials characters will be removed
-     * and maintain the format of the password
-      The JSON.stringify maintain the password format but adds " to wrap the characters
-    */
-    const scapedPasswordLength = JSON.stringify(
-      optionalsForCommand?.wazuhPassword,
-    ).length;
-    // We need to remove the " added by JSON.stringify
-    optionalsForCommand.wazuhPassword = `${JSON.stringify(
-      optionalsForCommand?.wazuhPassword,
-    ).substring(1, scapedPasswordLength - 1)}`;
-  }
-
   // Set macOS installation script with environment variables
-  const optionalsText =
-    optionalsForCommand && getAllOptionalsMacos(optionalsForCommand);
+  const optionalsText = optionals && getAllOptionalsMacos(optionals);
   const macOSInstallationOptions = transformOptionalsParamatersMacOSCommand(
     optionalsText || '',
   );

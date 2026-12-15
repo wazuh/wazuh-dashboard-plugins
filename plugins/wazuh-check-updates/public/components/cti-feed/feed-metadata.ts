@@ -75,12 +75,12 @@ export function sortFeeds(consumers: CtiConsumer[]): CtiConsumer[] {
 
 const OPEN_CATALOG = i18n.translate(
   'wazuhCheckUpdates.ctiFeed.feeds.catalog.open',
-  { defaultMessage: 'Open catalog' },
+  { defaultMessage: 'Open Feed' },
 );
 
 const PROFESSIONAL_CATALOG = i18n.translate(
   'wazuhCheckUpdates.ctiFeed.feeds.catalog.professional',
-  { defaultMessage: 'Professional catalog' },
+  { defaultMessage: 'Professional Feed' },
 );
 
 /**

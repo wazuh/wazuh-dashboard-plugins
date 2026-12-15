@@ -220,6 +220,35 @@ describe('fetchCtiRegistrationStatus', () => {
     results.forEach(result => expect(result.statusCode).toBe(200));
   });
 
+  it('reports the expiry of the code this page was waiting for', async () => {
+    ctiFlowState.setDeviceCode('dc-waiting');
+    mockHttpGet.mockResolvedValue({
+      registrationComplete: false,
+      inProgress: false,
+      codeExpired: true,
+      subscription: { message: null, status: 404 },
+    });
+
+    const result = await fetchCtiRegistrationStatus();
+
+    expect(result).toEqual({ statusCode: 460, message: 'expired_token' });
+    expect(ctiFlowState.getDeviceCode()).toBeNull();
+    expect(mockHttpPost).not.toHaveBeenCalled();
+  });
+
+  it('ignores an expired code this page was not waiting for', async () => {
+    mockHttpGet.mockResolvedValue({
+      registrationComplete: false,
+      inProgress: false,
+      codeExpired: true,
+      subscription: { message: null, status: 404 },
+    });
+
+    const result = await fetchCtiRegistrationStatus();
+
+    expect(result).toEqual({ statusCode: 404, message: '' });
+  });
+
   it('starts a new request once the previous one settled', async () => {
     mockHttpGet.mockResolvedValue({
       registrationComplete: false,

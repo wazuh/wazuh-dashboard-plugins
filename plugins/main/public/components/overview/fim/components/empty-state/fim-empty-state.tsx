@@ -194,6 +194,7 @@ export const FimEmptyStateView = ({
   return (
     <ModuleEmptyState
       testSubj='Fim'
+      showLegacyAgentNotice={kind === 'dashboard'}
       title={
         agentId
           ? getPinnedAgentTitle(kind, { ...agent, id: agentId })

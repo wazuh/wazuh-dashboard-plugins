@@ -2,7 +2,7 @@
 
 INDEXER_HOME=/usr/share/wazuh-indexer
 CERTS_DIR=/etc/wazuh-indexer/certs
-SECURITY_CONF=/etc/wazuh-indexer/opensearch-security
+SECURITY_CONF=/etc/wazuh-indexer/wazuh-indexer-security
 OPENSEARCH_YML=/etc/wazuh-indexer/opensearch.yml
 INTERNAL_USERS="$SECURITY_CONF/internal_users.yml"
 
@@ -14,9 +14,26 @@ INDEXER_ADMIN_PASSWORD="${INDEXER_ADMIN_PASSWORD:-admin}"
 INDEXER_KIBANASERVER_PASSWORD="${INDEXER_KIBANASERVER_PASSWORD:-kibanaserver}"
 INDEXER_MANAGER_PASSWORD="${INDEXER_MANAGER_PASSWORD:-wazuh-manager}"
 
+# The Wazuh fork of the security plugin installs as wazuh-indexer-security;
+# packages built before it ship the upstream opensearch-security.
+security_tools_dir() {
+  local plugin
+  for plugin in wazuh-indexer-security opensearch-security; do
+    if [ -d "$INDEXER_HOME/plugins/$plugin/tools" ]; then
+      echo "$INDEXER_HOME/plugins/$plugin/tools"
+      return 0
+    fi
+  done
+  return 1
+}
+if ! SECURITY_TOOLS=$(security_tools_dir); then
+  echo "ERROR: could not find the security plugin tools in $INDEXER_HOME/plugins."
+  exit 1
+fi
+
 hash_password() {
   WAZUH_INDEXER_SECRET="$1" OPENSEARCH_JAVA_HOME="$INDEXER_HOME/jdk" \
-    "$INDEXER_HOME/plugins/opensearch-security/tools/hash.sh" -env WAZUH_INDEXER_SECRET 2>/dev/null |
+    "$SECURITY_TOOLS/hash.sh" -env WAZUH_INDEXER_SECRET 2>/dev/null |
     grep -Eo '^\$2[aby]\$[0-9]{2}\$[./A-Za-z0-9]{53}$' |
     tail -n 1
 }
@@ -119,7 +136,7 @@ done
 
 echo "OpenSearch is reachable. Initializing security..."
 export JAVA_HOME="$INDEXER_HOME/jdk"
-"$INDEXER_HOME/plugins/opensearch-security/tools/securityadmin.sh" \
+"$SECURITY_TOOLS/securityadmin.sh" \
   -cd "$SECURITY_CONF" \
   -icl -nhnv \
   -cacert "$CERTS_DIR/root-ca.pem" \

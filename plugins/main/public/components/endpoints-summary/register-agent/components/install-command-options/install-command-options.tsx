@@ -5,9 +5,8 @@ import { i18n } from '@osd/i18n';
 const SHOW_SECRET_OPTION = 'showSecret';
 const LOCAL_PACKAGE_OPTION = 'localPackage';
 
-/* The secret in the command: the enrollment token, or the password when the
-deployment has no token. */
-export type tCommandSecret = 'enrollmentToken' | 'password';
+/* The secret in the command: the enrollment token. */
+export type tCommandSecret = 'enrollmentToken';
 
 interface IInstallCommandOptionsProps {
   secret?: tCommandSecret;
@@ -26,34 +25,20 @@ const withToolTip = (label: string, content: string) => (
   </EuiToolTip>
 );
 
-const getSecretOption = (secret: tCommandSecret) =>
-  secret === 'enrollmentToken'
-    ? withToolTip(
-        i18n.translate(
-          'wazuh.endpointsSummary.installCommandOptions.showEnrollmentToken',
-          { defaultMessage: 'Show enrollment token' },
-        ),
-        i18n.translate(
-          'wazuh.endpointsSummary.installCommandOptions.showEnrollmentTokenTooltip',
-          {
-            defaultMessage:
-              'Shows the enrollment token in the command. The copied command always includes it.',
-          },
-        ),
-      )
-    : withToolTip(
-        i18n.translate(
-          'wazuh.endpointsSummary.installCommandOptions.showPassword',
-          { defaultMessage: 'Show password' },
-        ),
-        i18n.translate(
-          'wazuh.endpointsSummary.installCommandOptions.showPasswordTooltip',
-          {
-            defaultMessage:
-              'Shows the password in the command. The copied command always includes it.',
-          },
-        ),
-      );
+const getSecretOption = () =>
+  withToolTip(
+    i18n.translate(
+      'wazuh.endpointsSummary.installCommandOptions.showEnrollmentToken',
+      { defaultMessage: 'Show enrollment token' },
+    ),
+    i18n.translate(
+      'wazuh.endpointsSummary.installCommandOptions.showEnrollmentTokenTooltip',
+      {
+        defaultMessage:
+          'Shows the enrollment token in the command. The copied command always includes it.',
+      },
+    ),
+  );
 
 /* Options of the install command: reveal its secret, and install a package the
 operator already copied to the endpoint, for endpoints without Internet access. */
@@ -64,9 +49,7 @@ export default function InstallCommandOptions({
   localPackage,
 }: IInstallCommandOptionsProps) {
   const options = [
-    ...(secret
-      ? [{ id: SHOW_SECRET_OPTION, label: getSecretOption(secret) }]
-      : []),
+    ...(secret ? [{ id: SHOW_SECRET_OPTION, label: getSecretOption() }] : []),
     ...(localPackage
       ? [
           {

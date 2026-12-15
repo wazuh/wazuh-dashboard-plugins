@@ -1,5 +1,6 @@
 import React from 'react';
 import { i18n } from '@osd/i18n';
+import { FormattedMessage } from '@osd/i18n/react';
 import {
   EuiButtonEmpty,
   EuiButtonIcon,
@@ -20,12 +21,15 @@ import {
   EuiTitle,
 } from '@elastic/eui';
 import type { CtiConsumer } from '../../../common/cti-consumers';
+import { CTI_TROUBLESHOOTING_DOCS_PATH } from '../../../common/constants';
+import { getWazuhCore } from '../../plugin-services';
 import { isHttpsUrl } from '../../../common/cti-verification-links';
 import {
   ConsumerSyncState,
   formatSyncPhases,
   getConsumerSyncState,
   getSyncProgress,
+  getSyncProgressStage,
 } from '../../services/cti-consumer-sync-state';
 import { formatCtiTimestamp } from '../../services/cti-timestamp';
 import { getFeedMetadata } from './feed-metadata';
@@ -40,7 +44,7 @@ interface StateExplanation {
   color: 'success' | 'primary' | 'warning' | 'danger';
   iconType: string;
   title: string;
-  body: string;
+  body: React.ReactNode;
 }
 
 function getStateExplanation(
@@ -61,7 +65,7 @@ function getStateExplanation(
           'wazuhCheckUpdates.ctiFeed.details.state.upToDateBody',
           {
             defaultMessage:
-              'Every change published to the feed is synced to this environment.',
+              'Every change published to the feed is synced to this deployment.',
           },
         ),
       };
@@ -77,7 +81,7 @@ function getStateExplanation(
           'wazuhCheckUpdates.ctiFeed.details.state.pendingBody',
           {
             defaultMessage:
-              'The feed has {count, plural, one {# change} other {# changes}} this environment does not have yet. The next sync brings {count, plural, one {it} other {them}} in, or use Check for updates to sync now.',
+              'The feed has {count, plural, one {# change} other {# changes}} this deployment does not have yet. The next sync brings {count, plural, one {it} other {them}} in, or use Check for updates to sync now.',
             values: { count: behind },
           },
         ),
@@ -127,13 +131,30 @@ function getStateExplanation(
           'wazuhCheckUpdates.ctiFeed.details.state.failedTitle',
           { defaultMessage: 'The last sync failed' },
         ),
-        body: i18n.translate(
-          'wazuhCheckUpdates.ctiFeed.details.state.failedBody',
-          {
-            defaultMessage:
-              'Detection keeps using the content already synced. Use Check for updates to try again. If it keeps failing, search the indexer logs for the consumer {name}.',
-            values: { name: consumer.name },
-          },
+        body: (
+          <FormattedMessage
+            id='wazuhCheckUpdates.ctiFeed.details.state.failedBody'
+            defaultMessage='Detection keeps using the content already synced. Use Check for updates to try again. If it keeps failing, search the indexer logs for the consumer {name} and check the {troubleshootingLink}.'
+            values={{
+              name: consumer.name,
+              troubleshootingLink: (
+                <EuiLink
+                  href={getWazuhCore().utils.webDocumentationLink(
+                    CTI_TROUBLESHOOTING_DOCS_PATH,
+                  )}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  external
+                  data-test-subj='ctiFeedDetailsTroubleshootingLink'
+                >
+                  <FormattedMessage
+                    id='wazuhCheckUpdates.ctiFeed.details.state.troubleshootingLink'
+                    defaultMessage='troubleshooting guide'
+                  />
+                </EuiLink>
+              ),
+            }}
+          />
         ),
       };
     default:
@@ -156,39 +177,46 @@ function getStateExplanation(
   }
 }
 
+/**
+ * A bar with no percentage. `EuiProgress` drops its label when it has no value, so the
+ * label goes above it, where the label of a determinate bar shows.
+ */
+const IndeterminateProgress: React.FC<{ label: string }> = ({ label }) => (
+  <>
+    <EuiText size='xs' data-test-subj='ctiFeedDetailsProgressLabel'>
+      {label}
+    </EuiText>
+    <EuiSpacer size='xs' />
+    <EuiProgress
+      size='m'
+      color='primary'
+      data-test-subj='ctiFeedDetailsProgress'
+    />
+  </>
+);
+
+/**
+ * How far the feed is. A syncing feed shows the same stage as its row in Feed sync
+ * (`getSyncProgressStage`): while there is no meaningful percentage the bar is
+ * indeterminate and a caption says why.
+ */
 const SyncProgress: React.FC<{
   consumer: CtiConsumer;
   state: ConsumerSyncState;
   behind: number;
 }> = ({ consumer, state, behind }) => {
   const progress = getSyncProgress(consumer);
-
-  if (progress === null) {
-    return (
-      <EuiText
-        size='s'
-        color='subdued'
-        data-test-subj='ctiFeedDetailsNoContent'
-      >
-        {i18n.translate('wazuhCheckUpdates.ctiFeed.details.progress.empty', {
-          defaultMessage: 'The feed has not published any content yet.',
-        })}
-      </EuiText>
-    );
-  }
+  const stage = state.kind === 'syncing' ? getSyncProgressStage(state) : null;
 
   // No content of the new data source is live yet: the offsets say nothing until it is.
-  if (state.kind === 'syncing' && state.preparing) {
+  if (stage === 'preparing') {
     return (
       <>
-        <EuiProgress
-          size='m'
-          color='primary'
+        <IndeterminateProgress
           label={i18n.translate(
             'wazuhCheckUpdates.ctiFeed.details.progress.preparing',
             { defaultMessage: 'Preparing the new content' },
           )}
-          data-test-subj='ctiFeedDetailsProgress'
         />
         <EuiSpacer size='xs' />
         <EuiText
@@ -208,6 +236,63 @@ const SyncProgress: React.FC<{
     );
   }
 
+  // The remote offset is unknown while the sync runs: there is no percentage yet.
+  if (stage === 'downloading') {
+    return (
+      <IndeterminateProgress
+        label={i18n.translate(
+          'wazuhCheckUpdates.ctiFeed.details.progress.downloading',
+          { defaultMessage: 'Downloading content' },
+        )}
+      />
+    );
+  }
+
+  if (progress === null) {
+    return (
+      <EuiText
+        size='s'
+        color='subdued'
+        data-test-subj='ctiFeedDetailsNoContent'
+      >
+        {i18n.translate('wazuhCheckUpdates.ctiFeed.details.progress.empty', {
+          defaultMessage: 'The feed has not published any content yet.',
+        })}
+      </EuiText>
+    );
+  }
+
+  const label = i18n.translate(
+    'wazuhCheckUpdates.ctiFeed.details.progress.label',
+    {
+      defaultMessage: '{synced} of {total} changes synced',
+      values: {
+        synced: formatCtiNumber(consumer.local_offset),
+        total: formatCtiNumber(consumer.remote_offset),
+      },
+    },
+  );
+
+  // Every change is downloaded but the sync still runs: a full bar would read as done.
+  if (stage === 'finishing') {
+    return (
+      <>
+        <IndeterminateProgress label={label} />
+        <EuiSpacer size='xs' />
+        <EuiText
+          size='xs'
+          color='subdued'
+          data-test-subj='ctiFeedDetailsBehind'
+        >
+          {i18n.translate(
+            'wazuhCheckUpdates.ctiFeed.details.progress.finishing',
+            { defaultMessage: 'Finishing the sync' },
+          )}
+        </EuiText>
+      </>
+    );
+  }
+
   // Floor, so a feed that is still behind never reads as 100%.
   const percent = Math.floor(progress * 100);
 
@@ -218,16 +303,7 @@ const SyncProgress: React.FC<{
         max={100}
         size='m'
         color={state.kind === 'upToDate' ? 'success' : 'primary'}
-        label={i18n.translate(
-          'wazuhCheckUpdates.ctiFeed.details.progress.label',
-          {
-            defaultMessage: '{synced} of {total} changes synced',
-            values: {
-              synced: formatCtiNumber(consumer.local_offset),
-              total: formatCtiNumber(consumer.remote_offset),
-            },
-          },
-        )}
+        label={label}
         valueText={`${percent}%`}
         data-test-subj='ctiFeedDetailsProgress'
       />

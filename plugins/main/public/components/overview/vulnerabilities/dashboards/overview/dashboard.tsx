@@ -12,6 +12,7 @@ import {
   VULNERABILITIES_AGENT_DASHBOARD_ID,
 } from '../../../../../../common/constants';
 import { vulnerabilityManagedFilters } from '../../common/vulnerability-managed-filters';
+import { vulnerabilitySeverityFieldFormats } from '../../common/severity-field-format';
 
 export const DashboardVuls = withErrorBoundary(
   withVulnerabilitiesStateDataSource(
@@ -26,6 +27,7 @@ export const DashboardVuls = withErrorBoundary(
         },
       ],
       sampleDataWarningCategories: [WAZUH_SAMPLE_VULNERABILITIES],
+      displayFieldFormats: vulnerabilitySeverityFieldFormats,
     }),
   ),
 );
