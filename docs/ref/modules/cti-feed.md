@@ -29,12 +29,18 @@ restart the dashboard. See [Configuration](../configuration.md).
 
 The **Subscription** panel shows the registration state of the environment:
 
-| State                   | Meaning                                                                                                                | Action                      |
-| :---------------------- | :--------------------------------------------------------------------------------------------------------------------- | :-------------------------- |
-| **Not registered**      | The environment receives the Open feed. The panel compares the Open and Professional feeds.                            | **Register**                |
-| **Activation pending**  | A registration started and waits for the activation in the Wazuh Console.                                              | **View activation details** |
-| **Registered**          | The environment is registered. The panel shows the plan, the environment and its subscription, and compares the plans. | **Manage in Wazuh Console** |
-| **Registration failed** | The registration could not be completed. The environment keeps receiving the Open feed.                                | **View details**            |
+| State                   | Meaning                                                                                                                                                                                                                     | Action                      |
+| :---------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------- |
+| **Not registered**      | The environment receives the Open feed. The panel compares the Open and Professional feeds.                                                                                                                                 | **Register**                |
+| **Activation pending**  | A registration started and waits for the activation in the Wazuh Console.                                                                                                                                                   | **View activation details** |
+| **Registered**          | The environment is registered. The panel shows the plan, the environment and its subscription, and compares the plans.                                                                                                      | **Manage in Wazuh Console** |
+| **Registration failed** | The registration could not be completed. The environment keeps receiving the Open feed.                                                                                                                                     | **View details**            |
+| **Offline**             | No registration is known and Wazuh CTI cannot be reached from this environment, for example without Internet access, so the registration and the plan cannot be read. The feed content already in the indexer stays in use. | None                        |
+
+A registered environment whose plan cannot be read because Wazuh CTI cannot be reached keeps
+its registration: a note under the description says that the plan details cannot be shown right
+now, and they come back once Wazuh CTI answers again. The panel waits up to 20 seconds for the
+indexer to read the plan.
 
 **Manage in Wazuh Console** opens the Deployments page of the console in a new tab. The other
 actions open the registration dialog, which walks through the activation with a user code.
@@ -58,6 +64,18 @@ Each feed shows one of these states:
 | **Syncing**          | The indexer is downloading content. A progress bar shows how far it is.                                                                                                                                                          |
 | **Retry pending**    | The content is downloaded, but steps of the last sync failed (`pending_sync_phases`): the ruleset's integrations, rules or detectors in Ruleset Management, or the load of the IOCs into the engine. The next sync retries them. |
 | **Sync failed**      | The last sync failed. Detection keeps using the content already synced.                                                                                                                                                          |
+
+After **Check for updates**, the summary says **Could not check Wazuh CTI for new content**
+instead of **All feeds are up to date** when the indexer records no new check within 30
+seconds: the indexer records only the checks that reach Wazuh CTI. The feeds keep the content
+they already have.
+
+When the scheduled synchronization is disabled in the indexer
+(`plugins.content_manager.catalog.update_on_schedule: false`, as on offline installations), a
+**Scheduled sync off** badge next to the panel title says so. Its tooltip explains that the feeds
+get new content only when an update is requested. The
+dashboard server reads the effective value of the setting, whether it comes from the indexer
+configuration file or from the cluster settings API.
 
 The state comes from the `.wazuh-cti-consumers` index of the Wazuh indexer. While a feed is
 syncing, the panel refreshes itself every few seconds. While a plan change prepares the new

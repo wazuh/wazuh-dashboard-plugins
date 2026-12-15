@@ -19,6 +19,9 @@ describe('AboutCtiExplorer', () => {
     expect(flyout).toHaveTextContent(
       'CTI Explorer shows what the Cyber Threat Intelligence (CTI) feed delivered',
     );
+    expect(flyout).toHaveTextContent(
+      'translation rules (TID, for translation ID) that adjust the vendor and product names',
+    );
     expect(flyout).toHaveTextContent('Checking a value');
     expect(flyout).toHaveTextContent(
       'A value matches when it equals a catalog value',

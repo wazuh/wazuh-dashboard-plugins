@@ -30,6 +30,11 @@ import { compose } from 'redux';
 import { withVulnerabilitiesStateDataSource } from '../../../../../components/overview/vulnerabilities/common/hocs/validate-vulnerabilities-states-index-pattern';
 import { formatUINumber } from '../../../../../react-services/format-number';
 import { Typography } from '../../../typography/typography';
+import {
+  isLegacyAgent,
+  LegacyAgentBadge,
+  LegacyAgentUnavailable,
+} from '../../../legacy-agent';
 
 /* `severities[key].label` is the `vulnerability.severity` value, used for the
 filter and to match the aggregation buckets, so it stays untranslated. This is
@@ -176,12 +181,24 @@ const VulsPanel = ({ agent }) => {
   return (
     <EuiPanel paddingSize='m'>
       <EuiFlexGroup className='wz-section-sca-euiFlexGroup' responsive={false}>
-        <EuiFlexItem grow={false}>
-          <Typography level='section'>
-            {i18n.translate('wazuh.common.agentWelcomeVulnerabilities.title', {
-              defaultMessage: 'Vulnerability Detection',
-            })}
-          </Typography>
+        <EuiFlexItem>
+          <EuiFlexGroup gutterSize='s' alignItems='center' responsive={false}>
+            <EuiFlexItem grow={false}>
+              <Typography level='section'>
+                {i18n.translate(
+                  'wazuh.common.agentWelcomeVulnerabilities.title',
+                  {
+                    defaultMessage: 'Vulnerability Detection',
+                  },
+                )}
+              </Typography>
+            </EuiFlexItem>
+            {isLegacyAgent(agent) ? (
+              <EuiFlexItem grow={false}>
+                <LegacyAgentBadge />
+              </EuiFlexItem>
+            ) : null}
+          </EuiFlexGroup>
         </EuiFlexItem>
         <EuiFlexItem grow={false}>
           <RedirectAppLinks application={getCore().application}>
@@ -213,7 +230,11 @@ const VulsPanel = ({ agent }) => {
         </EuiFlexItem>
       </EuiFlexGroup>
       <EuiSpacer size='m' />
-      <PanelWithVulnerabilitiesState agent={agent} />
+      {isLegacyAgent(agent) ? (
+        <LegacyAgentUnavailable />
+      ) : (
+        <PanelWithVulnerabilitiesState agent={agent} />
+      )}
     </EuiPanel>
   );
 };

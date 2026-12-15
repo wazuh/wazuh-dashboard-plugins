@@ -43,6 +43,8 @@ interface Props {
    * never offers to unpin the agent.
    */
   allowUnpinAgent?: boolean;
+  /** Warns about a pinned agent that does not send the data. For the state tabs, not Findings. */
+  showLegacyAgentNotice?: boolean;
 }
 
 /**
@@ -54,6 +56,7 @@ export const DiscoverNoResults = ({
   message,
   description,
   allowUnpinAgent,
+  showLegacyAgentNotice,
 }: Props) => {
   const moduleTexts = message
     ? undefined
@@ -72,6 +75,7 @@ export const DiscoverNoResults = ({
       testSubj='Discover'
       dataTestSubj='discoverNoResults'
       allowUnpinAgent={allowUnpinAgent}
+      showLegacyAgentNotice={showLegacyAgentNotice}
       title={
         message ??
         moduleTexts?.title ??

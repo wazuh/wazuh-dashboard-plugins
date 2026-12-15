@@ -27,20 +27,54 @@ import { ctiFlowState } from '../../../services/cti-flow-state';
 import {
   CTI_DEFAULT_DEVICE_CODE_EXPIRES_IN_SEC,
   CTI_DEFAULT_DEVICE_POLL_INTERVAL_SEC,
-  CTI_ENVIRONMENT_EXISTS_HELP_DELAY_SEC,
+  CTI_PENDING_HELP_DELAY_SEC,
   WAZUH_CTI_CONSOLE_HREF,
   routes,
   statusCodes,
 } from '../../../../common/constants';
 import { resolveCtiVerificationLinks } from '../../../../common/cti-verification-links';
+import {
+  CTI_REGISTRATION_ERROR_SOURCE,
+  getCtiRegistrationErrorSource,
+} from '../../../../common/cti-registration-error';
 import { CtiDeviceAuthLinks } from './cti-device-auth-links';
 import { CtiConsumersAccordion } from './cti-consumers-accordion';
 import { useCtiRegistrationPermission } from '../hooks/use-cti-registration-permission';
+import { formatCtiTime } from '../../../services/cti-timestamp';
+import { describeCancelledCtiActivation } from '../../../services/cti-cancelled-activation';
 
 type CtiHrefLinkProps = {
   href: string;
   children: React.ReactNode;
 };
+
+/*
+ * Names the side that failed: only an error the server marks as coming from the CTI
+ * Console blames the CTI service. A request the dashboard server could not complete
+ * without a mark (for example when the indexer refuses the authentication check) does not.
+ */
+function getStartRegistrationErrorMessage(error: unknown): string {
+  switch (getCtiRegistrationErrorSource(error)) {
+    case CTI_REGISTRATION_ERROR_SOURCE.ctiConsole:
+      return i18n.translate(
+        'wazuhCheckUpdates.ctiRegistration.connectionError',
+        {
+          defaultMessage:
+            'There was an error connecting to the CTI service. Please try again later.',
+        },
+      );
+    case CTI_REGISTRATION_ERROR_SOURCE.indexer:
+      return i18n.translate('wazuhCheckUpdates.ctiRegistration.indexerError', {
+        defaultMessage:
+          'The registration could not start because the indexer did not respond. Check its status and try again.',
+      });
+    default:
+      return i18n.translate('wazuhCheckUpdates.ctiRegistration.serverError', {
+        defaultMessage:
+          'The registration could not start. The indexer may be overloaded or unreachable. Check its status and try again.',
+      });
+  }
+}
 
 /** Whether a failed-status message carries the given OAuth `error` (alone or as `error: description`). */
 function isOAuthError(message: string, error: string): boolean {
@@ -83,8 +117,7 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
   const permission = useCtiRegistrationPermission(!alreadyRegistered);
   const [loading, setLoading] = React.useState<boolean>(false);
   const [error, setError] = React.useState<string | null>(null);
-  const [showEnvironmentExistsHelp, setShowEnvironmentExistsHelp] =
-    React.useState(false);
+  const [showPendingHelp, setShowPendingHelp] = React.useState(false);
   const [deviceAuth, setDeviceAuth] =
     React.useState<CtiDeviceAuthorization | null>(() =>
       ctiFlowState.getDeviceAuthLinks(),
@@ -234,14 +267,9 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
       }
 
       onDeviceFlowStarted?.();
-    } catch {
+    } catch (startError) {
       setLoading(false);
-      setError(
-        i18n.translate('wazuhCheckUpdates.ctiRegistration.connectionError', {
-          defaultMessage:
-            'There was an error connecting to the CTI service. Please try again later.',
-        }),
-      );
+      setError(getStartRegistrationErrorMessage(startError));
     }
   };
 
@@ -256,33 +284,30 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
     !ctiFlowState.isRegistrationComplete();
 
   /*
-   * The Wazuh Console rejects the user code with "Environment already exists" when a
-   * deployment with this environment UID is still registered there. The rejection rolls
-   * back, so the code stays pending and polling only ever sees `authorization_pending`
-   * until it expires. The dashboard cannot detect the rejection, so once the code has
-   * been pending longer than a normal activation takes, explain it and the way out:
-   * delete that deployment, then enter the same code again (the Wazuh Console hands out the
-   * same pending code until it expires, so a new one cannot be requested).
+   * The dashboard only learns of an activation once the code is confirmed: until then
+   * polling sees `authorization_pending`, whether the code was not confirmed yet or the
+   * Wazuh Console rejected it. It rejects it with "Deployment already exists" when a
+   * deployment with this environment UID is still registered there; the rejection rolls
+   * back, so the code stays pending until it expires. The dashboard cannot tell the two
+   * apart, so once the code has been pending longer than a normal activation takes, the
+   * help covers both: confirm the code, or delete that deployment and confirm the same
+   * code again (the Wazuh Console hands out the same pending code until it expires, so a
+   * new one cannot be requested).
    */
   useEffect(() => {
     if (!showInProgress) {
-      setShowEnvironmentExistsHelp(false);
+      setShowPendingHelp(false);
       return undefined;
     }
     const pendingMs = ctiFlowState.getDeviceAuthPendingMs();
     const remainingMs =
-      pendingMs === null
-        ? 0
-        : CTI_ENVIRONMENT_EXISTS_HELP_DELAY_SEC * 1000 - pendingMs;
+      pendingMs === null ? 0 : CTI_PENDING_HELP_DELAY_SEC * 1000 - pendingMs;
     if (remainingMs <= 0) {
-      setShowEnvironmentExistsHelp(true);
+      setShowPendingHelp(true);
       return undefined;
     }
-    setShowEnvironmentExistsHelp(false);
-    const timeoutId = setTimeout(
-      () => setShowEnvironmentExistsHelp(true),
-      remainingMs,
-    );
+    setShowPendingHelp(false);
+    const timeoutId = setTimeout(() => setShowPendingHelp(true), remainingMs);
     return () => clearTimeout(timeoutId);
   }, [showInProgress]);
 
@@ -299,7 +324,7 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
   )
     ? i18n.translate('wazuhCheckUpdates.ctiRegistration.failedExpiredBody', {
         defaultMessage:
-          'The user code expired before the activation was completed in Wazuh Cyber Threat Intelligence. If it showed "Environment already exists", delete this deployment in CTI > Deployments, then register again.',
+          'The user code expired before it was confirmed in the Wazuh Console. Close this dialog and register again to get a new code. If the Wazuh Console showed "Deployment already exists", delete the deployment in CTI Feeds > Deployments of the Wazuh Console first.',
       })
     : statusCTI.message;
 
@@ -319,8 +344,14 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
     !showRegistrationFailed &&
     !deviceAuth;
 
+  // When the user code expires, while the dialog shows it.
+  const deviceAuthExpiresAtMs = ctiFlowState.getDeviceAuthExpiresAtMs();
+
   const subscriptionPlanName =
     ctiFlowState.getSubscription()?.message?.plan?.name;
+
+  const deploymentName =
+    ctiFlowState.getSubscription()?.message?.environment?.name;
 
   const ctiTemporarilyUnreachable =
     showSuccess && ctiFlowState.getSubscription()?.message === null;
@@ -347,7 +378,7 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
                   />
                   <FormattedMessage
                     id='wazuhCheckUpdates.ctiRegistration.modalTitleSuccess'
-                    defaultMessage='Your Wazuh XDR registration is complete'
+                    defaultMessage='This deployment is registered'
                   />
                 </span>
               ) : showRegistrationFailed ? (
@@ -363,12 +394,12 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
               ) : deviceAuth ? (
                 <FormattedMessage
                   id='wazuhCheckUpdates.ctiRegistration.modalTitleInProgress'
-                  defaultMessage='Complete activation in the Wazuh Console'
+                  defaultMessage='Complete registration in the Wazuh Console'
                 />
               ) : (
                 <FormattedMessage
                   id='wazuhCheckUpdates.ctiRegistration.modalTitle'
-                  defaultMessage='Wazuh XDR registration'
+                  defaultMessage='Register this deployment'
                 />
               )}
             </EuiTitle>
@@ -383,7 +414,7 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
               >
                 <FormattedMessage
                   id='wazuhCheckUpdates.ctiRegistration.modalSubtitleDeviceFlow'
-                  defaultMessage='Complete your registration in the Wazuh Console using the user code on the activation page. Alternatively, you can click on the link below.'
+                  defaultMessage='Complete your registration in the Wazuh Console using the user code on the registration page. Alternatively, you can click on the link below.'
                 />
               </EuiText>
             </>
@@ -408,7 +439,7 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
             <p>
               <FormattedMessage
                 id='wazuhCheckUpdates.ctiRegistration.modalBodyAdditional'
-                defaultMessage='Your instance already receives the Open CTI feed. Register it in the Wazuh Console to manage your instance and upgrade to the Professional CTI feed, with early access to vulnerabilities, IOCs, and detection rules.'
+                defaultMessage='The Open Feed is already active on this deployment. Registration links the deployment to your Wazuh Console account, where adding the Professional Feed unlocks early access to fresh IOCs, rules, decoders, and CVEs.'
               />
             </p>
           </EuiText>
@@ -418,7 +449,7 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
             title={
               <FormattedMessage
                 id='wazuhCheckUpdates.ctiRegistration.permissionDeniedTitle'
-                defaultMessage='You cannot register this environment'
+                defaultMessage='You cannot register this deployment'
               />
             }
             color='warning'
@@ -426,10 +457,19 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
             data-test-subj='ctiRegistrationPermissionDenied'
           >
             <EuiText size='s'>
-              <FormattedMessage
-                id='wazuhCheckUpdates.ctiRegistration.permissionDeniedBody'
-                defaultMessage='Registering Wazuh XDR requires privileges your user does not have.'
-              />
+              <p>
+                <FormattedMessage
+                  id='wazuhCheckUpdates.ctiRegistration.permissionDeniedBody'
+                  defaultMessage='Registering this deployment requires privileges your user does not have.'
+                />
+              </p>
+              <p data-test-subj='ctiRegistrationPermissionDeniedWhoCan'>
+                <FormattedMessage
+                  id='wazuhCheckUpdates.ctiRegistration.permissionDeniedWhoCan'
+                  defaultMessage='A user with the {allAccess} role, or with a role that holds the missing privileges, can register it. Ask your administrator to register this deployment or to grant your user those privileges.'
+                  values={{ allAccess: <EuiCode>all_access</EuiCode> }}
+                />
+              </p>
             </EuiText>
             {permission.missingPrivileges.length > 0 ? (
               <>
@@ -459,6 +499,22 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
             <CtiDeviceAuthLinks deviceAuth={deviceAuth} />
           </>
         )}
+        {showInProgress && deviceAuthExpiresAtMs !== null ? (
+          <>
+            <EuiSpacer size='m' />
+            <EuiText
+              size='s'
+              color='subdued'
+              data-test-subj='ctiRegistrationCodeValidUntil'
+            >
+              <FormattedMessage
+                id='wazuhCheckUpdates.ctiRegistration.codeValidUntil'
+                defaultMessage='The user code is valid until {time}. After that, register again to get a new one.'
+                values={{ time: formatCtiTime(deviceAuthExpiresAtMs) }}
+              />
+            </EuiText>
+          </>
+        ) : null}
         {showInProgress && (
           <>
             <EuiSpacer size='m' />
@@ -469,76 +525,118 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
               <EuiText size='s' color='subdued'>
                 <FormattedMessage
                   id='wazuhCheckUpdates.ctiRegistration.waitingForActivation'
-                  defaultMessage='Checking activation status'
+                  defaultMessage='Checking registration status'
                 />
               </EuiText>
               <EuiLoadingSpinner size='m' />
             </div>
-            {showEnvironmentExistsHelp ? (
+            {showPendingHelp ? (
               <>
                 <EuiSpacer size='m' />
                 <EuiCallOut
                   size='s'
                   color='primary'
                   iconType='questionInCircle'
-                  data-test-subj='ctiRegistrationEnvironmentExistsHelp'
+                  data-test-subj='ctiRegistrationPendingHelp'
                   title={
                     <FormattedMessage
-                      id='wazuhCheckUpdates.ctiRegistration.environmentExistsTitle'
-                      defaultMessage='Did the Wazuh Console show "Environment already exists"?'
+                      id='wazuhCheckUpdates.ctiRegistration.pendingHelp.title'
+                      defaultMessage='Still waiting for the Wazuh Console'
                     />
                   }
                 >
                   <EuiText size='s'>
                     <p>
                       <FormattedMessage
-                        id='wazuhCheckUpdates.ctiRegistration.environmentExistsBody'
-                        defaultMessage='This deployment is still registered in the Wazuh Console, which does not report it to the dashboard, so the activation stays pending until the user code expires. To register again:'
+                        id='wazuhCheckUpdates.ctiRegistration.pendingHelp.body'
+                        defaultMessage='The registration completes here a few seconds after the user code is confirmed in the Wazuh Console. If it does not:'
                       />
                     </p>
-                    <ol>
-                      <li>
-                        {environmentUid ? (
-                          <>
-                            <FormattedMessage
-                              id='wazuhCheckUpdates.ctiRegistration.environmentExistsStepDeleteId'
-                              defaultMessage='In the Wazuh Console, go to CTI > Deployments and delete the deployment with this ID:'
-                            />
-                            <br />
-                            <EuiCode data-test-subj='ctiRegistrationDeploymentId'>
-                              {environmentUid}
-                            </EuiCode>
-                            <EuiCopy textToCopy={environmentUid}>
-                              {(copy: () => void) => (
-                                <EuiButtonEmpty
-                                  size='xs'
-                                  color='text'
-                                  iconType='copyClipboard'
-                                  onClick={copy}
-                                  data-test-subj='ctiRegistrationCopyDeploymentId'
-                                >
-                                  <FormattedMessage
-                                    id='wazuhCheckUpdates.ctiRegistration.copyDeploymentId'
-                                    defaultMessage='Copy deployment ID'
-                                  />
-                                </EuiButtonEmpty>
-                              )}
-                            </EuiCopy>
-                          </>
-                        ) : (
-                          <FormattedMessage
-                            id='wazuhCheckUpdates.ctiRegistration.environmentExistsStepDelete'
-                            defaultMessage='In the Wazuh Console, go to CTI > Deployments and delete this deployment.'
-                          />
-                        )}
-                      </li>
-                      <li>
+                    <ul>
+                      <li data-test-subj='ctiRegistrationPendingHelpConfirm'>
                         <FormattedMessage
-                          id='wazuhCheckUpdates.ctiRegistration.environmentExistsStepRetry'
-                          defaultMessage='Enter the same user code again. The registration then completes here.'
+                          id='wazuhCheckUpdates.ctiRegistration.pendingHelp.confirmCode'
+                          defaultMessage='In the Wazuh Console, check that the code field shows {userCode} (type it if the field is empty), then click {registerButton}.'
+                          values={{
+                            userCode: (
+                              <EuiCode>{deviceAuth?.user_code}</EuiCode>
+                            ),
+                            registerButton: (
+                              <strong>
+                                <FormattedMessage
+                                  id='wazuhCheckUpdates.ctiRegistration.pendingHelp.registerButton'
+                                  defaultMessage='Register deployment'
+                                />
+                              </strong>
+                            ),
+                          }}
                         />
                       </li>
-                    </ol>
+                      <li data-test-subj='ctiRegistrationPendingHelpDeploymentExists'>
+                        <FormattedMessage
+                          id='wazuhCheckUpdates.ctiRegistration.pendingHelp.deploymentExists'
+                          defaultMessage='If the Wazuh Console showed {message}, this deployment is still registered in an organization. The Wazuh Console does not report it to the dashboard, so this dialog keeps waiting until the code expires. To register it again:'
+                          values={{
+                            message: (
+                              <strong>
+                                <FormattedMessage
+                                  id='wazuhCheckUpdates.ctiRegistration.pendingHelp.deploymentExistsMessage'
+                                  defaultMessage='"Deployment already exists"'
+                                />
+                              </strong>
+                            ),
+                          }}
+                        />
+                        <ol>
+                          <li>
+                            {environmentUid ? (
+                              <>
+                                <FormattedMessage
+                                  id='wazuhCheckUpdates.ctiRegistration.environmentExistsStepDeleteId'
+                                  defaultMessage='In the organization that holds it, go to CTI Feeds > Deployments of the Wazuh Console and delete the deployment with this ID:'
+                                />
+                                <br />
+                                <EuiCode data-test-subj='ctiRegistrationDeploymentId'>
+                                  {environmentUid}
+                                </EuiCode>
+                                <EuiCopy textToCopy={environmentUid}>
+                                  {(copy: () => void) => (
+                                    <EuiButtonEmpty
+                                      size='xs'
+                                      color='text'
+                                      iconType='copyClipboard'
+                                      onClick={copy}
+                                      data-test-subj='ctiRegistrationCopyDeploymentId'
+                                    >
+                                      <FormattedMessage
+                                        id='wazuhCheckUpdates.ctiRegistration.copyDeploymentId'
+                                        defaultMessage='Copy deployment ID'
+                                      />
+                                    </EuiButtonEmpty>
+                                  )}
+                                </EuiCopy>
+                              </>
+                            ) : (
+                              <FormattedMessage
+                                id='wazuhCheckUpdates.ctiRegistration.environmentExistsStepDelete'
+                                defaultMessage='In the organization that holds it, go to CTI Feeds > Deployments of the Wazuh Console and delete this deployment.'
+                              />
+                            )}
+                            <br />
+                            <FormattedMessage
+                              id='wazuhCheckUpdates.ctiRegistration.pendingHelp.deleteDropsSubscription'
+                              defaultMessage='Deleting the deployment also drops the subscription assigned to it.'
+                            />
+                          </li>
+                          <li>
+                            <FormattedMessage
+                              id='wazuhCheckUpdates.ctiRegistration.environmentExistsStepRetry'
+                              defaultMessage='Confirm the same user code again in the Wazuh Console. The registration then completes here.'
+                            />
+                          </li>
+                        </ol>
+                      </li>
+                    </ul>
                   </EuiText>
                 </EuiCallOut>
               </>
@@ -551,13 +649,23 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
               <EuiText size='s'>
                 <FormattedMessage
                   id='wazuhCheckUpdates.ctiRegistration.successManageBody'
-                  defaultMessage='To manage your Wazuh XDR registration and threat intelligence feed, or explore other services, visit {ctiLink}.'
+                  defaultMessage='{deploymentName} is linked to your Wazuh Console account. You can manage your deployment in the {ctiLink}.'
                   values={{
+                    deploymentName: deploymentName ? (
+                      <strong data-test-subj='ctiRegistrationDeploymentName'>
+                        {deploymentName}
+                      </strong>
+                    ) : (
+                      <FormattedMessage
+                        id='wazuhCheckUpdates.ctiRegistration.successDeploymentFallback'
+                        defaultMessage='This deployment'
+                      />
+                    ),
                     ctiLink: (
                       <CtiHrefLink href={WAZUH_CTI_CONSOLE_HREF}>
                         <FormattedMessage
                           id='wazuhCheckUpdates.ctiRegistration.successCtiLink'
-                          defaultMessage='Wazuh Cyber Threat Intelligence'
+                          defaultMessage='Wazuh Console'
                         />
                       </CtiHrefLink>
                     ),
@@ -578,7 +686,7 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
                       <strong>
                         <FormattedMessage
                           id='wazuhCheckUpdates.ctiRegistration.successPlanLabel'
-                          defaultMessage='Plan:'
+                          defaultMessage='Feed:'
                         />
                       </strong>
                     </EuiText>
@@ -586,7 +694,11 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
                       color='hollow'
                       data-test-subj='ctiRegistrationPlan'
                     >
-                      {subscriptionPlanName}
+                      <FormattedMessage
+                        id='wazuhCheckUpdates.ctiRegistration.successPlanName'
+                        defaultMessage='{planName} Feed'
+                        values={{ planName: subscriptionPlanName }}
+                      />
                     </EuiBadge>
                   </span>
                 </>
@@ -648,7 +760,7 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
             }
             color='danger'
             iconType='alert'
-            style={{ marginTop: deviceAuth ? 16 : 0, marginBottom: '16px' }}
+            style={{ marginTop: 16, marginBottom: 16 }}
           >
             {error}
           </EuiCallOut>
@@ -666,7 +778,22 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
               />
             }
             style={{ marginTop: 16 }}
-          />
+          >
+            <EuiText size='s'>
+              <p>
+                <FormattedMessage
+                  id='wazuhCheckUpdates.ctiRegistration.modalCancelConfirmBody'
+                  defaultMessage='Cancelling only stops this dashboard from waiting: it cannot revoke the user code in the Wazuh Console.'
+                />
+              </p>
+              <p data-test-subj='ctiCancelConfirmCodeValidity'>
+                {describeCancelledCtiActivation({
+                  userCode: deviceAuth.user_code,
+                  expiresAtMs: deviceAuthExpiresAtMs,
+                })}
+              </p>
+            </EuiText>
+          </EuiCallOut>
         )}
       </EuiModalBody>
 
@@ -729,7 +856,7 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
             >
               <FormattedMessage
                 id='wazuhCheckUpdates.ctiRegistration.modalButtonRegister'
-                defaultMessage='Register'
+                defaultMessage='Register deployment'
               />
             </EuiButton>
           </>

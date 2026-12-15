@@ -50,6 +50,8 @@ export interface IOSCommandsDefinition<
   packageName: (props: tOSEntryProps<Param>) => string;
   installCommand: (props: tOSEntryInstallCommand<Param>) => string;
   localInstallCommand?: (props: tOSEntryLocalInstallCommand<Param>) => string;
+  /* Key the local install command imports from a file copied with the package. */
+  localPackageKeyUrl?: () => string;
   startCommand: (props: tOSEntryProps<Param>) => string;
 }
 

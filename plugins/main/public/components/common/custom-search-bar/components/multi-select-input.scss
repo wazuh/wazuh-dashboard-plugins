@@ -1,0 +1,12 @@
+// Preset rows show their label and, below it, the values they match
+.wz-filter-select-item-multiline {
+  .ouiFilterSelectItem__content,
+  .euiFilterSelectItem__content {
+    white-space: normal;
+    overflow: visible;
+  }
+}
+
+.wz-filter-select-section-title {
+  padding: 8px 12px 4px;
+}

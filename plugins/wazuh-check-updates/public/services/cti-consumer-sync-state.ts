@@ -1,5 +1,6 @@
 import { i18n } from '@osd/i18n';
 import type { CtiConsumer } from '../../common/cti-consumers';
+import type { CtiSubscriptionPlan } from '../../common/cti-registration-status-api';
 
 // `status` has no validated enum — the server route passes it through
 // verbatim. 'ready', 'running' and 'failed' are the only literal values given
@@ -65,6 +66,34 @@ export function getConsumerSyncState(consumer: CtiConsumer): ConsumerSyncState {
   return { kind: 'unknown', rawStatus: consumer.status };
 }
 
+/**
+ * What the progress of a syncing feed can show, shared by the row of the feed and its
+ * details so both say the same:
+ * - `preparing`: no content of the new data source is live yet, so the offsets say
+ *   nothing about its progress.
+ * - `downloading`: the remote offset is unknown, so there is no percentage.
+ * - `syncing`: changes are still missing, so the share synced is meaningful.
+ * - `finishing`: every change is downloaded but the sync still runs (the indexer is
+ *   applying them), so a full bar would read as done.
+ */
+export type SyncProgressStage =
+  | 'preparing'
+  | 'downloading'
+  | 'syncing'
+  | 'finishing';
+
+export function getSyncProgressStage(
+  state: Extract<ConsumerSyncState, { kind: 'syncing' }>,
+): SyncProgressStage {
+  if (state.preparing) {
+    return 'preparing';
+  }
+  if (state.progress === null) {
+    return 'downloading';
+  }
+  return state.progress < 1 ? 'syncing' : 'finishing';
+}
+
 export type FeedSyncSummary =
   | 'empty'
   | 'upToDate'
@@ -73,6 +102,24 @@ export type FeedSyncSummary =
   | 'retryPending'
   | 'failed'
   | 'unknown';
+
+/**
+ * Whether the feeds still hold the catalog of another plan than the one the environment
+ * is on: the plan changed in the Wazuh Console and the indexer has not switched the feeds
+ * yet. The indexer looks the plan up at its next sync cycle, then moves every changing
+ * consumer to the new catalog (`is_public` included) in a single write and reports it
+ * `running`. Until that cycle the consumers keep the previous catalog and read as
+ * `ready`, which alone would say the feeds are up to date.
+ */
+export function isPlanChangePending(
+  consumers: CtiConsumer[],
+  plan: CtiSubscriptionPlan | undefined,
+): boolean {
+  if (!plan) {
+    return false;
+  }
+  return consumers.some(consumer => consumer.is_public !== plan.is_public);
+}
 
 /** Overall sync state of the feed, led by the state that most needs attention. */
 export function getFeedSyncSummary(consumers: CtiConsumer[]): FeedSyncSummary {

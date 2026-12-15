@@ -213,6 +213,10 @@ test(
     assert.doesNotMatch(message, /\b(retry|retries|attempt|budget)\b/i);
     // Never the raw provider body leaking through as the terminal copy.
     assert.doesNotMatch(message, /try again in 10ms/);
+    assert.equal(
+      (errorEvent as { providerStatus?: number }).providerStatus,
+      429,
+    );
   },
 );
 
@@ -806,6 +810,62 @@ test('fetchProviderWithRetry: an OpenAI no-balance 429 is not retried', async ()
   );
   assert.equal(events.length, 1);
   assert.equal(events[0].type, 'error');
+});
+
+// --- `providerStatus`: the browser translates the common rejections from it ------------------
+
+test('fetchProviderWithRetry: a 401 carries its status next to the provider text', async () => {
+  const doFetch = () =>
+    Promise.resolve(fakeResponse(401, '{"error":{"message":"invalid key"}}'));
+  const { events } = await drain(
+    fetchProviderWithRetry(doFetch, new AbortController().signal),
+  );
+
+  assert.equal(events.length, 1);
+  assert.deepEqual(events[0], {
+    type: 'error',
+    message: 'Provider responded with HTTP 401: invalid key',
+    providerStatus: 401,
+  });
+});
+
+test('fetchProviderWithRetry: an out-of-credits 429 carries no status, so it is not read as a rate limit', async () => {
+  const doFetch = () =>
+    Promise.resolve(fakeResponse(429, OPENAI_NO_BALANCE_BODY));
+  const { events } = await drain(
+    fetchProviderWithRetry(doFetch, new AbortController().signal),
+  );
+
+  assert.equal(events.length, 1);
+  assert.equal(events[0].type, 'error');
+  assert.equal('providerStatus' in events[0], false);
+});
+
+test('fetchProviderWithRetry: the tool_use_failed terminal error carries no status', async () => {
+  const doFetch = () =>
+    Promise.resolve(fakeResponse(400, GROQ_TOOL_USE_FAILED_BODY));
+  const { events } = await drain(
+    fetchProviderWithRetry(doFetch, new AbortController().signal),
+  );
+
+  const errorEvent = events.find(event => event.type === 'error');
+  assert.ok(errorEvent);
+  assert.equal('providerStatus' in errorEvent, false);
+});
+
+test('fetchProviderWithRetry: a 2xx response without a body fails with no status', async () => {
+  const doFetch = () =>
+    Promise.resolve({
+      ...fakeResponse(200, ''),
+      body: null,
+    } as unknown as Response);
+  const { events } = await drain(
+    fetchProviderWithRetry(doFetch, new AbortController().signal),
+  );
+
+  assert.equal(events.length, 1);
+  assert.equal(events[0].type, 'error');
+  assert.equal('providerStatus' in events[0], false);
 });
 
 /** Anthropic's `402 billing_error`. The status rule alone catches it; the body carries no

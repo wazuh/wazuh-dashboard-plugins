@@ -93,7 +93,7 @@ export const WAZUH_DOWNLOADS_TMPFS_OPTS =
 
 /** Security config base path inside the wazuh-indexer container. */
 export const SECURITY_CONFIG_PATH =
-  '/usr/share/wazuh-indexer/config/opensearch-security' as const;
+  '/usr/share/wazuh-indexer/config/wazuh-indexer-security' as const;
 
 /** Default values for environment variables used by the script. */
 export const DEFAULTS = {

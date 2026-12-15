@@ -57,7 +57,7 @@ describe('getFeedCatalogLabel', () => {
       getFeedCatalogLabel(
         consumer('cti:catalog:consumer:iocs', 'public-iocs-5'),
       ),
-    ).toBe('Open catalog');
+    ).toBe('Open Feed');
   });
 
   test('names the catalog the Professional feed installs', () => {
@@ -66,6 +66,6 @@ describe('getFeedCatalogLabel', () => {
         ...consumer('cti:catalog:consumer:iocs', 'private-iocs-5'),
         is_public: false,
       }),
-    ).toBe('Professional catalog');
+    ).toBe('Professional Feed');
   });
 });

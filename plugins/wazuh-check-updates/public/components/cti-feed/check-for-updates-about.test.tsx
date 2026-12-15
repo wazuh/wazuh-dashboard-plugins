@@ -1,3 +1,12 @@
+jest.mock('../../plugin-services', () => ({
+  getWazuhCore: () => ({
+    utils: {
+      webDocumentationLink: (urlPath: string) =>
+        `https://documentation.wazuh.com/5.0/${urlPath}`,
+    },
+  }),
+}));
+
 import React from 'react';
 import {
   configure,
@@ -27,6 +36,13 @@ describe('CheckForUpdatesAbout', () => {
     expect(flyout).toHaveTextContent(
       'a check that finds nothing only changes Last checked',
     );
+    expect(flyout).toHaveTextContent('Learn more in the documentation');
+    const docsLink = screen.getByTestId('ctiFeedCheckForUpdatesAboutDocsLink');
+    expect(docsLink).toHaveAttribute(
+      'href',
+      'https://documentation.wazuh.com/5.0/wazuh-cti/index.html',
+    );
+    expect(docsLink).toHaveAttribute('target', '_blank');
 
     fireEvent.click(screen.getByTestId('euiFlyoutCloseButton'));
     await waitFor(() =>

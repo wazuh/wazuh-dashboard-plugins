@@ -5,6 +5,8 @@ import {
   getConsumerSyncState,
   getFeedSyncSummary,
   getSyncProgress,
+  getSyncProgressStage,
+  isPlanChangePending,
 } from './cti-consumer-sync-state';
 
 const consumer = (overrides: Partial<CtiConsumer> = {}): CtiConsumer => ({
@@ -115,6 +117,40 @@ describe('getSyncProgress', () => {
   });
 });
 
+describe('getSyncProgressStage', () => {
+  test('is preparing while no content of the new data source is live', () => {
+    expect(
+      getSyncProgressStage({ kind: 'syncing', progress: 0, preparing: true }),
+    ).toBe('preparing');
+  });
+
+  test('is downloading while the remote offset is unknown', () => {
+    expect(
+      getSyncProgressStage({
+        kind: 'syncing',
+        progress: null,
+        preparing: false,
+      }),
+    ).toBe('downloading');
+  });
+
+  test('is syncing while changes are missing', () => {
+    expect(
+      getSyncProgressStage({
+        kind: 'syncing',
+        progress: 0.999,
+        preparing: false,
+      }),
+    ).toBe('syncing');
+  });
+
+  test('is finishing once every change is downloaded but the sync still runs', () => {
+    expect(
+      getSyncProgressStage({ kind: 'syncing', progress: 1, preparing: false }),
+    ).toBe('finishing');
+  });
+});
+
 describe('getFeedSyncSummary', () => {
   test('is empty without consumers', () => {
     expect(getFeedSyncSummary([])).toBe('empty');
@@ -166,5 +202,31 @@ describe('formatSyncPhases', () => {
 
   test('keeps a step it does not know as the indexer names it', () => {
     expect(formatSyncPhases(['policies'])).toBe('policies');
+  });
+});
+
+describe('isPlanChangePending', () => {
+  const professional = { name: 'Professional', is_public: false };
+  const open = { name: 'Open', is_public: true };
+
+  test('is pending while the feeds keep the catalog of the previous plan', () => {
+    expect(isPlanChangePending([consumer(), consumer()], professional)).toBe(
+      true,
+    );
+    expect(isPlanChangePending([consumer({ is_public: false })], open)).toBe(
+      true,
+    );
+  });
+
+  test('is not pending once the feeds hold the catalog of the plan', () => {
+    expect(
+      isPlanChangePending([consumer({ is_public: false })], professional),
+    ).toBe(false);
+    expect(isPlanChangePending([consumer()], open)).toBe(false);
+  });
+
+  test('is not pending when the plan or the feeds are unknown', () => {
+    expect(isPlanChangePending([consumer()], undefined)).toBe(false);
+    expect(isPlanChangePending([], professional)).toBe(false);
   });
 });

@@ -155,6 +155,11 @@ export async function* iterateSseLines(
   const decoder = new TextDecoder('utf-8');
   let buffer = '';
   let receivedFirstChunk = false;
+  // Set once the body has been read to its end. A caller that stops iterating before then (an
+  // adapter that returns on its terminal frame, or a consumer that breaks out of its loop) leaves
+  // the rest of the provider response unread, and releasing the lock alone keeps the connection
+  // open; the `finally` below cancels the body in that case so the socket is freed.
+  let exhausted = false;
 
   const onAbort = () => {
     reader.cancel().catch(() => undefined);
@@ -187,12 +192,17 @@ export async function* iterateSseLines(
         yield line.slice('data:'.length).trim();
       }
     }
+    exhausted = true;
     const trailing = buffer.trim();
     if (trailing.startsWith('data:')) {
       yield trailing.slice('data:'.length).trim();
     }
   } finally {
     signal.removeEventListener('abort', onAbort);
+    if (!exhausted) {
+      // Not awaited, like `onAbort` above: the caller is already done with this stream.
+      reader.cancel().catch(() => undefined);
+    }
     reader.releaseLock();
   }
 }

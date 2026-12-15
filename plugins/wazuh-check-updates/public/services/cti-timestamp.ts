@@ -49,3 +49,11 @@ export function formatCtiDate(timestamp: string | undefined): string | null {
   const parsed = parseCtiTimestamp(timestamp);
   return parsed ? parsed.format('ll') : null;
 }
+
+/**
+ * The time of day only ("2:45 PM"), for a moment within the next hour or so, such as
+ * when a user code expires.
+ */
+export function formatCtiTime(epochMs: number): string {
+  return moment(epochMs).format('LT');
+}
