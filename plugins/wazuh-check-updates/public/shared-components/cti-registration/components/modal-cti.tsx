@@ -33,6 +33,10 @@ import {
   statusCodes,
 } from '../../../../common/constants';
 import { resolveCtiVerificationLinks } from '../../../../common/cti-verification-links';
+import {
+  CTI_REGISTRATION_ERROR_SOURCE,
+  getCtiRegistrationErrorSource,
+} from '../../../../common/cti-registration-error';
 import { CtiDeviceAuthLinks } from './cti-device-auth-links';
 import { CtiConsumersAccordion } from './cti-consumers-accordion';
 import { useCtiRegistrationPermission } from '../hooks/use-cti-registration-permission';
@@ -41,6 +45,34 @@ type CtiHrefLinkProps = {
   href: string;
   children: React.ReactNode;
 };
+
+/*
+ * Names the side that failed: only an error the server marks as coming from the CTI
+ * Console blames the CTI service. A request the dashboard server could not complete
+ * without a mark (for example when the indexer refuses the authentication check) does not.
+ */
+function getStartRegistrationErrorMessage(error: unknown): string {
+  switch (getCtiRegistrationErrorSource(error)) {
+    case CTI_REGISTRATION_ERROR_SOURCE.ctiConsole:
+      return i18n.translate(
+        'wazuhCheckUpdates.ctiRegistration.connectionError',
+        {
+          defaultMessage:
+            'There was an error connecting to the CTI service. Please try again later.',
+        },
+      );
+    case CTI_REGISTRATION_ERROR_SOURCE.indexer:
+      return i18n.translate('wazuhCheckUpdates.ctiRegistration.indexerError', {
+        defaultMessage:
+          'The registration could not start because the indexer did not respond. Check its status and try again.',
+      });
+    default:
+      return i18n.translate('wazuhCheckUpdates.ctiRegistration.serverError', {
+        defaultMessage:
+          'The registration could not start. The indexer may be overloaded or unreachable. Check its status and try again.',
+      });
+  }
+}
 
 /** Whether a failed-status message carries the given OAuth `error` (alone or as `error: description`). */
 function isOAuthError(message: string, error: string): boolean {
@@ -234,14 +266,9 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
       }
 
       onDeviceFlowStarted?.();
-    } catch {
+    } catch (startError) {
       setLoading(false);
-      setError(
-        i18n.translate('wazuhCheckUpdates.ctiRegistration.connectionError', {
-          defaultMessage:
-            'There was an error connecting to the CTI service. Please try again later.',
-        }),
-      );
+      setError(getStartRegistrationErrorMessage(startError));
     }
   };
 
@@ -648,7 +675,7 @@ export const ModalCti: React.FC<LinkCtiProps> = ({
             }
             color='danger'
             iconType='alert'
-            style={{ marginTop: deviceAuth ? 16 : 0, marginBottom: '16px' }}
+            style={{ marginTop: 16, marginBottom: 16 }}
           >
             {error}
           </EuiCallOut>
