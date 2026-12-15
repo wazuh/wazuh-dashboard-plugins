@@ -10,6 +10,7 @@ import {
 // truncate+redact helper rather than forwarding the body verbatim (see its doc comment).
 import {
   describeOutOfCreditsMessage,
+  isOutOfCreditsBody,
   extractProviderErrorMessage,
   fetchWithHeaderTimeout,
   safeReadText,
@@ -119,6 +120,11 @@ export class WazuhBrainAdapter implements ProviderAdapter {
           bodyText,
           defaultMessage,
         ),
+        // Same rule as retry.ts: the status lets the browser explain the failure, except for an
+        // out-of-credits body, which keeps its own message.
+        ...(isOutOfCreditsBody(response.status, bodyText)
+          ? {}
+          : { providerStatus: response.status }),
       };
       return;
     }
