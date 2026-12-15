@@ -3,7 +3,7 @@ import { useLeaveGuard } from './use-leave-guard';
 
 const mockOnAppLeave = jest.fn();
 const mockUnblock = jest.fn();
-const mockBlock = jest.fn(() => mockUnblock);
+const mockBlock = jest.fn<() => void, [unknown]>(() => mockUnblock);
 
 jest.mock('../../../../kibana-services', () => ({
   getOnAppLeave: () => mockOnAppLeave,
@@ -41,7 +41,20 @@ describe('useLeaveGuard', () => {
     );
 
     expect(answerOf(0)).toEqual({ type: 'confirm', text: 'Leave?' });
-    expect(mockBlock).toHaveBeenCalledWith('Leave?');
+
+    const prompt = mockBlock.mock.calls[0][0] as () => false | undefined;
+    const confirm = jest.spyOn(window, 'confirm');
+    const guardedUrl = window.location.href;
+
+    confirm.mockReturnValue(true);
+    expect(prompt()).toBeUndefined();
+
+    /* Declined after the URL already changed: it is put back. */
+    confirm.mockReturnValue(false);
+    window.history.pushState(null, '', '#/elsewhere');
+    expect(prompt()).toBe(false);
+    expect(confirm).toHaveBeenCalledWith('Leave?');
+    expect(window.location.href).toBe(guardedUrl);
 
     rerender({ active: false });
 

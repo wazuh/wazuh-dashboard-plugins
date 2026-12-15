@@ -23,7 +23,21 @@ export const useLeaveGuard = (active: boolean, message: string) => {
       ),
     );
 
-    const unblock = NavigationService.getInstance().getHistory().block(message);
+    /* The router cannot undo a change of the URL it did not make itself (a
+    link, the Back button), so a declined one is put back here. */
+    const guardedUrl = window.location.href;
+    const unblock = NavigationService.getInstance()
+      .getHistory()
+      .block(() => {
+        if (window.confirm(message)) {
+          return undefined;
+        }
+        if (window.location.href !== guardedUrl) {
+          window.history.replaceState(window.history.state, '', guardedUrl);
+        }
+
+        return false;
+      });
 
     return () => {
       onAppLeave(actions => actions.default());
