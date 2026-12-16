@@ -206,6 +206,31 @@ describe('initializationTaskCreatorIndexPatternBatch', () => {
     );
   });
 
+  it('should clear the scheduled run when every pattern succeeds', async () => {
+    const { runCtx, savedObjectsClient } = createRunContext();
+    savedObjectsClient.get.mockImplementation((_type: string, id: string) =>
+      Promise.resolve({ id, attributes: { title: id, fields: '[]' } }),
+    );
+    const rateLimitRerun = {
+      schedule: jest.fn(),
+      clear: jest.fn(),
+      stop: jest.fn(),
+    };
+
+    const task = initializationTaskCreatorIndexPatternBatch({
+      taskName: 'index-patterns',
+      indexPatterns: [
+        { taskName: 'task-a', indexPatternID: 'pattern-a*', options: {} },
+      ],
+      rateLimitRerun,
+    });
+
+    await task.run(runCtx);
+
+    expect(rateLimitRerun.clear).toHaveBeenCalledWith('index-patterns');
+    expect(rateLimitRerun.schedule).not.toHaveBeenCalled();
+  });
+
   it('should not abort remaining patterns when one fails, and throw an aggregated error', async () => {
     const { runCtx, savedObjectsClient } = createRunContext();
 

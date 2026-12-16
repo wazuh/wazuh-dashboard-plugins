@@ -47,7 +47,7 @@ export const getHealthCheckDescriptions = (): Record<
     }),
     remediation: i18n.translate('wazuh.healthCheck.dashboards.remediation', {
       defaultMessage:
-        'Check that the indexer is reachable, and read the dashboard logs for the failing file. The check runs again soon and the next run creates the missing ones.',
+        'Check that the indexer is reachable, and read the dashboard logs for the failing file. The next scheduled run creates the missing ones.',
     }),
   },
   [HEALTH_CHECK_TASK_SAVED_OBJECTS_MISSING_FIELDS]: {
@@ -79,7 +79,7 @@ export const getHealthCheckDescriptions = (): Record<
     }),
     remediation: i18n.translate('wazuh.healthCheck.indexPatterns.remediation', {
       defaultMessage:
-        'Check that the indexer is reachable. The details name each failing index pattern. If one has no time field, delete it in Dashboard management > Dashboards Management > Index patterns. The check runs again soon and the next run creates the missing ones.',
+        'Check that the indexer is reachable. The details name each failing index pattern. If one has no time field, delete it in Dashboard management > Dashboards Management > Index patterns.',
     }),
   },
   [HEALTH_CHECK_TASK_SERVER_API_CONNECTION]: {

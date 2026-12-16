@@ -15,7 +15,10 @@ const mockGet = (get: jest.Mock) =>
 
 describe('getIndexerAccessErrorStatus', () => {
   it.each([
-    [{ res: { status: 401 } }, 401],
+    [{ res: { status: 401 } }, undefined],
+    [{ res: { status: 403 } }, undefined],
+    [{ statusCode: 502 }, 502],
+    [{ status: 500 }, 500],
     [{ response: { status: 503 } }, 503],
     [{ body: { statusCode: 500 } }, 500],
     [{ res: { status: 404 } }, undefined],

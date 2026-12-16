@@ -1,5 +1,6 @@
 import { i18n } from '@osd/i18n';
 import { getDataPlugin } from '../../../../kibana-services';
+import { getHttpStatus } from '../../query-error/classify-query-error';
 import {
   ErrorDataSourceIndexerUnavailable,
   ErrorDataSourceNotFound,
@@ -10,31 +11,15 @@ import {
 } from './pattern-data-source-repository';
 
 /**
- * Returns the HTTP status when the error means the dashboard could not talk to
- * the indexer with its own credentials (authentication failure or the indexer
- * not answering), as opposed to the index pattern not existing.
+ * Returns the HTTP status when the indexer did not answer the read of the index pattern (server
+ * error), as opposed to the index pattern not existing. A 401 is not included: the security plugin
+ * intercepts it in the browser and reloads the page or logs the user out, as the session expired.
  */
 export const getIndexerAccessErrorStatus = (
   rawError: unknown,
 ): number | undefined => {
-  const error = rawError as
-    | {
-        res?: { status?: number };
-        response?: { status?: number };
-        statusCode?: number;
-        status?: number;
-        body?: { statusCode?: number };
-      }
-    | undefined;
-  const status =
-    error?.res?.status ??
-    error?.response?.status ??
-    error?.statusCode ??
-    error?.status ??
-    error?.body?.statusCode;
-  return status === 401 || (typeof status === 'number' && status >= 500)
-    ? status
-    : undefined;
+  const status = getHttpStatus(rawError);
+  return typeof status === 'number' && status >= 500 ? status : undefined;
 };
 
 export const createPatternDataSourceRepositoryUseValue = (
@@ -102,7 +87,14 @@ export const createPatternDataSourceRepositoryUseValue = (
 
       if (!dataSource) {
         throw new ErrorDataSourceNotFound(
-          `Index pattern [id: ${indexPattern}] not found. Check if it exists or create one in Dashboard management > Dashboards Management > Index patterns. If no matching indices are available, data collection may be disabled or failing.`,
+          i18n.translate(
+            'wazuh.common.dataSource.indexPatternNotFoundError.message',
+            {
+              defaultMessage:
+                'Index pattern [id: {id}] not found. Check if it exists or create one in Dashboard management > Dashboards Management > Index patterns. If no matching indices are available, data collection may be disabled or failing.',
+              values: { id: indexPattern },
+            },
+          ),
           { indexPatternId: indexPattern },
         );
       }
