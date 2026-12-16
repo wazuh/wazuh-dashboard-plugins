@@ -18,8 +18,8 @@ import { UI_LOGGER_LEVELS } from '../../common/constants';
 import { UI_ERROR_SEVERITIES } from './error-orchestrator/types';
 import { getErrorOrchestrator } from './common-services';
 import store from '../redux/store';
-import { PatternDataSourceFilterManager } from '../components/common/data-source/pattern/pattern-data-source-filter-manager';
 import { i18n } from '@osd/i18n';
+import rison from 'rison-node';
 
 export class ReportingService {
   constructor() {
@@ -39,9 +39,14 @@ export class ReportingService {
     // URL example: "/app/dashboards#/view/it-hygiene-overview-dashboard-tab?_a=(filters:!(),query:(language:kuery,query:''))&_g=(filters:!(),refreshInterval:(pause:!t,value:0),time:(from:'2025-08-20T19:38:00.878Z',to:'2025-11-18T19:38:00.878Z'))"
     const urlParams = window.location.href.split('?')?.[1] ?? '';
     const queryParams = new NavigationURLSearchParams(urlParams);
-    const filtersOnURLFormat =
-      PatternDataSourceFilterManager.filtersToURLFormat(context.filters);
-    queryParams.set('_a', filtersOnURLFormat);
+    // The report renders the dashboard with the filters and the query of the search bar
+    const appState = rison.encode({
+      filters: context.filters || [],
+      ...(context.query ? { query: context.query } : {}),
+    });
+    // _g goes first: the reporting plugin replaces the first `now` of the URL with the time range
+    queryParams.delete('_a');
+    queryParams.set('_a', encodeURIComponent(appState));
     // only keep the _a and _g query params (the osd native query params)
     for (const key of Array.from(queryParams.keys())) {
       if (key !== '_a' && key !== '_g') {
