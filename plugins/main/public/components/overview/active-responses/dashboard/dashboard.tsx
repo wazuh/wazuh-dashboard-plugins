@@ -1,3 +1,4 @@
+import React from 'react';
 import {
   ActiveResponsesDataSource,
   ActiveResponsesDataSourceRepository,
@@ -7,6 +8,7 @@ import {
   ACTIVE_RESPONSES_AGENT_DASHBOARD_ID,
 } from '../../../../../common/constants';
 import { createDashboard } from '../../../common/dashboards';
+import { IncidentResponseEmptyState } from '../components/incident-response-empty-state';
 
 export const DashboardActiveResponses = createDashboard({
   DataSource: ActiveResponsesDataSource,
@@ -17,4 +19,5 @@ export const DashboardActiveResponses = createDashboard({
       agentDashboardId: ACTIVE_RESPONSES_AGENT_DASHBOARD_ID,
     },
   ],
+  emptyState: <IncidentResponseEmptyState showLegacyAgentNotice />,
 });

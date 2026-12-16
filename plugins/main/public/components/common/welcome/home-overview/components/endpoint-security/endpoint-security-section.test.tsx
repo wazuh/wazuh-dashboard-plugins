@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import '../../test-utils/setup-home-overview-test';
 import { EndpointSecuritySection } from './endpoint-security-section';
 import { useFIMOverview, useSCAOverview } from '../../hooks/use-overview-data';
@@ -9,6 +9,7 @@ import {
   getConfigurationAssessmentByStatusUrl,
   getFileIntegrityMonitoringInventoryFilesUrl,
 } from '../../utils/navigation';
+import { getCore } from '../../../../../../kibana-services';
 
 jest.mock('../../hooks/use-overview-data', () => ({
   useSCAOverview: jest.fn(),
@@ -17,6 +18,9 @@ jest.mock('../../hooks/use-overview-data', () => ({
 jest.mock('../../utils/navigation', () => ({
   getConfigurationAssessmentUrl: jest.fn(),
   getConfigurationAssessmentByStatusUrl: jest.fn(() => '#sca-filtered'),
+  getDeployAgentUrl: jest.fn(
+    () => '/app/endpoints-summary#/agents-preview/deploy',
+  ),
   getFileIntegrityMonitoringUrl: jest.fn(),
   getFileIntegrityMonitoringInventoryFilesUrl: jest.fn(() => '#fim-files'),
   getMalwareDetectionUrl: jest.fn(),
@@ -126,6 +130,52 @@ describe('EndpointSecuritySection', () => {
         benchmarks: [],
       },
     });
+    const { container } = render(
+      <EndpointSecuritySection
+        findings={findingsAvailable}
+        threatIntel={threatIntelAvailable}
+      />,
+    );
+    expect(
+      container.querySelector('[data-test-subj="home-overview-sca"]'),
+    ).toHaveTextContent(
+      'No Configuration Assessment results found. The score appears once an agent reports its first scan.',
+    );
+    expect(screen.queryByText('Overall score')).not.toBeInTheDocument();
+    expect(screen.queryByText('0%')).not.toBeInTheDocument();
+  });
+
+  it('links to deploy an agent when there are no SCA checks', () => {
+    const navigateToUrl = jest.fn();
+    asMock(getCore).mockReturnValue({
+      application: { navigateToUrl, getUrlForApp: jest.fn(() => '/mock-url') },
+    });
+    asMock(useSCAOverview).mockReturnValue({
+      status: 'available',
+      data: {
+        tiles: { passed: 0, failed: 0, notApplicable: 0 },
+        benchmarks: [],
+      },
+    });
+    render(
+      <EndpointSecuritySection
+        findings={findingsAvailable}
+        threatIntel={threatIntelAvailable}
+      />,
+    );
+    const link = document.querySelector('[data-test-subj="sca-deploy-agent"]');
+    expect(link).toHaveTextContent('Deploy new agent');
+    expect(link).toHaveAttribute(
+      'href',
+      '/app/endpoints-summary#/agents-preview/deploy',
+    );
+    fireEvent.click(link);
+    expect(navigateToUrl).toHaveBeenCalledWith(
+      '/app/endpoints-summary#/agents-preview/deploy',
+    );
+  });
+
+  it('does not offer to deploy an agent when there are SCA checks', () => {
     render(
       <EndpointSecuritySection
         findings={findingsAvailable}
@@ -133,12 +183,8 @@ describe('EndpointSecuritySection', () => {
       />,
     );
     expect(
-      screen.getByText(
-        'No Configuration Assessment results found. The score appears once checks are reported.',
-      ),
-    ).toBeInTheDocument();
-    expect(screen.queryByText('Overall score')).not.toBeInTheDocument();
-    expect(screen.queryByText('0%')).not.toBeInTheDocument();
+      document.querySelector('[data-test-subj="sca-deploy-agent"]'),
+    ).not.toBeInTheDocument();
   });
 
   it('says there are no monitored files instead of 0 when FIM has no files', () => {

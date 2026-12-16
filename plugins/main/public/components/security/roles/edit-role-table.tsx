@@ -7,6 +7,9 @@ import { ErrorHandler } from '../../../react-services/error-handler';
 import { WzButtonPermissions } from '../../common/permissions/button';
 import { TableBasicManageExpandedItems } from '../../common/tables';
 import { withErrorBoundary } from '../../common/hocs';
+import { UI_LOGGER_LEVELS } from '../../../../common/constants';
+import { UI_ERROR_SEVERITIES } from '../../../react-services/error-orchestrator/types';
+import { getErrorOrchestrator } from '../../../react-services/common-services';
 
 const PolicyValuesList = ({
   values,
@@ -120,9 +123,9 @@ export const EditRolesTable = ({
               color='danger'
               isDisabled={isDisabled && !isLoading}
               onClick={async ev => {
+                setIsLoading(true);
                 try {
-                  setIsLoading(true);
-                  const response = await WzRequest.apiReq(
+                  await WzRequest.apiReq(
                     'DELETE',
                     `/security/roles/${role.id}/policies`,
                     {
@@ -131,26 +134,32 @@ export const EditRolesTable = ({
                       },
                     },
                   );
-                  const removePolicy = response?.data?.data;
-                  if (
-                    removePolicy?.failed_items &&
-                    removePolicy?.failed_items?.length
-                  ) {
-                    setIsLoading(false);
-                    return;
-                  }
-                  ErrorHandler.info(
-                    i18n.translate(
-                      'wazuh.security.editRoleTable.removePolicySuccess',
-                      {
-                        defaultMessage:
-                          'Policy was successfully removed from role {roleName}',
-                        values: { roleName: role.name },
-                      },
-                    ),
-                  );
-                  await onChange();
-                } catch (err) {}
+                } catch (error) {
+                  getErrorOrchestrator().handleError({
+                    context: 'EditRolesTable.removePolicy',
+                    level: UI_LOGGER_LEVELS.ERROR,
+                    severity: UI_ERROR_SEVERITIES.BUSINESS,
+                    store: true,
+                    error: {
+                      error,
+                      message: error.message || error,
+                      title: error.name || error,
+                    },
+                  });
+                  setIsLoading(false);
+                  return;
+                }
+                ErrorHandler.info(
+                  i18n.translate(
+                    'wazuh.security.editRoleTable.removePolicySuccess',
+                    {
+                      defaultMessage:
+                        'Policy was successfully removed from role {roleName}',
+                      values: { roleName: role.name },
+                    },
+                  ),
+                );
+                await onChange();
                 setIsLoading(false);
               }}
             />

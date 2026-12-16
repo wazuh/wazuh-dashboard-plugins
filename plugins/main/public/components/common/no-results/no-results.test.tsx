@@ -79,6 +79,27 @@ describe('DiscoverNoResults', () => {
       screen.getByRole('heading', { name: 'Custom message' }),
     ).toBeVisible();
   });
+
+  it('renders the actions of the caller after the hint', () => {
+    (getWzCurrentAppID as jest.Mock).mockReturnValue(
+      'incident-response-dashboard',
+    );
+    render(
+      <DiscoverNoResults
+        actions={[
+          <a key='create' href='/create'>
+            Create active response
+          </a>,
+        ]}
+      />,
+    );
+
+    const hint = screen.getByText('Try changing the search or time range.');
+    const action = screen.getByRole('link', { name: 'Create active response' });
+    expect(hint.compareDocumentPosition(action)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
 });
 
 describe('getModuleEmptyStateTexts', () => {

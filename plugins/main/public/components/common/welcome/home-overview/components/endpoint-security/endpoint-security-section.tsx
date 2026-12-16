@@ -28,6 +28,7 @@ import {
 } from '../../hooks/use-overview-data';
 import {
   getConfigurationAssessmentUrl,
+  getDeployAgentUrl,
   getFileIntegrityMonitoringInventoryFilesUrl,
   getFileIntegrityMonitoringUrl,
 } from '../../utils/navigation';
@@ -36,6 +37,38 @@ import { ThreatIntelEnrichments, TopItem } from '../../interfaces/types';
 import { getCore } from '../../../../../../kibana-services';
 import { RedirectAppLinks } from '../../../../../../../../../src/plugins/opensearch_dashboards_react/public';
 import { KPI_LINK_STYLE } from '../../lib/constants';
+
+/**
+ * Empty message of the Configuration Assessment card: when the results come and a link to deploy
+ * an agent, since the checks run on the agents.
+ */
+const ScaNoResultsMessage = () => {
+  const deployAgentUrl = getDeployAgentUrl();
+  return (
+    <>
+      {i18n.translate(
+        'wazuh.common.homeOverviewEndpointSecurity.scaNoResults',
+        {
+          defaultMessage:
+            'No Configuration Assessment results found. The score appears once an agent reports its first scan.',
+        },
+      )}{' '}
+      <EuiLink
+        href={deployAgentUrl}
+        onClick={(event: React.MouseEvent) => {
+          event.preventDefault();
+          getCore().application.navigateToUrl(deployAgentUrl);
+        }}
+        data-test-subj='sca-deploy-agent'
+      >
+        {i18n.translate(
+          'wazuh.common.homeOverviewEndpointSecurity.scaDeployAgent',
+          { defaultMessage: 'Deploy new agent' },
+        )}
+      </EuiLink>
+    </>
+  );
+};
 
 export interface EndpointSecuritySectionProps {
   /** Malware Detection's IOC-match hero rides the shared findings search. */
@@ -136,21 +169,17 @@ const EndpointSecuritySectionComponent: React.FC<
                     score: benchmark.score,
                   }))}
                   emptyMessage={
-                    sca.data.tiles.score === undefined
-                      ? i18n.translate(
-                          'wazuh.common.homeOverviewEndpointSecurity.scaNoResults',
-                          {
-                            defaultMessage:
-                              'No Configuration Assessment results found. The score appears once checks are reported.',
-                          },
-                        )
-                      : i18n.translate(
-                          'wazuh.common.homeOverviewEndpointSecurity.scaNoBenchmarks',
-                          {
-                            defaultMessage:
-                              'No Configuration Assessment benchmarks found',
-                          },
-                        )
+                    sca.data.tiles.score === undefined ? (
+                      <ScaNoResultsMessage />
+                    ) : (
+                      i18n.translate(
+                        'wazuh.common.homeOverviewEndpointSecurity.scaNoBenchmarks',
+                        {
+                          defaultMessage:
+                            'No Configuration Assessment benchmarks found',
+                        },
+                      )
+                    )
                   }
                   data-test-subj='sca-benchmarks'
                 />

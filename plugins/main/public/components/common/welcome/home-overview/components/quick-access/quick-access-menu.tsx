@@ -237,7 +237,7 @@ export const QuickAccessMenu: React.FC = () => {
     <EuiPopover
       button={
         <EuiButtonEmpty
-          size='xs'
+          size='s'
           iconType='arrowDown'
           iconSide='right'
           onClick={() => setIsOpen(open => !open)}
