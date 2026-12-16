@@ -26,6 +26,7 @@
 | [#9804](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9804) | Fixed the title of the PDF from Generate report, now the name of the app instead of "Dashboard reports"                                                                                                                                                                                                           |
 | [#9806](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9806) | Fixed the CTI registration error that blamed the CTI service when the indexer refused the request                                                                                                                                                                                                                 |
 | [#9836](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9836) | Fixed the integrations count of the Home **Ruleset management** card, **CTI Explorer** > **Detection content** and **CTI feed** > **Feed sync** counting disabled integrations and those in the draft and test spaces. The Home card also no longer counts the rules, decoders and KVDBs of disabled integrations |
+| [#9842](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9842) | Fixed the Edit user flyout reporting success when the server API refused a change, aligned the Create user and Edit user password rule with the server API, and reported failed policy removals in the role flyout                                                                                                |
 
 ## Prior versions
 
