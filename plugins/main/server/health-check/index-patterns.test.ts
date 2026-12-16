@@ -231,6 +231,26 @@ describe('initializationTaskCreatorIndexPatternBatch', () => {
     expect(rateLimitRerun.schedule).not.toHaveBeenCalled();
   });
 
+  it('should name the rejected credentials when the indexer answers 401', async () => {
+    const { runCtx, savedObjectsClient } = createRunContext();
+    savedObjectsClient.get.mockRejectedValue(
+      Object.assign(new Error('Authentication Exception'), {
+        output: { statusCode: 401 },
+      }),
+    );
+
+    const task = initializationTaskCreatorIndexPatternBatch({
+      taskName: 'index-patterns',
+      indexPatterns: [
+        { taskName: 'task-a', indexPatternID: 'pattern-a*', options: {} },
+      ],
+    });
+
+    await expect(task.run(runCtx)).rejects.toThrow(
+      /rejected the credentials of the dashboard.*keystore/,
+    );
+  });
+
   it('should not abort remaining patterns when one fails, and throw an aggregated error', async () => {
     const { runCtx, savedObjectsClient } = createRunContext();
 
