@@ -16,6 +16,11 @@ import {
   describeConnectionError,
   trimTrailingSlash,
 } from './types';
+import {
+  buildResponsesBody,
+  readResponsesStream,
+  usesResponses,
+} from './openai-responses';
 import { widenNumericTypes } from './wire-schema';
 import {
   iterateSseLines,
@@ -87,7 +92,7 @@ function extractExtras(
 }
 
 /**
- * Adapter for any server exposing the OpenAI chat-completions wire format: OpenAI itself,
+ * Adapter for OpenAI (Responses or Chat Completions) and compatible servers including
  * Google Gemini's OpenAI-compatible endpoint, Ollama, LM Studio, vLLM, and most local model
  * servers. Provider choice is transport only; the system prompt / message shape is the same
  * canonical ChatMessage[] regardless of who answers.
@@ -99,7 +104,9 @@ export class OpenAiCompatibleAdapter implements ProviderAdapter {
     signal: AbortSignal,
     options?: ChatStreamOptions,
   ): AsyncIterable<ProviderStreamEvent> {
-    const url = `${trimTrailingSlash(config.baseUrl)}/chat/completions`;
+    const baseUrl = trimTrailingSlash(config.baseUrl);
+    const responses = usesResponses(baseUrl, config.model);
+    const url = `${baseUrl}/${responses ? 'responses' : 'chat/completions'}`;
 
     // Fetch-time SSRF guard -- see server/providers/url-guard.ts for the full policy and
     // why this must run here rather than only at settings.ts save time.
@@ -113,6 +120,14 @@ export class OpenAiCompatibleAdapter implements ProviderAdapter {
     const buildBody = (
       includeTemperature: boolean,
     ): Record<string, unknown> => {
+      if (responses) {
+        return buildResponsesBody(
+          config.model,
+          messages,
+          options,
+          includeTemperature,
+        );
+      }
       const nextBody: Record<string, unknown> = {
         model: config.model,
         stream: true,
@@ -175,6 +190,11 @@ export class OpenAiCompatibleAdapter implements ProviderAdapter {
       config.apiKey,
     );
     if (!response) {
+      return;
+    }
+
+    if (responses) {
+      yield* readResponsesStream(response.body, signal, config.apiKey);
       return;
     }
 

@@ -26,6 +26,7 @@
 | [#9804](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9804) | Fixed the title of the PDF from Generate report, now the name of the app instead of "Dashboard reports"                                                                                                                                                                                                           |
 | [#9806](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9806) | Fixed the CTI registration error that blamed the CTI service when the indexer refused the request                                                                                                                                                                                                                 |
 | [#9836](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9836) | Fixed the integrations count of the Home **Ruleset management** card, **CTI Explorer** > **Detection content** and **CTI feed** > **Feed sync** counting disabled integrations and those in the draft and test spaces. The Home card also no longer counts the rules, decoders and KVDBs of disabled integrations |
+| [#9859](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9859) | Fixed AI Assistant tool calls for GPT-6 models on the OpenAI API                                                                                                                                                                                                                                                  |
 
 ## Prior versions
 
