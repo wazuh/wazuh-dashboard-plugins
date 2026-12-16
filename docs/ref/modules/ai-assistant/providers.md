@@ -30,6 +30,14 @@ internal tool-calling contract — no provider wire format leaks past the adapte
 | **OpenAI-compatible**  | OpenAI, Gemini, an AWS Bedrock gateway, Ollama, vLLM, LiteLLM, and any `/chat/completions`-style gateway | That service's own API root, for example `https://api.openai.com/v1`, `https://generativelanguage.googleapis.com/v1beta/openai`, or `http://localhost:11434/v1` for a local Ollama install. | `tools` + `tool_choice`, index-based streaming deltas, `parallel_tool_calls: false`.         |
 | **Anthropic (Claude)** | Anthropic's own API (Claude models)                                                                      | `https://api.anthropic.com` or compatible API                                                                                                                                               | `tool_use` content blocks + `input_json_delta` streaming, `disable_parallel_tool_use: true`. |
 
+For GPT-6 models, select **OpenAI-compatible**, enter `https://api.openai.com/v1` as the base
+URL and specify the model ID, for example `gpt-6.2-sol` or `gpt-6.1-terra`. The assistant appends
+`/responses` for these models on the OpenAI API. The connection test, tool selection and answer
+all use that endpoint. Other model families and third-party gateways keep using `/chat/completions`.
+
+The assistant sets `store: false` on Responses requests. It passes encrypted reasoning between
+tool rounds in memory for the current turn. This does not change how Wazuh saves conversations.
+
 A model with weak function-calling support is handled, not worked around. When a provider rejects
 the model's own malformed tool call (the OpenAI-compatible `tool_use_failed` shape),
 `server/providers/retry.ts` retries once and then ends the turn with a message naming the likely
