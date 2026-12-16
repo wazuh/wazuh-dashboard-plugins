@@ -143,7 +143,7 @@ describe('getDEBARM64InstallCommand', () => {
 describe('getRPMAMD64InstallCommand', () => {
   it('should return the correct command', () => {
     test.packageName = `wazuh-agent-${test.wazuhVersion}-beta2.x86_64.rpm`;
-    let expected = `${rpmImportKey} && curl -o ${test.packageName} ${
+    let expected = `${rpmImportKey} && curl -fo ${test.packageName} ${
       test.urlPackage
     } && ${rpmVerify(test.packageName)} && sudo ${
       test.optionals.enrollmentToken
@@ -155,7 +155,7 @@ describe('getRPMAMD64InstallCommand', () => {
     delete test.optionals.agentName;
     delete test.optionals.sslVerification;
 
-    expected = `${rpmImportKey} && curl -o ${test.packageName} ${
+    expected = `${rpmImportKey} && curl -fo ${test.packageName} ${
       test.urlPackage
     } && ${rpmVerify(test.packageName)} && sudo ${
       test.optionals.enrollmentToken
@@ -170,7 +170,7 @@ describe('getRPMAMD64InstallCommand', () => {
 describe('getRPMARM64InstallCommand', () => {
   it('should return the correct command', () => {
     test.packageName = `wazuh-agent-${test.wazuhVersion}-beta2.aarch64.rpm`;
-    let expected = `${rpmImportKey} && curl -o ${test.packageName} ${
+    let expected = `${rpmImportKey} && curl -fo ${test.packageName} ${
       test.urlPackage
     } && ${rpmVerify(test.packageName)} && sudo ${
       test.optionals.enrollmentToken
@@ -182,7 +182,7 @@ describe('getRPMARM64InstallCommand', () => {
     delete test.optionals.agentName;
     delete test.optionals.sslVerification;
 
-    expected = `${rpmImportKey} && curl -o ${test.packageName} ${
+    expected = `${rpmImportKey} && curl -fo ${test.packageName} ${
       test.urlPackage
     } && ${rpmVerify(test.packageName)} && sudo ${
       test.optionals.enrollmentToken
@@ -350,7 +350,7 @@ describe('SSL verification states', () => {
       packageName: 'wazuh-agent-5.0.0.x86_64.rpm',
     });
     expect(result).toEqual(
-      `${rpmImportKey} && curl -o wazuh-agent-5.0.0.x86_64.rpm https://example.com/package.rpm && ${rpmVerify(
+      `${rpmImportKey} && curl -fo wazuh-agent-5.0.0.x86_64.rpm https://example.com/package.rpm && ${rpmVerify(
         'wazuh-agent-5.0.0.x86_64.rpm',
       )} && sudo ${enrollmentToken} ${
         expectedTail[state]
@@ -366,7 +366,7 @@ describe('SSL verification states', () => {
       packageName: 'wazuh-agent-5.0.0.aarch64.rpm',
     });
     expect(result).toEqual(
-      `${rpmImportKey} && curl -o wazuh-agent-5.0.0.aarch64.rpm https://example.com/package.rpm && ${rpmVerify(
+      `${rpmImportKey} && curl -fo wazuh-agent-5.0.0.aarch64.rpm https://example.com/package.rpm && ${rpmVerify(
         'wazuh-agent-5.0.0.aarch64.rpm',
       )} && sudo ${enrollmentToken} ${
         expectedTail[state]

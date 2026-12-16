@@ -216,7 +216,7 @@ const ExistingTokenStatus = ({
         'wazuh.endpointsSummary.enrollmentTokenInput.existingTokenStatus.unknownDescription',
         {
           defaultMessage:
-            'No token with the id {id} is in the token list. It may have been minted by another manager or removed by a purge. The manager refuses a token it does not know at enrollment.',
+            'No token with the id {id} is in the token list. It may have been created by another manager or removed by a purge. The manager refuses a token it does not know at enrollment.',
           values: { id: tokenId },
         },
       ),

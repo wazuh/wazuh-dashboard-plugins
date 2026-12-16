@@ -1,6 +1,7 @@
 /* eslint-disable camelcase -- the Wazuh Server API listing is snake_case */
 import '@testing-library/jest-dom';
 import React from 'react';
+import { I18nProvider } from '@osd/i18n/react';
 import {
   fireEvent,
   render,
@@ -33,6 +34,8 @@ jest.mock('@elastic/eui', () => ({
     return <div data-test-subj='basic-table' />;
   },
   EuiHealth: ({ children }: MockNode) => <span>{children}</span>,
+  EuiCode: ({ children }: MockNode) => <code>{children}</code>,
+  EuiText: ({ children, ...rest }: MockNode) => <div {...rest}>{children}</div>,
   EuiFlexGroup: ({ children }: MockNode) => <div>{children}</div>,
   EuiFlexItem: ({ children }: MockNode) => <div>{children}</div>,
   EuiButtonIcon: ({
@@ -115,13 +118,18 @@ jest.mock('../../common/buttons', () => ({
   WzButtonPermissionsModalConfirm: ({
     onConfirm,
     isDisabled,
+    modalProps,
   }: {
     onConfirm: () => void;
     isDisabled?: boolean;
+    modalProps?: { children?: React.ReactNode };
   }) => (
-    <button disabled={isDisabled} onClick={onConfirm}>
-      revoke
-    </button>
+    <>
+      <button disabled={isDisabled} onClick={onConfirm}>
+        revoke
+      </button>
+      {modalProps?.children}
+    </>
   ),
 }));
 jest.mock('../../../react-services/time-service', () => ({
@@ -370,13 +378,41 @@ describe('EnrollmentTokensTable', () => {
     expect(container.textContent).toBe(`remaining-${TOKEN.expires}`);
   });
 
+  it('shows no time left on a revoked token', () => {
+    renderTable();
+
+    const renderCell = columnNamed('Expires')!.render!;
+    const revoked = { ...TOKEN, revoked: true };
+    const { container } = render(<>{renderCell(TOKEN.expires, revoked)}</>);
+
+    expect(container.textContent).toBe('-');
+  });
+
+  it('names the token and the effect in the revoke dialog', () => {
+    renderTable();
+
+    const { container } = render(
+      <I18nProvider>{columnNamed('Actions')!.render!(TOKEN)}</I18nProvider>,
+    );
+    const body = container.querySelector(
+      '[data-test-subj="revokeTokenModalBody"]',
+    )?.textContent;
+
+    expect(body).toContain(
+      `Token ${TOKEN.id}, ${TOKEN.description}, will be revoked`,
+    );
+    expect(body).toContain('have not enrolled yet with it will be refused');
+  });
+
   it('revokes the token and asks the listing to be read back', async () => {
     const onRevoked = jest.fn();
 
     revoke.mockResolvedValue([TOKEN.id]);
     renderTable({ onRevoked });
 
-    render(columnNamed('Actions')!.render!(TOKEN));
+    render(
+      <I18nProvider>{columnNamed('Actions')!.render!(TOKEN)}</I18nProvider>,
+    );
     fireEvent.click(screen.getByText('revoke'));
 
     await waitFor(() => expect(revoke).toHaveBeenCalledWith(TOKEN.id));
@@ -386,7 +422,11 @@ describe('EnrollmentTokensTable', () => {
   it('leaves an already revoked token alone', () => {
     renderTable();
 
-    render(columnNamed('Actions')!.render!({ ...TOKEN, revoked: true }));
+    render(
+      <I18nProvider>
+        {columnNamed('Actions')!.render!({ ...TOKEN, revoked: true })}
+      </I18nProvider>,
+    );
 
     expect((screen.getByText('revoke') as HTMLButtonElement).disabled).toBe(
       true,
@@ -400,7 +440,9 @@ describe('EnrollmentTokensTable', () => {
       container.querySelector('[data-test-subj="token-details-flyout"]'),
     ).toBeNull();
 
-    render(columnNamed('Actions')!.render!(TOKEN));
+    render(
+      <I18nProvider>{columnNamed('Actions')!.render!(TOKEN)}</I18nProvider>,
+    );
     fireEvent.click(
       screen.getByRole('button', { name: 'View enrollment token details' }),
     );
