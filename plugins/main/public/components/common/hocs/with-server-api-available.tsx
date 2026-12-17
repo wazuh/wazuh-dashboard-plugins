@@ -34,7 +34,7 @@ const PromptServerAPIUnavailable = () => {
             'wazuh.common.withServerApiAvailable.unavailable.body',
             {
               defaultMessage:
-                'The server API is not available. Check the connection, ensure the service is running, and verify the API host configuration.',
+                'The server API is not available. Check the connection, ensure the server master node is running, and verify the API host configuration.',
             },
           )}
         </p>
