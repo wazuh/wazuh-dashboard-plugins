@@ -167,7 +167,7 @@ export const MissingFieldsList = ({
       <p>
         <FormattedMessage
           id='wazuh.missingFieldsBadge.modal.remediation'
-          defaultMessage='Edit it to use fields that exist. If a field exists in the indexer, refresh the field list of the index pattern in Dashboards Management > Index patterns.'
+          defaultMessage='Edit it to use fields that exist. If a field exists in the indexer, refresh the field list of the index pattern in Dashboard management > Dashboards Management > Index patterns.'
         />
       </p>
     </EuiText>

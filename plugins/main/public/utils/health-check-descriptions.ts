@@ -65,7 +65,7 @@ export const getHealthCheckDescriptions = (): Record<
       'wazuh.healthCheck.savedObjectsMissingFields.remediation',
       {
         defaultMessage:
-          'The details name each object and its missing fields. Edit the object in Dashboards Management > Saved objects to use fields that exist. If a field exists in the indexer, refresh the field list of the index pattern in Dashboards Management > Index patterns.',
+          'The details name each object and its missing fields. Edit the object in Dashboard management > Dashboards Management > Saved objects to use fields that exist. If a field exists in the indexer, refresh the field list of the index pattern in Dashboard management > Dashboards Management > Index patterns.',
       },
     ),
   },
@@ -79,7 +79,7 @@ export const getHealthCheckDescriptions = (): Record<
     }),
     remediation: i18n.translate('wazuh.healthCheck.indexPatterns.remediation', {
       defaultMessage:
-        'Check that the indexer is reachable. The details name each failing index pattern. If one has no time field, delete it in Dashboards Management > Index patterns. The next scheduled run creates the missing ones.',
+        'Check that the indexer is reachable. The details name each failing index pattern. If one has no time field, delete it in Dashboard management > Dashboards Management > Index patterns.',
     }),
   },
   [HEALTH_CHECK_TASK_SERVER_API_CONNECTION]: {

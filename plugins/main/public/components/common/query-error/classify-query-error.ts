@@ -17,16 +17,18 @@ export interface ClassifiedQueryError {
   message: string;
 }
 
-function getHttpStatus(error: unknown): number | undefined {
+export function getHttpStatus(error: unknown): number | undefined {
   const err = error as {
     status?: number;
     statusCode?: number;
+    res?: { status?: number };
     response?: { status?: number };
     body?: { statusCode?: number };
   };
   return (
     err?.status ??
     err?.statusCode ??
+    err?.res?.status ??
     err?.response?.status ??
     err?.body?.statusCode
   );

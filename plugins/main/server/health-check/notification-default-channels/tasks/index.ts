@@ -1,6 +1,7 @@
 import { ILegacyClusterClient } from '../../../../../../src/core/server';
 import { ChannelDefinition, defaultChannels } from '../common/constants';
 import type { InitializationTaskRunContext } from '../../types';
+import { describeIndexerError } from '../../describe-indexer-error';
 import { HEALTH_CHECK_TASK_NOTIFICATION_CHANNELS } from '../../../../common/constants';
 
 const verifyExistingDefaultChannels = async (
@@ -75,7 +76,9 @@ export const initializeDefaultNotificationChannel = (
 
         return ctx.taskResult.warning(message);
       } catch (error: any) {
-        const message = `Error verifying default notification channels: ${error.message}`;
+        const message = `Error verifying default notification channels: ${describeIndexerError(
+          error,
+        )}`;
         ctx.logger.error(message);
         throw new Error(message);
       }

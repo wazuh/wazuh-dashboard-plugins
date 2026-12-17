@@ -342,7 +342,7 @@ describe('SSL verification states', () => {
     );
   });
 
-  it.each(Object.keys(states))('RPM amd64 - %s', state => {
+  it.each(Object.keys(states))('RPM x86_64 - %s', state => {
     const result = getRPMAMD64InstallCommand({
       optionals: states[state],
       urlPackage: 'https://example.com/package.rpm',

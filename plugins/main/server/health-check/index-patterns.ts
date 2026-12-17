@@ -1,4 +1,6 @@
 import fs from 'fs';
+import { describeIndexerError } from './describe-indexer-error';
+import { nextRunMessage, RateLimitRerun } from './rate-limit-rerun';
 import { SavedObjectsClient } from '../../../../src/core/server';
 import { IndexPatternsFetcher } from '../../../../src/plugins/data/server';
 import {
@@ -96,7 +98,9 @@ async function createIndexPattern(
     return response;
   } catch (error) {
     throw new Error(
-      `${error.message}. This could indicate the collection is disabled or there is a problem in the data collection or ingestion.`,
+      `${describeIndexerError(
+        error,
+      )}. This could indicate the collection is disabled or there is a problem in the data collection or ingestion.`,
     );
   }
 }
@@ -131,7 +135,9 @@ export const ensureIndexPatternExistence = async (
       );
     } else {
       throw new Error(
-        `index pattern with ID [${indexPatternID}] existence could not be checked due to: ${error.message}`,
+        `index pattern with ID [${indexPatternID}] existence could not be checked due to: ${describeIndexerError(
+          error,
+        )}`,
       );
     }
   }
@@ -357,7 +363,9 @@ async function runIndexPatternTask(
     }));
   } catch (error) {
     logger.error(
-      `Index pattern [${indexPatternID}] initialization failed: ${error.message}`,
+      `Index pattern [${indexPatternID}] initialization failed: ${describeIndexerError(
+        error,
+      )}`,
     );
     throw error;
   }
@@ -368,7 +376,9 @@ export const initializationTaskCreatorIndexPatternBatch = ({
   indexPatterns,
   batchSize = 5,
   taskProps = {},
+  rateLimitRerun,
 }: {
+  rateLimitRerun?: RateLimitRerun;
   taskName: string;
   indexPatterns: IndexPatternTaskDefinition[];
   batchSize?: number;
@@ -402,7 +412,7 @@ export const initializationTaskCreatorIndexPatternBatch = ({
         } else {
           failures.push({
             indexPatternID: batch[idx].indexPatternID,
-            message: outcome.reason?.message ?? String(outcome.reason),
+            message: describeIndexerError(outcome.reason),
           });
         }
       });
@@ -413,9 +423,13 @@ export const initializationTaskCreatorIndexPatternBatch = ({
         `Some index patterns could not be initialized:\n\n` +
           failures
             .map(f => `  - [${f.indexPatternID}]: ${f.message}`)
-            .join('\n'),
+            .join('\n') +
+          `\n\n${nextRunMessage(
+            rateLimitRerun?.schedule(taskName, runCtx) === true,
+          )}`,
       );
     }
+    rateLimitRerun?.clear(taskName);
     return runCtx.taskResult.ok(results);
   },
 });

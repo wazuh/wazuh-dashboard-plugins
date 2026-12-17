@@ -176,6 +176,81 @@ describe('initializationTaskCreatorIndexPatternBatch', () => {
     expect(batch1Done).toBeLessThan(batch2Start);
   });
 
+  it('should say when the check runs again when a pattern fails', async () => {
+    const { runCtx, savedObjectsClient } = createRunContext();
+    savedObjectsClient.get.mockRejectedValue(
+      Object.assign(new Error('Request timed out'), {
+        output: { statusCode: 500 },
+      }),
+    );
+    const rateLimitRerun = {
+      schedule: jest.fn().mockReturnValue(true),
+      clear: jest.fn(),
+      stop: jest.fn(),
+    };
+
+    const task = initializationTaskCreatorIndexPatternBatch({
+      taskName: 'index-patterns',
+      indexPatterns: [
+        { taskName: 'task-a', indexPatternID: 'pattern-a*', options: {} },
+      ],
+      rateLimitRerun,
+    });
+
+    await expect(task.run(runCtx)).rejects.toThrow(
+      /The check runs again in about a minute/,
+    );
+    expect(rateLimitRerun.schedule).toHaveBeenCalledWith(
+      'index-patterns',
+      runCtx,
+    );
+  });
+
+  it('should clear the scheduled run when every pattern succeeds', async () => {
+    const { runCtx, savedObjectsClient } = createRunContext();
+    savedObjectsClient.get.mockImplementation((_type: string, id: string) =>
+      Promise.resolve({ id, attributes: { title: id, fields: '[]' } }),
+    );
+    const rateLimitRerun = {
+      schedule: jest.fn(),
+      clear: jest.fn(),
+      stop: jest.fn(),
+    };
+
+    const task = initializationTaskCreatorIndexPatternBatch({
+      taskName: 'index-patterns',
+      indexPatterns: [
+        { taskName: 'task-a', indexPatternID: 'pattern-a*', options: {} },
+      ],
+      rateLimitRerun,
+    });
+
+    await task.run(runCtx);
+
+    expect(rateLimitRerun.clear).toHaveBeenCalledWith('index-patterns');
+    expect(rateLimitRerun.schedule).not.toHaveBeenCalled();
+  });
+
+  it('should name the rejected credentials when the indexer answers 401', async () => {
+    const { runCtx, savedObjectsClient } = createRunContext();
+    savedObjectsClient.get.mockRejectedValue(
+      Object.assign(new Error('Authentication Exception'), {
+        output: { statusCode: 401 },
+      }),
+    );
+
+    const task = initializationTaskCreatorIndexPatternBatch({
+      taskName: 'index-patterns',
+      indexPatterns: [
+        { taskName: 'task-a', indexPatternID: 'pattern-a*', options: {} },
+      ],
+    });
+
+    await expect(task.run(runCtx)).rejects.toThrow(
+      /rejected the credentials of the dashboard.*keystore/,
+    );
+  });
+
   it('should not abort remaining patterns when one fails, and throw an aggregated error', async () => {
     const { runCtx, savedObjectsClient } = createRunContext();
 
