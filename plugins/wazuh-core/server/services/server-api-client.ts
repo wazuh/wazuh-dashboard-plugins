@@ -329,9 +329,9 @@ export class ServerAPIClient {
           : `Connection to [${host}] was rejected by the server. ` +
               `If the server requires SSL client certificates, configure "key", "cert", and "ca" for this host.`;
       case 'ECONNREFUSED':
-        return `Could not connect to [${host}]. Verify the server is running and the URL/port are correct.`;
+        return `Could not connect to the server API [${host}]. Verify the server is running and the URL/port are correct.`;
       case 'ENOTFOUND':
-        return `Could not resolve hostname [${host}]. Verify the URL is correct.`;
+        return `Could not resolve hostname [${host}]. The server may be stopped or unreachable: verify it is running and that the URL is correct.`;
       case 'UNABLE_TO_VERIFY_LEAF_SIGNATURE':
         return `SSL certificate verification failed for [${host}]. The server certificate may not be signed by the configured CA.`;
       case 'CERT_HAS_EXPIRED':
