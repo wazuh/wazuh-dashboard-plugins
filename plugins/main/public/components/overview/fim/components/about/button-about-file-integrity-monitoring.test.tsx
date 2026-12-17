@@ -24,10 +24,7 @@ describe('ButtonAboutFileIntegrityMonitoring', () => {
     expect(screen.getByRole('dialog')).toHaveTextContent('Baseline');
     [
       [/documentation/, 'index.html'],
-      [
-        /How to configure File Integrity Monitoring/,
-        'how-to-configure-fim.html',
-      ],
+      [/How to configure File Integrity Monitoring/, 'basic-settings.html'],
     ].forEach(([name, page]) =>
       expect(screen.getByRole('link', { name })).toHaveAttribute(
         'href',

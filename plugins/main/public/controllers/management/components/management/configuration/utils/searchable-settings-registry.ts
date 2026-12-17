@@ -340,7 +340,7 @@ const FIM_HELP: HelpLink[] = [
       },
     ),
     href: webDocumentationLink(
-      'user-manual/capabilities/file-integrity/how-to-configure-fim.html',
+      'user-manual/reference/ossec-conf/syscheck.html',
     ),
   },
 ];
