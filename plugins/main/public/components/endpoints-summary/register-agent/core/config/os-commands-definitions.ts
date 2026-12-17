@@ -17,6 +17,7 @@ import { IOSDefinition, tOptionalParams } from '../register-commands/types';
 import { PLUGIN_MAJOR_VERSION } from '../../../../../../common/constants';
 import {
   getWazuhStage,
+  hasStageInPackageName,
   isWazuhPreRelease,
 } from '../../../../../kibana-services';
 
@@ -52,7 +53,7 @@ type ILinuxOSTypes =
 /** Windows options **/
 export interface IWindowsOSTypes {
   name: 'WINDOWS';
-  architecture: 'MSI 32/64 bits';
+  architecture: 'MSI (x86_64 Windows)';
 }
 
 /** MacOS options **/
@@ -82,12 +83,12 @@ export type tOptionalParameters =
 
 /**
  * Build qualifier appended to the package filename.
- * Pre-release builds use the stage label (e.g. "beta2").
+ * Pre-release and release candidate builds use the stage label (e.g. "beta2", "rc3").
  * Production builds do not append any qualifier.
  * Evaluated lazily so the value from injectedMetadata is available.
  */
 const getPackageBuildQualifier = () =>
-  isWazuhPreRelease() ? `-${getWazuhStage()}` : '';
+  hasStageInPackageName() ? `-${getWazuhStage()}` : '';
 
 /**
  * Base URL for the package repository.
@@ -194,7 +195,7 @@ const windowsDefinition: IOSDefinition<IWindowsOSTypes, tOptionalParameters> = {
   name: 'WINDOWS',
   options: [
     {
-      architecture: 'MSI 32/64 bits',
+      architecture: 'MSI (x86_64 Windows)',
       packageName: props =>
         `wazuh-agent-${props.wazuhVersion}${getPackageBuildQualifier()}.msi`,
       urlPackage: props =>

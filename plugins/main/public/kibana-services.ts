@@ -138,3 +138,12 @@ export function getWazuhStage(): string {
 export function isWazuhPreRelease(): boolean {
   return /^(alpha|beta)/i.test(_wazuhBuildInfo.stage);
 }
+
+/**
+ * Returns true when the package file names carry the stage (e.g. "wazuh-agent-5.0.0-rc3.msi").
+ * Unlike isWazuhPreRelease, it includes the release candidates, which are published in the
+ * production repository but keep the stage in the file name.
+ */
+export function hasStageInPackageName(): boolean {
+  return /^(alpha|beta|rc)/i.test(_wazuhBuildInfo.stage);
+}
