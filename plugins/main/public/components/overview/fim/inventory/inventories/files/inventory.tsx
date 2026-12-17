@@ -7,6 +7,7 @@ import tableColumns from './table-columns';
 import managedFilters from './managed-filters';
 import { withFIMFilesDataSource } from '../../../common/hocs/validate-fim-states-index-pattern';
 import { InventoryDashboardTable } from '../../../../../common/dashboards';
+import { caseManagementDocumentDetailsTabs } from '../../../../../common/document-details/case-management';
 import {
   WAZUH_SAMPLE_FILE_INTEGRITY_MONITORING,
   FIM_FILES_INVENTORY_ID,
@@ -33,6 +34,7 @@ export const InventoryFIMFiles = compose(
           },
         ]}
         tableId='fim-files-inventory'
+        additionalDocumentDetailsTabs={caseManagementDocumentDetailsTabs}
         categoriesSampleData={[WAZUH_SAMPLE_FILE_INTEGRITY_MONITORING]}
       />
     </div>

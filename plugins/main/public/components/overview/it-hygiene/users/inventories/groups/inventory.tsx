@@ -7,6 +7,7 @@ import tableColumns from './table-columns';
 import managedFilters from './managed-filters';
 import { withSystemInventoryGroupsDataSource } from '../../../common/hocs/validate-system-inventory-index-pattern';
 import { InventoryDashboardTable } from '../../../../../common/dashboards';
+import { caseManagementDocumentDetailsTabs } from '../../../../../common/document-details/case-management';
 import {
   WAZUH_SAMPLE_INVENTORY_AGENT,
   IT_HYGIENE_GROUPS_INVENTORY_ID,
@@ -35,6 +36,7 @@ export const ITHygieneUsersInventoryGroups = compose(
           },
         ]}
         tableId='it-hygiene-inventory-groups'
+        additionalDocumentDetailsTabs={caseManagementDocumentDetailsTabs}
         categoriesSampleData={[WAZUH_SAMPLE_INVENTORY_AGENT]}
       />
     </div>

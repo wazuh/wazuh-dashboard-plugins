@@ -11,6 +11,7 @@ import {
 } from '../../../../common/data-source/pattern/sca';
 import { InventoryDashboardTable } from '../../../../common/dashboards';
 import { CheckDetails } from '../sca-check-details';
+import { caseManagementDocumentDetailsTabs } from '../../../../common/document-details/case-management';
 import { managedFilters, tableColumns } from './utils/index';
 import { withSCADataSource } from '../../hocs/validate-sca-states-index-pattern';
 import { withErrorBoundary } from '../../../../common/hocs';
@@ -53,7 +54,7 @@ export const SCAInventory: React.FC<{}> = compose(
       ]}
       tableId='sca-policies-inventory'
       categoriesSampleData={[WAZUH_SAMPLE_SECURITY_CONFIGURATION_ASSESSMENT]}
-      additionalDocumentDetailsTabs={({ document }) => [
+      additionalDocumentDetailsTabs={tabProps => [
         {
           id: 'sca-dashboard-tab',
           title: i18n.translate(
@@ -74,8 +75,11 @@ export const SCAInventory: React.FC<{}> = compose(
               defaultMessage: 'Check Details',
             },
           ),
-          content: <CheckDetails check={document?._source?.check} />,
+          content: <CheckDetails check={tabProps.document?._source?.check} />,
         },
+        ...(typeof caseManagementDocumentDetailsTabs === 'function'
+          ? caseManagementDocumentDetailsTabs(tabProps)
+          : caseManagementDocumentDetailsTabs),
       ]}
     />
   );
