@@ -79,7 +79,7 @@ For details about the task that provisions dashboard and visualization saved obj
 
 ### Indexer credentials rejected
 
-When the indexer rejects the credentials the dashboard uses (for example after the password of that indexer user changed), the checks that read or write saved objects fail and their detail says that the indexer rejected the credentials of the dashboard (HTTP status 401 or 403). Update the password in the dashboard keystore and restart the dashboard. The checks pass on their next scheduled run.
+When the indexer rejects the credentials the dashboard uses (for example after the password of that indexer user changed), the checks that read or write saved objects fail and their detail says that the indexer rejected the credentials of the dashboard (HTTP status 401). Update the password in the dashboard keystore and restart the dashboard. The checks pass on their next scheduled run. A 403 is not reported as rejected credentials: it is an authorization or block error (a missing permission or a blocked index), so the detail keeps the message of the indexer that names it.
 
 ### Server API rate limiting
 

@@ -7,11 +7,25 @@ describe('describeIndexerError', () => {
       'boom error',
       { message: 'Authentication Exception', output: { statusCode: 401 } },
     ],
-    ['forbidden', { message: 'Forbidden', statusCode: 403 }],
   ])('names the rejected credentials for a %s', (_name, error) => {
     expect(
       describeIndexerError(Object.assign(new Error(error.message), error)),
     ).toMatch(/rejected the credentials of the dashboard.*keystore/);
+  });
+
+  it('does not report a 403 as rejected credentials', () => {
+    const specific =
+      'security_exception: no permissions for [cluster:admin/opensearch/notifications/configs/get]';
+    expect(
+      describeIndexerError(
+        Object.assign(new Error(specific), { meta: { statusCode: 403 } }),
+      ),
+    ).toBe(specific);
+    const generic = describeIndexerError(
+      Object.assign(new Error('Forbidden'), { statusCode: 403 }),
+    );
+    expect(generic).toMatch(/denied the request.*lack a permission/);
+    expect(generic).not.toMatch(/keystore/);
   });
 
   it('gives the status when the client message is generic', () => {
