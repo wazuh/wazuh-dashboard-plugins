@@ -19,7 +19,7 @@ jest.mock('../../../../../kibana-services', () => ({
 }));
 
 const linux = { name: 'LINUX', architecture: 'DEB amd64' };
-const windows = { name: 'WINDOWS', architecture: 'MSI (x86_64 Windows)' };
+const windows = { name: 'WINDOWS', architecture: 'MSI x86_64' };
 const macos = { name: 'macOS', architecture: 'Intel' };
 
 describe('optionalParamsDefinitions - sslVerification', () => {
@@ -225,7 +225,7 @@ describe('local package signing key', () => {
       expect(keyUrls['RPM amd64']).toBe(keyUrl);
       expect(keyUrls['RPM aarch64']).toBe(keyUrl);
       expect(keyUrls['DEB amd64']).toBeUndefined();
-      expect(keyUrls['MSI (x86_64 Windows)']).toBeUndefined();
+      expect(keyUrls['MSI x86_64']).toBeUndefined();
     },
   );
 });

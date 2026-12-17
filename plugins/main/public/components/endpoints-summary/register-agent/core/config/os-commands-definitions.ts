@@ -53,7 +53,7 @@ type ILinuxOSTypes =
 /** Windows options **/
 export interface IWindowsOSTypes {
   name: 'WINDOWS';
-  architecture: 'MSI (x86_64 Windows)';
+  architecture: 'MSI x86_64';
 }
 
 /** MacOS options **/
@@ -195,7 +195,7 @@ const windowsDefinition: IOSDefinition<IWindowsOSTypes, tOptionalParameters> = {
   name: 'WINDOWS',
   options: [
     {
-      architecture: 'MSI (x86_64 Windows)',
+      architecture: 'MSI x86_64',
       packageName: props =>
         `wazuh-agent-${props.wazuhVersion}${getPackageBuildQualifier()}.msi`,
       urlPackage: props =>

@@ -21,7 +21,7 @@ export const OPERATING_SYSTEMS_OPTIONS: RegisterAgentData[] = [
     icon: darkMode ? WindowsDarkIcon : WindowsLightIcon,
     title: 'WINDOWS',
     hr: true,
-    architecture: ['MSI (x86_64 Windows)'],
+    architecture: ['MSI x86_64'],
   },
   {
     icon: darkMode ? MacDarkIcon : MacLightIcon,
