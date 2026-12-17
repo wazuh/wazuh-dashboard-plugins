@@ -7,10 +7,25 @@ interface PendingAgent {
 
 type Listener = () => void;
 
-let pendingAgents: PendingAgent[] = [];
+/* Kept in sessionStorage so a page reload keeps showing and polling the upgrades in progress. */
+const STORAGE_KEY = 'wz-pending-agent-upgrades';
+
+const loadPendingAgents = (): PendingAgent[] => {
+  try {
+    const stored = JSON.parse(
+      window.sessionStorage.getItem(STORAGE_KEY) || '[]',
+    );
+    return Array.isArray(stored) ? stored : [];
+  } catch {
+    return [];
+  }
+};
+
+let pendingAgents: PendingAgent[] = loadPendingAgents();
 let listeners: Listener[] = [];
 
 const notify = (): void => {
+  window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(pendingAgents));
   listeners.forEach(listener => listener());
 };
 
