@@ -72,6 +72,8 @@ import RestoreStateColumnsButton from '../../../../common/wazuh-discover/compone
 import managedFilters from './managed-filters';
 import DashboardRenderer from '../../../../common/dashboards/dashboard-renderer/dashboard-renderer';
 import { QueryErrorPrompt } from '../../../../common/query-error';
+import { useDisplayFieldFormats } from '../../../../common/dashboards/use-display-field-formats';
+import { vulnerabilitySeverityFieldFormats } from '../../common/severity-field-format';
 
 const InventoryVulsComponent = () => {
   const {
@@ -87,6 +89,10 @@ const InventoryVulsComponent = () => {
     DataSource: VulnerabilitiesDataSource,
     repository: new VulnerabilitiesDataSourceRepository(),
   });
+  useDisplayFieldFormats(
+    dataSource?.indexPattern,
+    vulnerabilitySeverityFieldFormats,
+  );
   const { searchBarProps, fingerprint } = useSearchBar({
     indexPattern: dataSource?.indexPattern as IndexPattern,
     filters,
@@ -282,7 +288,7 @@ const InventoryVulsComponent = () => {
               />
             ) : null}
             {!isDataSourceLoading && results?.hits?.total === 0 ? (
-              <DiscoverNoResults />
+              <DiscoverNoResults showLegacyAgentNotice />
             ) : null}
             {!isDataSourceLoading && results?.hits?.total > 0 ? (
               <div className='wz-dashboard-responsive'>

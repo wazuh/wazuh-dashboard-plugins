@@ -9,11 +9,22 @@ const mockFetchData = jest.fn();
 jest.mock('../../../../../kibana-services', () => ({
   ...jest.requireActual('../../../../../kibana-services'),
   getWazuhCorePlugin: () => ({ hooks: { useDockedSideNav: () => false } }),
+  getDataPlugin: () => ({
+    fieldFormats: {
+      getType: () => true,
+      register: jest.fn(),
+      getInstance: (id: string, params: unknown) => ({ id, params }),
+    },
+  }),
 }));
 jest.mock('../../../../common/data-source/hooks', () => ({
   useDataSource: () => ({
     dataSource: {
-      indexPattern: { title: 'wazuh-states-vulnerabilities*', fields: [] },
+      indexPattern: {
+        title: 'wazuh-states-vulnerabilities*',
+        fields: [],
+        fieldFormatMap: {},
+      },
     },
     filters: [],
     fetchFilters: [],

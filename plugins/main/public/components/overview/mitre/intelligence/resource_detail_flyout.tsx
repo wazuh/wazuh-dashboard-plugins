@@ -11,7 +11,7 @@
  * Find more information about this on the LICENSE file.
  */
 
-import React, { useRef, Fragment } from 'react';
+import React, { useCallback, useRef, Fragment } from 'react';
 import { i18n } from '@osd/i18n';
 import { MitreAttackResources } from './resources';
 import { ReferencesTable } from './resource_detail_references_table';
@@ -27,6 +27,12 @@ import {
 } from '@elastic/eui';
 import { Markdown } from '../../../common/util';
 import { WzFlyout } from '../../../common/flyouts';
+import NavigationService from '../../../../react-services/navigation-service';
+import {
+  ObsoleteCallout,
+  ReplacementItem,
+} from '../components/obsolete-object';
+import { isObsolete, MitreReplacement } from '../lib/obsolete-objects';
 
 interface DetailFlyoutType {
   details: any;
@@ -40,6 +46,19 @@ export const ModuleMitreAttackIntelligenceFlyout = ({
   onSelectResource,
 }: DetailFlyoutType) => {
   const startReference = useRef(null);
+
+  // Opens the object that replaces a revoked one, and keeps the URL on it
+  const onSelectReplacement = useCallback(
+    ({ resource, item }: MitreReplacement<ReplacementItem>) => {
+      NavigationService.getInstance().updateAndNavigateSearchParams({
+        tabRedirect: resource,
+        idToRedirect: item.external_id,
+        nameToRedirect: null,
+      });
+      onSelectResource(item);
+    },
+    [onSelectResource],
+  );
 
   return (
     <WzFlyout
@@ -57,6 +76,15 @@ export const ModuleMitreAttackIntelligenceFlyout = ({
       </EuiFlyoutHeader>
       <EuiFlyoutBody>
         <div ref={startReference}>
+          {isObsolete(details) && (
+            <>
+              <ObsoleteCallout
+                item={details}
+                onSelectReplacement={onSelectReplacement}
+              />
+              <EuiSpacer size='m' />
+            </>
+          )}
           <EuiFlexGroup>
             {MitreAttackResources[0].mitreFlyoutHeaderProperties.map(
               detailProperty => (

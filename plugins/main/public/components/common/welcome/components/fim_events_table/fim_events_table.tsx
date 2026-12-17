@@ -32,6 +32,11 @@ import { PinnedAgentManager } from '../../../../wz-agent-selector/wz-agent-selec
 import { withDataSourceFetch } from '../../../hocs';
 import { FIMDataSourceRepository, FIMDataSource } from '../../../data-source';
 import { formatUIDate } from '../../../../../react-services';
+import {
+  isLegacyAgent,
+  LegacyAgentBadge,
+  LegacyAgentUnavailable,
+} from '../../../legacy-agent';
 
 export function FimEventsTable({ agent }) {
   return (
@@ -40,11 +45,24 @@ export function FimEventsTable({ agent }) {
         <EuiFlexItem>
           <EuiFlexGroup responsive={false}>
             <EuiFlexItem>
-              <Typography level='section'>
-                {i18n.translate('wazuh.common.agentWelcomeFimTable.title', {
-                  defaultMessage: 'FIM: Recent files',
-                })}
-              </Typography>
+              <EuiFlexGroup
+                gutterSize='s'
+                alignItems='center'
+                responsive={false}
+              >
+                <EuiFlexItem grow={false}>
+                  <Typography level='section'>
+                    {i18n.translate('wazuh.common.agentWelcomeFimTable.title', {
+                      defaultMessage: 'FIM: Recent files',
+                    })}
+                  </Typography>
+                </EuiFlexItem>
+                {isLegacyAgent(agent) ? (
+                  <EuiFlexItem grow={false}>
+                    <LegacyAgentBadge />
+                  </EuiFlexItem>
+                ) : null}
+              </EuiFlexGroup>
             </EuiFlexItem>
             <EuiFlexItem grow={false}>
               <EuiToolTip
@@ -76,7 +94,11 @@ export function FimEventsTable({ agent }) {
             </EuiFlexItem>
           </EuiFlexGroup>
           <EuiSpacer size='m' />
-          <FimTable agent={agent} />
+          {isLegacyAgent(agent) ? (
+            <LegacyAgentUnavailable />
+          ) : (
+            <FimTable agent={agent} />
+          )}
         </EuiFlexItem>
       </EuiPanel>
     </EuiFlexItem>

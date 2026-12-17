@@ -4,6 +4,7 @@ import { EuiButton, EuiToolTip } from '@elastic/eui';
 import { getCore } from '../../plugin-services';
 import { requestCtiContentUpdate } from '../../services/cti-feed';
 import { withHttpErrorBodyMessage } from '../../../common/http-error';
+import { CTI_CONTENT_UPDATE_PRIVILEGE } from '../../../common/constants';
 
 export interface CheckForUpdatesButtonProps {
   /** Runs after a successful request; the button waits for it to settle. */
@@ -24,14 +25,19 @@ export interface CheckForUpdatesButtonProps {
   onUpdateRunning?: () => void;
 }
 
-/** The indexer answers 409 while a content update is already running. */
-function isUpdateAlreadyRunning(error: unknown): boolean {
+function hasHttpStatus(error: unknown, status: number): boolean {
   const { response, body } = (error ?? {}) as {
     response?: { status?: number };
     body?: { statusCode?: number };
   };
-  return response?.status === 409 || body?.statusCode === 409;
+  return response?.status === status || body?.statusCode === status;
 }
+
+/** The indexer answers 409 while a content update is already running. */
+const isUpdateAlreadyRunning = (error: unknown) => hasHttpStatus(error, 409);
+
+/** The indexer answers 403 when the user lacks the privilege to start an update. */
+const isMissingPrivilege = (error: unknown) => hasHttpStatus(error, 403);
 
 export const CheckForUpdatesButton: React.FC<CheckForUpdatesButtonProps> = ({
   onRequested,
@@ -71,12 +77,28 @@ export const CheckForUpdatesButton: React.FC<CheckForUpdatesButtonProps> = ({
         await onRequested();
         return;
       }
-      toasts.addError(withHttpErrorBodyMessage(error), {
-        title: i18n.translate(
-          'wazuhCheckUpdates.ctiFeed.checkForUpdatesButton.errorToastTitle',
-          { defaultMessage: 'Could not check for updates' },
-        ),
-      });
+      const errorTitle = i18n.translate(
+        'wazuhCheckUpdates.ctiFeed.checkForUpdatesButton.errorToastTitle',
+        { defaultMessage: 'Could not check for updates' },
+      );
+      // A missing privilege is not a fault to debug: say who can do it, with no
+      // exception or stack trace.
+      if (isMissingPrivilege(error)) {
+        toasts.addDanger({
+          title: errorTitle,
+          text: i18n.translate(
+            'wazuhCheckUpdates.ctiFeed.checkForUpdatesButton.missingPrivilegeText',
+            {
+              defaultMessage:
+                'Your user cannot start a CTI content update. Use a user with the all_access role, or ask your administrator for a role that holds the {privilege} privilege.',
+              values: { privilege: CTI_CONTENT_UPDATE_PRIVILEGE },
+            },
+          ),
+          'data-test-subj': 'ctiFeedCheckForUpdatesMissingPrivilege',
+        });
+        return;
+      }
+      toasts.addError(withHttpErrorBodyMessage(error), { title: errorTitle });
     } finally {
       setRequesting(false);
     }

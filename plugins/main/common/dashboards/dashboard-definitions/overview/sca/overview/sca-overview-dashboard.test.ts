@@ -85,6 +85,10 @@ describe('SCA overview dashboard definition', () => {
       expect(scoreMark.encode.update.x.signal).toBe('width / 2');
     });
 
+    it('is announced by what it shows instead of the default name of the library', () => {
+      expect(spec.description).toBe('Configuration assessment score');
+    });
+
     it('keeps the caption below the score', () => {
       expect(captionMark.encode.update.y.signal).toContain(
         scoreMark.encode.update.fontSize.signal,

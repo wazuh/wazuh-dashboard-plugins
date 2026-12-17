@@ -9,7 +9,10 @@ jest.mock('../../plugin-services', () => ({
     },
   }),
   getWazuhCore: () => ({
-    utils: { formatUIDate: (date: string) => `formatted ${date}` },
+    utils: {
+      formatUIDate: (date: string) => `formatted ${date}`,
+      webDocumentationLink: (path: string) => `https://docs.test/5.0/${path}`,
+    },
   }),
 }));
 
@@ -101,6 +104,47 @@ describe('FeedSyncPanel', () => {
       .forEach(badge => expect(badge).toHaveTextContent('Up to date'));
   });
 
+  test('says the content of a new plan is coming, not that the feeds are up to date', () => {
+    renderPanel([consumer(), consumer({ type: 'cti:catalog:consumer:iocs' })], {
+      planChangePending: true,
+      planName: 'Professional',
+      updateInProgress: true,
+    });
+
+    expect(screen.getByTestId('ctiFeedSyncSummaryTitle')).toHaveTextContent(
+      'The Professional feed content is on its way',
+    );
+    expect(
+      screen.getByTestId('ctiFeedSyncPlanChangePending'),
+    ).toHaveTextContent('the lists below still show the Open Feed');
+  });
+
+  test('says the deployment goes back to the Open Feed when the new plan is public', () => {
+    renderPanel([consumer(), consumer({ type: 'cti:catalog:consumer:iocs' })], {
+      planChangePending: true,
+      planName: 'Open',
+      planIsPublic: true,
+    });
+
+    const notice = screen.getByTestId('ctiFeedSyncPlanChangePending');
+    expect(notice).toHaveTextContent('This deployment now has the Open Feed.');
+    expect(notice).toHaveTextContent(
+      'the lists below still show the Professional Feed',
+    );
+  });
+
+  test('shows the sync itself once the feeds switch to the new plan', () => {
+    renderPanel(
+      [consumer({ status: 'running', local_offset: 0, remote_offset: 50 })],
+      { planChangePending: true, planName: 'Professional' },
+    );
+
+    expect(screen.getByTestId('ctiFeedSyncSummaryTitle')).toHaveTextContent(
+      'Syncing new content',
+    );
+    expect(screen.queryByTestId('ctiFeedSyncPlanChangePending')).toBeNull();
+  });
+
   test('names the catalog each feed comes from', () => {
     renderPanel([
       consumer({ name: 'private-ruleset-5', is_public: false }),
@@ -109,11 +153,56 @@ describe('FeedSyncPanel', () => {
 
     expect(
       screen.getAllByTestId('ctiFeedCatalog').map(label => label.textContent),
-    ).toEqual(['Professional catalog', 'Open catalog']);
+    ).toEqual(['Professional Feed', 'Open Feed']);
   });
 
   test('says an update is in progress before any feed shows it', () => {
     renderPanel([consumer()], { updateInProgress: true });
+
+    expect(screen.getByTestId('ctiFeedSyncSummaryTitle')).toHaveTextContent(
+      'Content update in progress',
+    );
+  });
+
+  test('does not call the feeds up to date after a check that did not reach Wazuh CTI', () => {
+    renderPanel([consumer()], { checkNotRecorded: true });
+
+    expect(screen.getByTestId('ctiFeedSyncSummaryTitle')).toHaveTextContent(
+      'Could not check Wazuh CTI for new content',
+    );
+    expect(
+      screen.getByTestId('ctiFeedSyncSummaryDescription'),
+    ).toHaveTextContent('The feeds keep the content they already have.');
+  });
+
+  test('marks the panel when the scheduled synchronization is disabled', async () => {
+    renderPanel([consumer()], { scheduledSyncDisabled: true });
+
+    expect(screen.getByTestId('ctiFeedSyncSummaryTitle')).toHaveTextContent(
+      'All feeds are up to date',
+    );
+    const badge = screen.getByTestId('ctiFeedScheduledSyncDisabled');
+    expect(badge).toHaveTextContent('Scheduled sync off');
+
+    fireEvent.focus(badge);
+    expect(
+      await screen.findByText(/feeds get new content only when an update/),
+    ).toBeInTheDocument();
+  });
+
+  test('does not note the scheduled synchronization by default', () => {
+    renderPanel([consumer()]);
+
+    expect(
+      screen.queryByTestId('ctiFeedScheduledSyncDisabled'),
+    ).not.toBeInTheDocument();
+  });
+
+  test('lets an update known to be running lead over a check that did not reach Wazuh CTI', () => {
+    renderPanel([consumer()], {
+      checkNotRecorded: true,
+      updateInProgress: true,
+    });
 
     expect(screen.getByTestId('ctiFeedSyncSummaryTitle')).toHaveTextContent(
       'Content update in progress',
@@ -210,6 +299,18 @@ describe('FeedSyncPanel', () => {
       expect(ruleset).not.toHaveTextContent('Delivered');
       // The feed that is up to date keeps its counts.
       expect(iocs).toHaveTextContent('Delivered: 952,987 IOCs');
+    });
+
+    test('never shows a feed that is still behind as 100% synced', () => {
+      renderPanel([
+        consumer({ status: 'running', local_offset: 998, remote_offset: 1000 }),
+      ]);
+
+      expect(screen.getByTestId('ctiFeedSyncProgress')).toHaveAttribute(
+        'value',
+        '99',
+      );
+      expect(screen.getByText('99% synced')).toBeInTheDocument();
     });
 
     test('shows an indeterminate bar when the feed caught up but still runs', () => {

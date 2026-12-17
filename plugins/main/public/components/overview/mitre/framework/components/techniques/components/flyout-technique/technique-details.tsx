@@ -24,6 +24,8 @@ import {
 } from './lib/technique';
 import { goToIntelligence, IntelligenceResource } from './lib/navigation';
 import { TechniqueDescription } from './technique-description';
+import { ObsoleteCallout } from '../../../../../components/obsolete-object';
+import { isObsolete } from '../../../../../lib/obsolete-objects';
 
 const NAMES_SHOWN = 3;
 
@@ -315,16 +317,13 @@ export const TechniqueDetails = ({
 
   return (
     <>
-      {Boolean(technique.deprecated) && (
+      {isObsolete(technique) && (
         <>
-          <EuiCallOut
-            color='warning'
-            iconType='alert'
-            size='s'
-            title={i18n.translate(
-              'wazuh.mitreAttack.techniqueFlyout.details.deprecated',
-              { defaultMessage: 'This technique is deprecated.' },
-            )}
+          <ObsoleteCallout
+            item={technique}
+            onSelectReplacement={({ resource, item }) =>
+              goToIntelligence(resource, item.external_id)
+            }
           />
           <EuiSpacer size='m' />
         </>

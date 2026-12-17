@@ -145,7 +145,7 @@ const SyncStatusBadge: React.FC<{ consumer: CtiConsumer }> = ({ consumer }) => {
       );
     case 'syncing':
       return (
-        <EuiBadge color='warning' data-test-subj='ctiConsumerSyncStatus'>
+        <EuiBadge color='primary' data-test-subj='ctiConsumerSyncStatus'>
           {i18n.translate('wazuhCheckUpdates.ctiConsumers.syncStatus.syncing', {
             defaultMessage: 'Syncing',
           })}
@@ -277,7 +277,7 @@ export const CtiConsumersAccordion: React.FC = () => {
       buttonContent={i18n.translate(
         'wazuhCheckUpdates.ctiConsumers.accordion.title',
         {
-          defaultMessage: 'Consumers',
+          defaultMessage: 'Content',
         },
       )}
     >

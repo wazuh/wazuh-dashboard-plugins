@@ -2,7 +2,11 @@
 jest.mock('../../plugin-services', () => ({
   getCore: jest.fn(),
   getWazuhCore: () => ({
-    utils: { formatUIDate: (date: string) => `formatted ${date}` },
+    utils: {
+      formatUIDate: (date: string) => `formatted ${date}`,
+      webDocumentationLink: (urlPath: string) =>
+        `https://documentation.wazuh.com/5.0/${urlPath}`,
+    },
   }),
 }));
 
@@ -135,6 +139,19 @@ describe('CtiFeedApp', () => {
     expect(screen.queryByTestId('ctiRegistrationModal')).toBeNull();
   });
 
+  test('links the documentation at the end of the page description', async () => {
+    render(<CtiFeedApp />);
+    await settle();
+
+    const docsLink = screen.getByTestId('ctiFeedDocumentationLink');
+    expect(docsLink).toHaveTextContent('View documentation');
+    expect(docsLink).toHaveAttribute(
+      'href',
+      'https://documentation.wazuh.com/5.0/wazuh-cti/index.html',
+    );
+    expect(docsLink).toHaveAttribute('target', '_blank');
+  });
+
   test('refreshes the feeds and their content counts together', async () => {
     render(<CtiFeedApp />);
     await settle();
@@ -255,11 +272,11 @@ describe('CtiFeedApp', () => {
   });
 
   test('reports the server message of a failed update check', async () => {
-    const error = Object.assign(new Error('Forbidden'), {
+    const error = Object.assign(new Error('Service Unavailable'), {
       body: {
-        statusCode: 403,
-        error: 'Forbidden',
-        message: 'Could not update the CTI content: no permissions',
+        statusCode: 503,
+        error: 'Service Unavailable',
+        message: 'Could not update the CTI content: no indexer available',
       },
     });
     mockRequestUpdate.mockRejectedValue(error);
@@ -272,7 +289,7 @@ describe('CtiFeedApp', () => {
     const [reported, options] = mockAddError.mock.calls[0];
     expect(reported).toBeInstanceOf(Error);
     expect(reported.message).toBe(
-      'Could not update the CTI content: no permissions',
+      'Could not update the CTI content: no indexer available',
     );
     expect(reported.body).toBe(error.body);
     expect(options).toEqual({ title: 'Could not check for updates' });
@@ -328,7 +345,7 @@ describe('CtiFeedApp', () => {
       status: 200,
       message: {
         is_registered: true,
-        plan: { name: 'Professional', is_public: false },
+        plan: { name: 'Open', is_public: true },
       },
     });
     render(<CtiFeedApp />);
@@ -341,7 +358,7 @@ describe('CtiFeedApp', () => {
         status: 200,
         message: {
           is_registered: true,
-          plan: { name: 'Open', is_public: true },
+          plan: { name: 'Professional', is_public: false },
         },
       });
     });
@@ -349,8 +366,9 @@ describe('CtiFeedApp', () => {
     await waitFor(() => expect(mockFetchConsumers).toHaveBeenCalledTimes(2));
     // The change started an update: shown as running before any feed syncs.
     expect(screen.getByTestId('ctiFeedCheckForUpdatesButton')).toBeDisabled();
+    // The feeds still hold the Open catalog: the new plan's content is coming.
     expect(screen.getByTestId('ctiFeedSyncSummaryTitle')).toHaveTextContent(
-      'Content update in progress',
+      'The Professional feed content is on its way',
     );
   });
 
@@ -359,7 +377,7 @@ describe('CtiFeedApp', () => {
       status: 200,
       message: {
         is_registered: true,
-        plan: { name: 'Professional', is_public: false },
+        plan: { name: 'Open', is_public: true },
       },
     });
     render(<CtiFeedApp />);
@@ -373,7 +391,7 @@ describe('CtiFeedApp', () => {
         status: 200,
         message: {
           is_registered: true,
-          plan: { name: 'Professional', is_public: false },
+          plan: { name: 'Open', is_public: true },
         },
       });
     });

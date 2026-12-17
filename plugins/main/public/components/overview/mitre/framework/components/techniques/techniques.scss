@@ -1,0 +1,26 @@
+/* Content of a technique pill: the label truncates and the status and actions keep their size */
+.wz-mitre-technique {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  .wz-mitre-technique__label {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .wz-mitre-technique__text {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .wz-mitre-technique__aside {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+  }
+}

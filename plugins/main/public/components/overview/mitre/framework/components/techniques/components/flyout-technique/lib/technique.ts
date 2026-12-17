@@ -16,6 +16,8 @@ export type MitreTechnique = {
   created_time?: string;
   modified_time?: string;
   deprecated?: number;
+  // STIX ID of the technique that replaces a revoked one
+  revoked_by?: string | null;
   tactics?: string[];
   mitigations?: string[];
   groups?: string[];

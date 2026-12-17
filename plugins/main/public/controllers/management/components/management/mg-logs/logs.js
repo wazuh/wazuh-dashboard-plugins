@@ -42,6 +42,11 @@ import { UI_ERROR_SEVERITIES } from '../../../../../react-services/error-orchest
 import { getErrorOrchestrator } from '../../../../../react-services/common-services';
 import { WzFieldSearchDelay } from '../../../../../components/common/search';
 import { logs } from '../../../../../utils/applications';
+import NavigationService from '../../../../../react-services/navigation-service';
+import {
+  LOGS_NODE_PARAM,
+  LOGS_SEARCH_PARAM,
+} from '../../../../../components/server-readiness/logs-url';
 import { i18n } from '@osd/i18n';
 
 export default compose(
@@ -53,13 +58,17 @@ export default compose(
   class WzLogs extends Component {
     constructor(props) {
       super(props);
+      // Other views link here with a node and a search to start from.
+      const params = NavigationService.getInstance().getParams();
+      this.requestedNode = params.get(LOGS_NODE_PARAM) || '';
+      const requestedSearch = params.get(LOGS_SEARCH_PARAM) || '';
       this.state = {
         isCluster: false,
         selectedDaemon: '',
         logLevelSelect: '',
         descendingSort: false,
-        searchBarValue: '',
-        appliedSearch: '',
+        searchBarValue: requestedSearch,
+        appliedSearch: requestedSearch,
         logsList: '',
         isLoading: false,
         offset: 0,
@@ -253,8 +262,13 @@ export default compose(
           const masterNode = nodeListTmp.data.data.affected_items.find(
             item => item.type === 'master',
           );
+          const requestedNode = nodeListTmp.data.data.affected_items.find(
+            item => item.name === this.requestedNode,
+          );
           selectedNode =
-            masterNode?.name || nodeListTmp.data.data.affected_items[0].name;
+            requestedNode?.name ||
+            masterNode?.name ||
+            nodeListTmp.data.data.affected_items[0].name;
           return {
             nodeList,
             logsPath: `/cluster/${selectedNode}/logs`,
@@ -612,6 +626,7 @@ export default compose(
             <EuiFlexItem>
               <WzFieldSearchDelay
                 delay={500}
+                initialValue={this.state.searchBarValue}
                 onChange={this.onSearchBarChange}
                 onSearch={this.onSearchBarSearch}
                 placeholder={i18n.translate(

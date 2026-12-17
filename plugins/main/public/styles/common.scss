@@ -1675,3 +1675,9 @@ iframe.width-changed {
     }
   }
 }
+
+// Help icon next to a button group filter, centered on the 30px of the group.
+.button-group-filter__help {
+  height: 30px;
+  justify-content: center;
+}

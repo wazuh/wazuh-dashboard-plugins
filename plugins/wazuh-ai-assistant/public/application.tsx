@@ -32,6 +32,9 @@ type Tab = 'chat' | 'settings';
 const SETTINGS_PATH = '/settings';
 /** `?addProvider=true` on `#/settings`: set by the chat CTA, opens the create-provider flyout. */
 export const ADD_PROVIDER_PARAM = 'addProvider';
+/** `?editProvider=<id>` on `#/settings`: set by the chat's "Edit provider", opens that provider's
+ * form. */
+export const EDIT_PROVIDER_PARAM = 'editProvider';
 
 /** Unknown paths fall back to chat so a stale/mistyped deep link still lands somewhere usable. */
 export const routeFromPathname = (pathname: string): Tab =>
@@ -200,9 +203,12 @@ const App: React.FC<{
         <Route exact path={SETTINGS_PATH}>
           {({ match, location }: RouteChildrenProps) => {
             const isSettings = Boolean(match);
+            const searchParams = new URLSearchParams(location.search);
             const autoOpenCreateProvider =
-              isSettings &&
-              new URLSearchParams(location.search).has(ADD_PROVIDER_PARAM);
+              isSettings && searchParams.has(ADD_PROVIDER_PARAM);
+            const autoOpenEditProviderId =
+              (isSettings && searchParams.get(EDIT_PROVIDER_PARAM)) ||
+              undefined;
             // Flipped here rather than in an effect: this render only runs once the location has
             // already changed, so setting the ref during it needs no extra render to take effect.
             if (isSettings) {
@@ -280,6 +286,13 @@ const App: React.FC<{
                       // item) — reuses the SAME tab-switch helper the visible Settings tab click
                       // already goes through, rather than a second hardcoded `SETTINGS_PATH` push.
                       onManageProviders={() => navigateTo('settings')}
+                      onEditProvider={providerId =>
+                        history.push(
+                          `${SETTINGS_PATH}?${new URLSearchParams({
+                            [EDIT_PROVIDER_PARAM]: providerId,
+                          })}`,
+                        )
+                      }
                       onGeneratingChange={handleGeneratingChange}
                     />
                   </div>
@@ -307,6 +320,8 @@ const App: React.FC<{
                               : SETTINGS_PATH,
                           );
                         }}
+                        autoOpenEditProviderId={autoOpenEditProviderId}
+                        onAutoEditDone={() => history.replace(SETTINGS_PATH)}
                       />
                     </div>
                   )}
