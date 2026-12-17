@@ -1,4 +1,8 @@
-import { isWazuhPreRelease, setWazuhBuildInfo } from './kibana-services';
+import {
+  hasStageInPackageName,
+  isWazuhPreRelease,
+  setWazuhBuildInfo,
+} from './kibana-services';
 
 const setStage = (stage: string) =>
   setWazuhBuildInfo({ version: '5.0.0', revision: '01', stage });
@@ -33,4 +37,26 @@ describe('isWazuhPreRelease()', () => {
       },
     );
   });
+});
+
+describe('hasStageInPackageName()', () => {
+  afterEach(() => {
+    setWazuhBuildInfo({ version: '', revision: '01', stage: '' });
+  });
+
+  it.each([['alpha1'], ['beta2'], ['rc'], ['rc3'], ['RC1']])(
+    'stage "%s" should return true',
+    stage => {
+      setStage(stage);
+      expect(hasStageInPackageName()).toBe(true);
+    },
+  );
+
+  it.each([[''], ['stable'], ['unknown']])(
+    'stage "%s" should return false',
+    stage => {
+      setStage(stage);
+      expect(hasStageInPackageName()).toBe(false);
+    },
+  );
 });
