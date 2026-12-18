@@ -4,13 +4,13 @@ import { getErrorOrchestrator } from '../../../../react-services/common-services
 
 export const getJsonFromRule = (internalUserRules, rules, logicalOperator) => {
   const ruleObject: any = {};
-  const usersRulesArray = internalUserRules.map((item) => {
+  const usersRulesArray = internalUserRules.map(item => {
     const tmpRule = {};
     tmpRule[item.searchOperation] = {};
     tmpRule[item.searchOperation][item.user_field] = item.value;
     return tmpRule;
   });
-  const rulesArray = rules.map((item) => {
+  const rulesArray = rules.map(item => {
     const tmpRule = {};
     tmpRule[item.searchOperation] = {};
     tmpRule[item.searchOperation][item.user_field] = item.value;
@@ -43,10 +43,13 @@ export const getJsonFromRule = (internalUserRules, rules, logicalOperator) => {
   return ruleObject;
 };
 
-const formatRules = (rulesArray) => {
+const formatRules = rulesArray => {
   let wrongFormat = false;
   const tmpRules = rulesArray.map((item, idx) => {
-    if (Object.keys(item).length !== 1 || Array.isArray(item[Object.keys(item)[0]])) {
+    if (
+      Object.keys(item).length !== 1 ||
+      Array.isArray(item[Object.keys(item)[0]])
+    ) {
       wrongFormat = true;
     }
     const searchOperationTmp = Object.keys(item)[0];
@@ -56,7 +59,11 @@ const formatRules = (rulesArray) => {
     const userFieldTmp = Object.keys(item[searchOperationTmp])[0];
     const valueTmp = item[searchOperationTmp][userFieldTmp];
 
-    return { user_field: userFieldTmp, searchOperation: searchOperationTmp, value: valueTmp };
+    return {
+      user_field: userFieldTmp,
+      searchOperation: searchOperationTmp,
+      value: valueTmp,
+    };
   });
 
   return { tmpRules, wrongFormat };
@@ -66,23 +73,27 @@ const formatRules = (rulesArray) => {
 const INTERNAL_USER_FIELDS = ['user_name', 'username'];
 
 const hasInternalUsers = (rules, internalUsers) => {
-  return rules.every((rule) => {
+  return rules.every(rule => {
     return (
       INTERNAL_USER_FIELDS.includes(rule.user_field) &&
-      internalUsers.some((user) => user.user === rule.value)
+      internalUsers.some(user => user.user === rule.value)
     );
   });
 };
 
-const getFormatedRules = (rulesArray, internalUsers, topLevelOperator = 'OR') => {
+const getFormatedRules = (
+  rulesArray,
+  internalUsers,
+  topLevelOperator = 'OR',
+) => {
   let customRules = [];
   let internalUsersRules = [];
   let wrongFormat = false;
   let formatedRules;
   let logicalOperator;
 
-  const operatorsCount = rulesArray.filter((rule) =>
-    Array.isArray(rule[Object.keys(rule)[0]])
+  const operatorsCount = rulesArray.filter(rule =>
+    Array.isArray(rule[Object.keys(rule)[0]]),
   ).length;
   switch (operatorsCount) {
     case 0: // only custom rules or internal users
@@ -159,7 +170,11 @@ export const decodeJsonRule = (jsonRule, internalUsers) => {
       rulesArray = [ruleObject];
       logicalOperator = 'AND';
     }
-    const formatedRules = getFormatedRules(rulesArray, internalUsers, logicalOperator);
+    const formatedRules = getFormatedRules(
+      rulesArray,
+      internalUsers,
+      logicalOperator,
+    );
 
     return {
       customRules: formatedRules.customRules,
@@ -184,6 +199,6 @@ export const decodeJsonRule = (jsonRule, internalUsers) => {
   }
 };
 
-export const getSelectedUsersFromRules = (rules) => {
-  return rules.map((rule) => ({ label: rule.value, id: rule.value }));
+export const getSelectedUsersFromRules = rules => {
+  return rules.map(rule => ({ label: rule.value, id: rule.value }));
 };

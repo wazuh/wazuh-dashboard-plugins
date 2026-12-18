@@ -1,4 +1,8 @@
-import { decodeJsonRule, getJsonFromRule, getSelectedUsersFromRules } from './rule-editor.helper';
+import {
+  decodeJsonRule,
+  getJsonFromRule,
+  getSelectedUsersFromRules,
+} from './rule-editor.helper';
 const internalUsers = [{ user: 'admin' }, { user: 'test' }, { user: 'test2' }];
 
 const internalUsersRules = [
@@ -103,7 +107,13 @@ describe('Rule Editor Helper', () => {
         const json = JSON.stringify({ FIND: { backend_roles: 'admin' } });
         const result = decodeJsonRule(json, internalUsers);
         expect(result).toEqual({
-          customRules: [{ user_field: 'backend_roles', searchOperation: 'FIND', value: 'admin' }],
+          customRules: [
+            {
+              user_field: 'backend_roles',
+              searchOperation: 'FIND',
+              value: 'admin',
+            },
+          ],
           internalUsersRules: [],
           wrongFormat: false,
           logicalOperator: 'AND',
@@ -114,7 +124,10 @@ describe('Rule Editor Helper', () => {
     describe('Given an AND rule where every value matches an internal user name', () => {
       it('Should keep the AND operator and custom rules', () => {
         const json = JSON.stringify({
-          AND: [{ MATCH: { user_name: 'admin' } }, { MATCH: { backend_roles: 'admin' } }],
+          AND: [
+            { MATCH: { user_name: 'admin' } },
+            { MATCH: { backend_roles: 'admin' } },
+          ],
         });
         const result = decodeJsonRule(json, internalUsers);
         expect(result.internalUsersRules).toEqual([]);
@@ -162,7 +175,10 @@ describe('Rule Editor Helper', () => {
         const json = JSON.stringify({
           OR: [
             {
-              AND: [{ find: { user_name: 'wazuh' } }, { find: { user_email: 'wazuh@wauzh' } }],
+              AND: [
+                { find: { user_name: 'wazuh' } },
+                { find: { user_email: 'wazuh@wauzh' } },
+              ],
             },
           ],
         });
@@ -179,7 +195,10 @@ describe('Rule Editor Helper', () => {
               OR: [{ foo: { bar: 10 } }],
             },
             {
-              AND: [{ find: { user_name: 'wazuh' } }, { find: { user_email: 'wazuh@wauzh' } }],
+              AND: [
+                { find: { user_name: 'wazuh' } },
+                { find: { user_email: 'wazuh@wauzh' } },
+              ],
             },
           ],
         });
@@ -208,7 +227,11 @@ describe('Rule Editor Helper', () => {
 
     describe('Given an array of custom rules and an array of internal users rules', () => {
       it('Should retuns the correct Json object', () => {
-        const JsonObject = getJsonFromRule(internalUsersRules, customRules, 'AND');
+        const JsonObject = getJsonFromRule(
+          internalUsersRules,
+          customRules,
+          'AND',
+        );
 
         expect(JsonObject).toEqual(bothRulesJsonObject);
       });
@@ -329,7 +352,10 @@ describe('Rule Editor Helper', () => {
         ];
 
         const expectedValues = {
-          AND: [{ FIND: { user_name: 'wazuh' } }, { FIND: { user_name2: 'wazuh' } }],
+          AND: [
+            { FIND: { user_name: 'wazuh' } },
+            { FIND: { user_name2: 'wazuh' } },
+          ],
         };
 
         const currentData = getJsonFromRule(internalUsers, rules, 'AND');
@@ -354,7 +380,10 @@ describe('Rule Editor Helper', () => {
         ];
 
         const expectedValues = {
-          OR: [{ FIND: { user_name: 'wazuh' } }, { FIND: { user_name2: 'wazuh' } }],
+          OR: [
+            { FIND: { user_name: 'wazuh' } },
+            { FIND: { user_name2: 'wazuh' } },
+          ],
         };
 
         const currentData = getJsonFromRule(internalUsers, rules, 'OR');
@@ -380,7 +409,10 @@ describe('Rule Editor Helper', () => {
         const rules = [];
 
         const expectedValues = {
-          OR: [{ FIND: { user_name: 'Test_User' } }, { FIND: { user_name: 'admin' } }],
+          OR: [
+            { FIND: { user_name: 'Test_User' } },
+            { FIND: { user_name: 'admin' } },
+          ],
         };
 
         const currentData = getJsonFromRule(internalUsers, rules, 'AND');
