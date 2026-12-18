@@ -98,6 +98,42 @@ describe('Rule Editor Helper', () => {
       });
     });
 
+    describe('Given a rule whose value matches an internal user but the field is not the user name', () => {
+      it('Should keep it as a custom rule', () => {
+        const json = JSON.stringify({ FIND: { backend_roles: 'admin' } });
+        const result = decodeJsonRule(json, internalUsers);
+        expect(result).toEqual({
+          customRules: [{ user_field: 'backend_roles', searchOperation: 'FIND', value: 'admin' }],
+          internalUsersRules: [],
+          wrongFormat: false,
+          logicalOperator: 'AND',
+        });
+      });
+    });
+
+    describe('Given an AND rule where every value matches an internal user name', () => {
+      it('Should keep the AND operator and custom rules', () => {
+        const json = JSON.stringify({
+          AND: [{ MATCH: { user_name: 'admin' } }, { MATCH: { backend_roles: 'admin' } }],
+        });
+        const result = decodeJsonRule(json, internalUsers);
+        expect(result.internalUsersRules).toEqual([]);
+        expect(result.customRules).toHaveLength(2);
+        expect(result.logicalOperator).toEqual('AND');
+        expect(result.wrongFormat).toEqual(false);
+      });
+    });
+
+    describe('Given an AND of internal users and custom rules', () => {
+      it('Should not be represented as internal users (JSON editor is used)', () => {
+        const json = JSON.stringify({
+          AND: [{ OR: internalUsersRulesJsonObject.OR }, customRulesJsonObject],
+        });
+        const result = decodeJsonRule(json, internalUsers);
+        expect(result.wrongFormat).toEqual(true);
+      });
+    });
+
     describe('Given a Json  without initial operator', () => {
       it('Should return wrong format', () => {
         const json = JSON.stringify(customRulesJsonObject.AND);

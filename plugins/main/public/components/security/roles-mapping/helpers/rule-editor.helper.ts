@@ -62,13 +62,19 @@ const formatRules = (rulesArray) => {
   return { tmpRules, wrongFormat };
 };
 
+// Fields that identify the user name, depending on the security platform.
+const INTERNAL_USER_FIELDS = ['user_name', 'username'];
+
 const hasInternalUsers = (rules, internalUsers) => {
   return rules.every((rule) => {
-    return internalUsers.some((user) => user.user === rule.value);
+    return (
+      INTERNAL_USER_FIELDS.includes(rule.user_field) &&
+      internalUsers.some((user) => user.user === rule.value)
+    );
   });
 };
 
-const getFormatedRules = (rulesArray, internalUsers) => {
+const getFormatedRules = (rulesArray, internalUsers, topLevelOperator = 'OR') => {
   let customRules = [];
   let internalUsersRules = [];
   let wrongFormat = false;
@@ -81,7 +87,13 @@ const getFormatedRules = (rulesArray, internalUsers) => {
     case 0: // only custom rules or internal users
       formatedRules = formatRules(rulesArray);
       wrongFormat = formatedRules.wrongFormat;
-      if (!wrongFormat && hasInternalUsers(formatedRules.tmpRules, internalUsers)) {
+      // Internal users are always stored joined with OR, so a different
+      // top-level operator (e.g. AND) must be kept as custom rules.
+      if (
+        !wrongFormat &&
+        (topLevelOperator === 'OR' || rulesArray.length === 1) &&
+        hasInternalUsers(formatedRules.tmpRules, internalUsers)
+      ) {
         internalUsersRules = formatedRules.tmpRules;
       } else if (!wrongFormat) {
         customRules = formatedRules.tmpRules;
@@ -93,7 +105,14 @@ const getFormatedRules = (rulesArray, internalUsers) => {
       operator = Object.keys(rulesArray[0])[0];
       formatedRules = formatRules(rulesArray[0][operator]);
       wrongFormat = formatedRules.wrongFormat;
-      if (!wrongFormat && hasInternalUsers(formatedRules.tmpRules, internalUsers)) {
+      // Both groups are saved joined with OR, so any other layout can not be
+      // represented by the visual editor without changing the rule.
+      if (
+        !wrongFormat &&
+        topLevelOperator === 'OR' &&
+        operator === 'OR' &&
+        hasInternalUsers(formatedRules.tmpRules, internalUsers)
+      ) {
         internalUsersRules = formatedRules.tmpRules;
         customRules = formatedRules.tmpRules;
       } else {
@@ -139,7 +158,11 @@ export const decodeJsonRule = (jsonRule, internalUsers) => {
       rulesArray = [ruleObject];
       logicalOperator = 'AND';
     }
-    const formatedRules = getFormatedRules(rulesArray, internalUsers);
+    const formatedRules = getFormatedRules(
+      rulesArray,
+      internalUsers,
+      logicalOperator,
+    );
 
     return {
       customRules: formatedRules.customRules,
