@@ -81,8 +81,9 @@ const getFormatedRules = (rulesArray, internalUsers, topLevelOperator = 'OR') =>
   let formatedRules;
   let logicalOperator;
 
-  const operatorsCount = rulesArray.filter((rule) => Array.isArray(rule[Object.keys(rule)[0]]))
-    .length;
+  const operatorsCount = rulesArray.filter((rule) =>
+    Array.isArray(rule[Object.keys(rule)[0]])
+  ).length;
   switch (operatorsCount) {
     case 0: // only custom rules or internal users
       formatedRules = formatRules(rulesArray);
@@ -158,11 +159,7 @@ export const decodeJsonRule = (jsonRule, internalUsers) => {
       rulesArray = [ruleObject];
       logicalOperator = 'AND';
     }
-    const formatedRules = getFormatedRules(
-      rulesArray,
-      internalUsers,
-      logicalOperator,
-    );
+    const formatedRules = getFormatedRules(rulesArray, internalUsers, logicalOperator);
 
     return {
       customRules: formatedRules.customRules,
