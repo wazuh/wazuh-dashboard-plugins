@@ -31,11 +31,13 @@ import {
 } from './url-guard';
 import { InlineReasoningMarkupFilter } from './inline-reasoning-markup-filter';
 import { fetchWithTemperatureFallback } from './temperature-fallback';
+import { buildResponsesBody, readResponsesStream } from './openai-responses';
 import {
-  buildResponsesBody,
-  readResponsesStream,
-  usesOpenAiResponses,
-} from './openai-responses';
+  WireFormat,
+  fetchWithWireFormatFallback,
+  initialWireFormat,
+  wireFormatPath,
+} from './openai-wire-format';
 
 /** Per-index accumulation of a streamed `tool_calls` delta until the provider closes it out. */
 interface ToolCallAccumulator {
@@ -97,9 +99,10 @@ function extractExtras(
  * servers. Provider choice is transport only; the system prompt / message shape is the same
  * canonical ChatMessage[] regardless of who answers.
  *
- * OpenAI's own API is the exception to the wire format: it is called through `/responses`, because
- * its reasoning models reject function tools on `/chat/completions`. See openai-responses.ts. The
- * fetch path (URL guard, retries, temperature fallback) is shared by both formats.
+ * OpenAI's reasoning models reject function tools on `/chat/completions`, so their requests are
+ * sent to `/responses` instead: always on OpenAI's own API, and on any other endpoint once it
+ * returns that rejection. See openai-wire-format.ts and openai-responses.ts. The fetch path (URL
+ * guard, retries, temperature fallback) is shared by every format.
  */
 export class OpenAiCompatibleAdapter implements ProviderAdapter {
   async *chatStream(
@@ -108,24 +111,27 @@ export class OpenAiCompatibleAdapter implements ProviderAdapter {
     signal: AbortSignal,
     options?: ChatStreamOptions,
   ): AsyncIterable<ProviderStreamEvent> {
-    const responsesApi = usesOpenAiResponses(config.baseUrl);
-    const url = `${trimTrailingSlash(config.baseUrl)}/${
-      responsesApi ? 'responses' : 'chat/completions'
-    }`;
+    // Updated by the fetch below when the provider makes it change format, then read to pick the
+    // stream reader.
+    let wireFormat = initialWireFormat(config);
+    const urlFor = (format: WireFormat): string =>
+      `${trimTrailingSlash(config.baseUrl)}/${wireFormatPath(format)}`;
 
     // Fetch-time SSRF guard -- see server/providers/url-guard.ts for the full policy and
-    // why this must run here rather than only at settings.ts save time.
+    // why this must run here rather than only at settings.ts save time. Every format only changes
+    // the path under the same base URL, so checking one URL covers them all.
     try {
-      await assertProviderUrlAllowed(url);
+      await assertProviderUrlAllowed(urlFor(wireFormat));
     } catch (error) {
       yield { type: 'error', message: describeError(error) };
       return;
     }
 
     const buildBody = (
+      format: WireFormat,
       includeTemperature: boolean,
     ): Record<string, unknown> => {
-      if (responsesApi) {
+      if (format === 'responses') {
         return buildResponsesBody(
           config.model,
           messages,
@@ -162,11 +168,17 @@ export class OpenAiCompatibleAdapter implements ProviderAdapter {
         nextBody.tool_choice = toOpenAiToolChoice(options.toolChoice ?? 'auto');
         nextBody.parallel_tool_calls = false;
       }
+      if (format === 'chat-without-reasoning') {
+        nextBody.reasoning_effort = 'none';
+      }
       return nextBody;
     };
 
-    const doFetch = (requestBody: Record<string, unknown>): Promise<Response> =>
-      fetch(url, {
+    const doFetch = (
+      format: WireFormat,
+      requestBody: Record<string, unknown>,
+    ): Promise<Response> =>
+      fetch(urlFor(format), {
         method: 'POST',
         signal,
         redirect: PROVIDER_FETCH_REDIRECT_POLICY,
@@ -182,13 +194,23 @@ export class OpenAiCompatibleAdapter implements ProviderAdapter {
     const response = yield* fetchProviderWithRetry(
       // The `temperature`-rejection fallback lives in temperature-fallback.ts because the native
       // Anthropic adapter needs exactly the same recovery (see that module's doc comment), and the
-      // rejection cache is deliberately shared between the two.
-      () =>
-        fetchWithTemperatureFallback(
+      // rejection cache is deliberately shared between the two. The format fallback wraps it, so
+      // a model that rejects `temperature` gets that retry on whichever endpoint it ends up on.
+      async () => {
+        const result = await fetchWithWireFormatFallback(
           config,
-          options?.temperature,
-          includeTemperature => doFetch(buildBody(includeTemperature)),
-        ),
+          wireFormat,
+          format =>
+            fetchWithTemperatureFallback(
+              config,
+              options?.temperature,
+              includeTemperature =>
+                doFetch(format, buildBody(format, includeTemperature)),
+            ),
+        );
+        wireFormat = result.format;
+        return result.response;
+      },
       signal,
       // See server/providers/retry.ts's sanitizeProviderErrorBody doc comment for why the
       // exact configured key is passed through here.
@@ -197,7 +219,7 @@ export class OpenAiCompatibleAdapter implements ProviderAdapter {
     if (!response) {
       return;
     }
-    if (responsesApi) {
+    if (wireFormat === 'responses') {
       yield* readResponsesStream(response.body, signal, config.apiKey);
       return;
     }

@@ -30,13 +30,22 @@ internal tool-calling contract — no provider wire format leaks past the adapte
 | **OpenAI-compatible**  | OpenAI, Gemini, an AWS Bedrock gateway, Ollama, vLLM, LiteLLM, and any `/chat/completions`-style gateway | That service's own API root, for example `https://api.openai.com/v1`, `https://generativelanguage.googleapis.com/v1beta/openai`, or `http://localhost:11434/v1` for a local Ollama install. | `tools` + `tool_choice`, index-based streaming deltas, `parallel_tool_calls: false`.         |
 | **Anthropic (Claude)** | Anthropic's own API (Claude models)                                                                      | `https://api.anthropic.com` or compatible API                                                                                                                                               | `tool_use` content blocks + `input_json_delta` streaming, `disable_parallel_tool_use: true`. |
 
-With the **OpenAI-compatible** type, a base URL on OpenAI's own API (`api.openai.com`) is called
-through `/responses` instead of `/chat/completions`, for every model. OpenAI's reasoning models,
-such as the GPT-6 family, reject function tools on `/chat/completions`, so the assistant could not
-query data with them. The request is sent with `store: false`, so OpenAI keeps no copy of the
+OpenAI's reasoning models, such as the GPT-6 family, reject function tools on `/chat/completions`
+(HTTP 400 naming `reasoning_effort` and pointing to `/responses`), so the assistant could not
+query data with them. The **OpenAI-compatible** type handles this without any setting:
+
+- A base URL on OpenAI's own API (`api.openai.com`) is called through `/responses`, for every
+  model.
+- Any other endpoint, such as a gateway (LiteLLM, Azure OpenAI...) serving those models, is called
+  through `/chat/completions` as before. When it returns that rejection, the request is sent again
+  to the same base URL's `/responses`. If the endpoint has no `/responses` (HTTP 404, 405 or 501),
+  it is sent to `/chat/completions` with `reasoning_effort: "none"`: the model answers without
+  reasoning. The format that worked is remembered for that base URL and model until the dashboard
+  restarts, so only the first request pays for the rejected attempt.
+
+`/responses` requests are sent with `store: false`, so the provider keeps no copy of the
 conversation. The model's encrypted reasoning is sent back with each tool result within one answer
-and is not saved with the conversation. Every other OpenAI-compatible endpoint keeps
-`/chat/completions`. No setting changes: keep the base URL `https://api.openai.com/v1`.
+and is not saved with the conversation.
 
 A model with weak function-calling support is handled, not worked around. When a provider rejects
 the model's own malformed tool call (the OpenAI-compatible `tool_use_failed` shape),

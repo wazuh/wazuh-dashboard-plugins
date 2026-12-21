@@ -26,16 +26,13 @@ import { widenNumericTypes } from './wire-schema';
  * (HTTP 400, `param: "reasoning_effort"`, "use /v1/responses or set reasoning_effort to 'none'").
  * Measured on 2026-12-21 with the tool request the assistant sends: the GPT-6 family (sol, terra,
  * luna, astra) and gpt-5.6-sol fail, while gpt-5.5, gpt-5.4-mini and gpt-4.1-mini still accept it.
- * The failing set is not a model-name pattern, so the endpoint is chosen by host instead: every
+ * The failing set is not a model-name pattern, so the endpoint is not chosen by model name: every
  * model on OpenAI's own API uses `/responses`, which all of them accept with the same request
- * body, and every other endpoint (Gemini, Bedrock gateways, Ollama, vLLM, LiteLLM...) keeps
- * `/chat/completions`, the only format most of them implement.
- *
- * Turning reasoning off on Chat Completions (`reasoning_effort: 'none'`) would also avoid the 400,
- * but it degrades the model the user picked, so it is not used.
+ * body, and any other endpoint moves to `/responses` only after rejecting a request that way. See
+ * openai-wire-format.ts.
  */
 
-/** Host of OpenAI's own API. Only this host is known to serve `/responses`. */
+/** Host of OpenAI's own API, known to serve `/responses` for every model. */
 const OPENAI_API_HOST = 'api.openai.com';
 
 /**
