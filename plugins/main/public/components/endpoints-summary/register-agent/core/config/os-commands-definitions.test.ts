@@ -11,13 +11,15 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 
 let mockPreRelease = false;
+let mockStage = '';
 jest.mock('../../../../../kibana-services', () => ({
-  getWazuhStage: () => '',
+  getWazuhStage: () => mockStage,
   isWazuhPreRelease: () => mockPreRelease,
+  hasStageInPackageName: () => mockPreRelease || /^rc/i.test(mockStage),
 }));
 
 const linux = { name: 'LINUX', architecture: 'DEB amd64' };
-const windows = { name: 'WINDOWS', architecture: 'MSI 32/64 bits' };
+const windows = { name: 'WINDOWS', architecture: 'MSI x86_64' };
 const macos = { name: 'macOS', architecture: 'Intel' };
 
 describe('optionalParamsDefinitions - sslVerification', () => {
@@ -223,7 +225,7 @@ describe('local package signing key', () => {
       expect(keyUrls['RPM amd64']).toBe(keyUrl);
       expect(keyUrls['RPM aarch64']).toBe(keyUrl);
       expect(keyUrls['DEB amd64']).toBeUndefined();
-      expect(keyUrls['MSI 32/64 bits']).toBeUndefined();
+      expect(keyUrls['MSI x86_64']).toBeUndefined();
     },
   );
 });
@@ -254,4 +256,29 @@ describe('local package install commands', () => {
     expect(command).toContain("WAZUH_ENROLLMENT_TOKEN='token'");
     expect(command).not.toMatch(/https?:\/\//);
   });
+});
+
+describe('package file names', () => {
+  afterEach(() => {
+    mockPreRelease = false;
+    mockStage = '';
+  });
+
+  it.each([
+    [false, '', 'wazuh-agent-5.0.0.msi'],
+    [false, 'rc3', 'wazuh-agent-5.0.0-rc3.msi'],
+    [true, 'beta2', 'wazuh-agent-5.0.0-beta2.msi'],
+  ])(
+    'the Windows package of pre-release %p, stage "%s" is %s',
+    (preRelease, stage, expected) => {
+      mockPreRelease = preRelease;
+      mockStage = stage;
+      const [option] = osCommandsDefinitions.find(
+        ({ name }) => name === 'WINDOWS',
+      )!.options;
+      expect(option.packageName({ wazuhVersion: '5.0.0' } as never)).toBe(
+        expected,
+      );
+    },
+  );
 });

@@ -53,7 +53,7 @@ export const AgentStatus = ({
       style={style}
     >
       <ColumnWithStatusIcon
-        text={children || label.toLowerCase()}
+        text={children || label}
         color={agentStatusColorByAgentStatus(status)}
         tooltip={
           showLastKeepAlive ? (
@@ -62,7 +62,7 @@ export const AgentStatus = ({
                 <FormattedMessage
                   id='wazuh.endpointsSummary.agentStatus.connectionStatus'
                   defaultMessage='Connection status: {status}'
-                  values={{ status: <strong>{label.toLowerCase()}</strong> }}
+                  values={{ status: <strong>{label}</strong> }}
                 />
               </p>
               {lastKeepAlive && (
@@ -86,7 +86,7 @@ export const AgentStatus = ({
               )}
             </>
           ) : (
-            label.toLowerCase()
+            label
           )
         }
       />
@@ -94,7 +94,9 @@ export const AgentStatus = ({
         anchorClassName='wz-agent-icon-tip'
         aria-label={i18n.translate(
           'wazuh.endpointsSummary.agentStatus.descriptionAriaLabel',
-          { defaultMessage: 'Description' },
+          {
+            defaultMessage: 'Description',
+          },
         )}
         size='m'
         type='iInCircle'
@@ -114,7 +116,9 @@ export const AgentStatus = ({
                         statusCodeAgent?.STATUS_DESCRIPTION ??
                         i18n.translate(
                           'wazuh.endpointsSummary.agentStatus.withoutInformation',
-                          { defaultMessage: 'Without information' },
+                          {
+                            defaultMessage: 'Without information',
+                          },
                         ),
                     },
                   },
