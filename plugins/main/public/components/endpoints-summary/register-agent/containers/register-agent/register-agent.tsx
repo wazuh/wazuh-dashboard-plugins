@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import {
   EuiFlexGroup,
   EuiFlexItem,
-  EuiPanel,
   EuiTitle,
   EuiPage,
   EuiPageBody,
@@ -16,7 +15,6 @@ import { i18n } from '@osd/i18n';
 import { UI_LOGGER_LEVELS } from '../../../../../../common/constants';
 import { UI_ERROR_SEVERITIES } from '../../../../../react-services/error-orchestrator/types';
 import { ErrorHandler } from '../../../../../react-services/error-management';
-import './register-agent.scss';
 import { Steps } from '../steps/steps';
 import { InputForm } from '../../../../common/form';
 import { getGroups } from '../../services/register-agent-services';
@@ -51,7 +49,6 @@ import {
 import { compose } from 'redux';
 import { endpointSummary } from '../../../../../utils/applications';
 import { getWazuhCorePlugin } from '../../../../../kibana-services';
-import { getErrorOrchestrator } from '../../../../../react-services/common-services';
 import { nestedResolve } from '../../../../../services/resolves';
 import NavigationService from '../../../../../react-services/navigation-service';
 import { SECTIONS } from '../../../../../sections';
@@ -76,14 +73,15 @@ export const RegisterAgent = compose(
   ]),
 )(() => {
   const configuration = useSelector(
-    (state: { appConfig: { data: any } }) => state.appConfig.data,
+    (state: { appConfig: { data: Record<string, unknown> } }) =>
+      state.appConfig.data,
   );
   /* Reported by the address input, to warn about an address the manager would
   refuse. */
   const [certificateNames, setCertificateNames] = useState<string[]>([]);
   /* The settings forced in the configuration file prefill locked inputs. */
   const [serverEndpointOverrides] = useState(getServerEndpointOverrides);
-  const [wazuhVersion, setWazuhVersion] = useState('');
+  const [, setWazuhVersion] = useState('');
   const [loading, setLoading] = useState(false);
   const [groups, setGroups] = useState([]);
   const [enrollmentToken, setEnrollmentToken] =
@@ -317,7 +315,7 @@ export const RegisterAgent = compose(
         <EuiPageBody>
           <EuiFlexGroup>
             <EuiFlexItem>
-              <EuiPanel className='register-agent-wizard-container'>
+              <div className='register-agent-wizard-container'>
                 <EuiFlexGroup>
                   <EuiFlexItem>
                     <EuiFlexGroup>
@@ -381,7 +379,7 @@ export const RegisterAgent = compose(
                     />
                   </EuiFlexItem>
                 )}
-              </EuiPanel>
+              </div>
             </EuiFlexItem>
           </EuiFlexGroup>
         </EuiPageBody>

@@ -100,6 +100,12 @@ $registerAgentFormWidth: $registerAgentInputWidth * 2 + $registerAgentFormGutter
     margin-top: 12px;
   }
 
+  /* The page is the background: the progress indicator brings none of its
+  own. */
+  .euiStepsHorizontal {
+    background: transparent;
+  }
+
   .registerAgentStep--open {
     border-color: $euiColorPrimary;
   }
