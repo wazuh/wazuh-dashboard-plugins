@@ -99,7 +99,14 @@ const AdvancedOptions = ({
 
   return (
     <>
-      <EuiFlexGroup gutterSize='s' alignItems='center' responsive={false} wrap>
+      {/* Sits at the top right of the step, apart from its required inputs. */}
+      <EuiFlexGroup
+        gutterSize='s'
+        alignItems='center'
+        justifyContent='flexEnd'
+        responsive={false}
+        wrap
+      >
         <EuiFlexItem grow={false}>
           <EuiButton
             size='s'
@@ -138,6 +145,7 @@ const AdvancedOptions = ({
           <EuiFlexGroup
             gutterSize='xs'
             alignItems='center'
+            justifyContent='flexEnd'
             responsive={false}
             wrap
           >
