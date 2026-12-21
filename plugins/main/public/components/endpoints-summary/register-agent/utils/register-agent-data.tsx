@@ -31,50 +31,30 @@ export const OPERATING_SYSTEMS_OPTIONS: RegisterAgentData[] = [
   },
 ];
 
-export const SERVER_ADDRESS_TEXTS = [
+/* What each step is for, shown in the popover beside the step title. */
+export const SERVER_ADDRESS_DESCRIPTION = i18n.translate(
+  'wazuh.endpointsSummary.serverAddressStep.subtitle',
   {
-    title: i18n.translate('wazuh.endpointsSummary.serverAddressStep.title', {
-      defaultMessage: 'Server address',
-    }),
-    subtitle: i18n.translate(
-      'wazuh.endpointsSummary.serverAddressStep.subtitle',
-      {
-        defaultMessage:
-          'The agent reaches the server at a single endpoint built from an address, a port, and a path prefix. Only the address is required: the other two are under the advanced options, and left empty the agent falls back to its own defaults.',
-      },
-    ),
+    defaultMessage:
+      'The agent reaches the server at a single endpoint built from an address, a port, and a path prefix. Only the address is required: the other two are under the advanced options, and left empty the agent falls back to its own defaults.',
   },
-];
+);
 
-export const OPTIONAL_PARAMETERS_TEXT = [
+export const ENROLLMENT_TOKEN_DESCRIPTION = i18n.translate(
+  'wazuh.endpointsSummary.enrollmentTokenStep.subtitle',
   {
-    title: i18n.translate('wazuh.endpointsSummary.optionalSettingsStep.title', {
-      defaultMessage: 'Optional settings',
-    }),
-    subtitle: i18n.translate(
-      'wazuh.endpointsSummary.optionalSettingsStep.subtitleEnrollmentToken',
-      {
-        defaultMessage:
-          'The agent verifies the manager certificate by default, against the manager CA it fetches on first start and checks with the enrollment token. The deployment also uses the hostname as the agent name. Optionally, you can turn the verification off and use a different agent name in the fields below.',
-      },
-    ),
+    defaultMessage:
+      'The agent enrolls with a token that names this manager and pins its certificate authority. Generate one with the default 1 day lifetime, open the advanced options to set the lifetime and the number of enrollments yourself, or reuse a token kept from an earlier deployment.',
   },
-];
+);
 
-export const ENROLLMENT_TOKEN_TEXTS = [
+export const OPTIONAL_SETTINGS_DESCRIPTION = i18n.translate(
+  'wazuh.endpointsSummary.optionalSettingsStep.subtitleEnrollmentToken',
   {
-    title: i18n.translate('wazuh.endpointsSummary.enrollmentTokenStep.title', {
-      defaultMessage: 'Enrollment token',
-    }),
-    subtitle: i18n.translate(
-      'wazuh.endpointsSummary.enrollmentTokenStep.subtitle',
-      {
-        defaultMessage:
-          'The agent enrolls with a token that names this manager and pins its certificate authority. Generate one with the default 1 day lifetime, open the advanced options to set the lifetime and the number of enrollments yourself, or reuse a token kept from an earlier deployment.',
-      },
-    ),
+    defaultMessage:
+      'The agent verifies the manager certificate by default, against the manager CA it fetches on first start and checks with the enrollment token. The deployment also uses the hostname as the agent name. Optionally, you can turn the verification off and use a different agent name in the fields below.',
   },
-];
+);
 
 /* How a token request value in effect is listed beside the Advanced options
 button. Also used by the step summary once the token is generated. */

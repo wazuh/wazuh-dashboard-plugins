@@ -23,6 +23,9 @@ import {
   OPERATING_SYSTEMS_OPTIONS,
   TOKEN_REQUEST_FIELD_IN_USE,
   getServerEndpointInUse,
+  SERVER_ADDRESS_DESCRIPTION,
+  ENROLLMENT_TOKEN_DESCRIPTION,
+  OPTIONAL_SETTINGS_DESCRIPTION,
 } from '../../utils/register-agent-data';
 import {
   IParseRegisterFormValues,
@@ -168,21 +171,9 @@ const STEP_DESCRIPTIONS = [
         'Select the package to download and install on your system.',
     },
   ),
-  i18n.translate(
-    'wazuh.endpointsSummary.registerAgentSteps.serverAddressPending',
-    { defaultMessage: 'IP address or FQDN of the server.' },
-  ),
-  i18n.translate(
-    'wazuh.endpointsSummary.registerAgentSteps.enrollmentTokenPending',
-    { defaultMessage: 'Generate a new token or use an existing one.' },
-  ),
-  i18n.translate(
-    'wazuh.endpointsSummary.registerAgentSteps.optionalSettingsPending',
-    {
-      defaultMessage:
-        'Groups, agent name and certificate verification. Defaults are used if skipped.',
-    },
-  ),
+  SERVER_ADDRESS_DESCRIPTION,
+  ENROLLMENT_TOKEN_DESCRIPTION,
+  OPTIONAL_SETTINGS_DESCRIPTION,
   i18n.translate('wazuh.endpointsSummary.registerAgentSteps.commandsPending', {
     defaultMessage:
       'The install and start commands appear here once the enrollment token is ready.',
@@ -212,7 +203,7 @@ const StepInfo = ({ step }: { step: number }) => {
       closePopover={() => setIsOpen(false)}
       anchorPosition='rightCenter'
     >
-      <EuiText size='s' style={{ maxWidth: 300 }}>
+      <EuiText size='s' style={{ maxWidth: 400 }}>
         {STEP_DESCRIPTIONS[step]}
       </EuiText>
     </EuiPopover>

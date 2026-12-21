@@ -10,10 +10,7 @@ import {
 import { i18n } from '@osd/i18n';
 import { FormattedMessage } from '@osd/i18n/react';
 import React, { Fragment, useState } from 'react';
-import {
-  SERVER_ADDRESS_TEXTS,
-  getServerEndpointInUse,
-} from '../../utils/register-agent-data';
+import { getServerEndpointInUse } from '../../utils/register-agent-data';
 import { EnhancedFieldConfiguration } from '../../../../common/form/types';
 import { InputForm } from '../../../../common/form';
 import AdvancedOptions from '../advanced-options/advanced-options';
@@ -84,15 +81,6 @@ const ServerAddressInput = (props: ServerAddressInputProps) => {
   const closeServerAddress = () => setIsPopoverServerAddress(false);
   return (
     <Fragment>
-      <EuiFlexGroup gutterSize='s' wrap>
-        {SERVER_ADDRESS_TEXTS.map((data, index) => (
-          <EuiFlexItem key={index}>
-            <EuiText className='stepSubtitleServerAddress'>
-              {data.subtitle}
-            </EuiText>
-          </EuiFlexItem>
-        ))}
-      </EuiFlexGroup>
       <EuiFlexGroup wrap>
         <EuiFlexItem grow={true}>
           <InputForm

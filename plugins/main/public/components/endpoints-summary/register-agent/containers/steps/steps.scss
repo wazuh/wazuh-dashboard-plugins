@@ -17,24 +17,6 @@ $registerAgentFormWidth: $registerAgentInputWidth * 2 + $registerAgentFormGutter
     flex-direction: row;
   }
 
-  .stepSubtitleServerAddress {
-    font-style: normal;
-    font-weight: 400;
-    font-size: 14px;
-    line-height: 24px;
-    margin-bottom: 9px;
-    max-width: $registerAgentFormWidth;
-  }
-
-  .stepSubtitle {
-    font-style: normal;
-    font-weight: 400;
-    font-size: 14px;
-    line-height: 24px;
-    margin-bottom: 20px;
-    max-width: $registerAgentFormWidth;
-  }
-
   /* Caps the label, the control and the hint underneath together, so a row
   holding a single input is the same width as "Server address" instead of
   stretching across the panel, and the hint wraps under its own input rather

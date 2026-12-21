@@ -3,7 +3,6 @@ import { UseFormReturn } from '../../../../common/form/types';
 import {
   EuiFlexGroup,
   EuiFlexItem,
-  EuiText,
   EuiPopover,
   EuiButtonEmpty,
   EuiCallOut,
@@ -13,7 +12,6 @@ import {
 import { i18n } from '@osd/i18n';
 import { FormattedMessage } from '@osd/i18n/react';
 import { InputForm } from '../../../../common/form';
-import { OPTIONAL_PARAMETERS_TEXT } from '../../utils/register-agent-data';
 import { webDocumentationLink } from '../../../../../../common/services/web_documentation';
 import { PLUGIN_VERSION_SHORT } from '../../../../../../common/constants';
 import '../group-input/group-input.scss';
@@ -74,13 +72,6 @@ const OptionalsInputs = (props: OptionalsInputsProps) => {
 
   return (
     <Fragment>
-      <EuiFlexGroup gutterSize='s' wrap>
-        {OPTIONAL_PARAMETERS_TEXT.map((data, index) => (
-          <EuiFlexItem key={index}>
-            <EuiText className='stepSubtitle'>{data.subtitle}</EuiText>
-          </EuiFlexItem>
-        ))}
-      </EuiFlexGroup>
       {/* Enrollment authenticates one way, so TLS is the only thing that
       proves the endpoint is talking to the real manager. The switch carries its
       own label, so no form row label is passed here. */}

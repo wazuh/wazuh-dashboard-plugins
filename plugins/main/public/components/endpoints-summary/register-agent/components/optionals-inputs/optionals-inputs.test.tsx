@@ -35,13 +35,6 @@ const renderOptionals = () =>
   render(<OptionalsInputs formFields={formFields} />);
 
 describe('OptionalsInputs', () => {
-  it('explains the token bootstrap', () => {
-    renderOptionals();
-    expect(
-      screen.getByText(/checks with the enrollment token\. The deployment/),
-    ).toBeInTheDocument();
-  });
-
   /* The 5.0 installer ignores WAZUH_REGISTRATION_CA, so no CA path is asked. */
   it('offers no manager CA path', () => {
     renderOptionals();

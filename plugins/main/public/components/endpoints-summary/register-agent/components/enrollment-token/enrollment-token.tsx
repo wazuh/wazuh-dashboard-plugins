@@ -24,10 +24,7 @@ import { InputForm } from '../../../../common/form';
 import { WzButtonPermissionsModalConfirm } from '../../../../common/buttons';
 import AdvancedOptions from '../advanced-options/advanced-options';
 import ExistingTokenStatus from './existing-token-status';
-import {
-  ENROLLMENT_TOKEN_TEXTS,
-  TOKEN_REQUEST_FIELD_IN_USE,
-} from '../../utils/register-agent-data';
+import { TOKEN_REQUEST_FIELD_IN_USE } from '../../utils/register-agent-data';
 import {
   createEnrollmentToken,
   getEnrollmentTokens,
@@ -421,40 +418,33 @@ const EnrollmentTokenInput = ({
 
   return (
     <Fragment>
-      <EuiFlexGroup gutterSize='s' wrap>
-        {ENROLLMENT_TOKEN_TEXTS.map((data, index) => (
-          <EuiFlexItem key={index}>
-            <EuiText className='stepSubtitle'>
-              {data.subtitle}{' '}
-              <EuiToolTip
-                content={i18n.translate(
-                  'wazuh.endpointsSummary.enrollmentTokenInput.navigateTooltip',
-                  {
-                    defaultMessage: 'Navigate to {appTitle}',
-                    values: { appTitle: enrollmentTokens.title },
-                  },
-                )}
-              >
-                <EuiLink
-                  href={NavigationService.getInstance().getAppURL(
-                    enrollmentTokens.id,
-                  )}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  external
-                >
-                  {i18n.translate(
-                    'wazuh.endpointsSummary.enrollmentTokenInput.manageTokensLink',
-                    {
-                      defaultMessage: 'Manage the minted tokens',
-                    },
-                  )}
-                </EuiLink>
-              </EuiToolTip>
-            </EuiText>
-          </EuiFlexItem>
-        ))}
-      </EuiFlexGroup>
+      <EuiText size='s'>
+        <EuiToolTip
+          content={i18n.translate(
+            'wazuh.endpointsSummary.enrollmentTokenInput.navigateTooltip',
+            {
+              defaultMessage: 'Navigate to {appTitle}',
+              values: { appTitle: enrollmentTokens.title },
+            },
+          )}
+        >
+          <EuiLink
+            href={NavigationService.getInstance().getAppURL(
+              enrollmentTokens.id,
+            )}
+            target='_blank'
+            rel='noopener noreferrer'
+            external
+          >
+            {i18n.translate(
+              'wazuh.endpointsSummary.enrollmentTokenInput.manageTokensLink',
+              {
+                defaultMessage: 'Manage the minted tokens',
+              },
+            )}
+          </EuiLink>
+        </EuiToolTip>
+      </EuiText>
       <EuiSpacer size='s' />
       <EuiTabs size='s'>
         {/* An operator who cannot mint is offered only the stored token. */}
