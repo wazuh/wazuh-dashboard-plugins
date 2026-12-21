@@ -14,19 +14,19 @@ export const OPERATING_SYSTEMS_OPTIONS: RegisterAgentData[] = [
   {
     icon: darkMode ? LinuxDarkIcon : LinuxLightIcon,
     title: 'LINUX',
-    hr: true,
+    label: 'Linux',
     architecture: ['RPM amd64', 'RPM aarch64', 'DEB amd64', 'DEB aarch64'],
   },
   {
     icon: darkMode ? WindowsDarkIcon : WindowsLightIcon,
     title: 'WINDOWS',
-    hr: true,
+    label: 'Windows',
     architecture: ['MSI 32/64 bits'],
   },
   {
     icon: darkMode ? MacDarkIcon : MacLightIcon,
     title: 'macOS',
-    hr: true,
+    label: 'macOS',
     architecture: ['Intel', 'Apple silicon'],
   },
 ];

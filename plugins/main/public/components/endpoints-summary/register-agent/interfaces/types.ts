@@ -4,16 +4,9 @@ import { MintedEnrollmentToken } from '../../../../services/enrollment-tokens';
 interface RegisterAgentData {
   icon: string;
   title: tOperatingSystem['name'];
-  hr: boolean;
+  /* The name shown to the user; `title` is the key of its commands. */
+  label: string;
   architecture: tOperatingSystem['architecture'][];
-}
-
-interface CheckboxGroupComponentProps {
-  data: string[];
-  cardIndex: number;
-  selectedOption: string | undefined;
-  onOptionChange: (optionId: string) => void;
-  onChange: (id: string) => void;
 }
 
 /* The token the wizard deploys with: either one it just minted or one the
@@ -25,4 +18,4 @@ type EnrollmentToken =
   | ({ source: 'generated' } & MintedEnrollmentToken)
   | { source: 'existing'; token: string };
 
-export type { RegisterAgentData, CheckboxGroupComponentProps, EnrollmentToken };
+export type { RegisterAgentData, EnrollmentToken };

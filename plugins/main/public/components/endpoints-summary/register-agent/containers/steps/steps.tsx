@@ -613,7 +613,7 @@ export const Steps = ({
             {
               defaultMessage: '{os} · {architecture}',
               values: {
-                os: operatingSystem.title,
+                os: operatingSystem.label,
                 architecture: fields.operatingSystemSelection.value,
               },
             },
