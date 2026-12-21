@@ -17,8 +17,9 @@
 
 ### Fixed
 
-| Issue | Comment |
-| ----- | ------- |
+| Issue                                                                 | Comment                                                                                                  |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| [#9859](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9859) | Fixed the AI Assistant queries failing with HTTP 400 on OpenAI reasoning models such as the GPT-6 family |
 
 ## Prior versions
 

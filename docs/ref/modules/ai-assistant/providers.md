@@ -30,6 +30,14 @@ internal tool-calling contract — no provider wire format leaks past the adapte
 | **OpenAI-compatible**  | OpenAI, Gemini, an AWS Bedrock gateway, Ollama, vLLM, LiteLLM, and any `/chat/completions`-style gateway | That service's own API root, for example `https://api.openai.com/v1`, `https://generativelanguage.googleapis.com/v1beta/openai`, or `http://localhost:11434/v1` for a local Ollama install. | `tools` + `tool_choice`, index-based streaming deltas, `parallel_tool_calls: false`.         |
 | **Anthropic (Claude)** | Anthropic's own API (Claude models)                                                                      | `https://api.anthropic.com` or compatible API                                                                                                                                               | `tool_use` content blocks + `input_json_delta` streaming, `disable_parallel_tool_use: true`. |
 
+With the **OpenAI-compatible** type, a base URL on OpenAI's own API (`api.openai.com`) is called
+through `/responses` instead of `/chat/completions`, for every model. OpenAI's reasoning models,
+such as the GPT-6 family, reject function tools on `/chat/completions`, so the assistant could not
+query data with them. The request is sent with `store: false`, so OpenAI keeps no copy of the
+conversation. The model's encrypted reasoning is sent back with each tool result within one answer
+and is not saved with the conversation. Every other OpenAI-compatible endpoint keeps
+`/chat/completions`. No setting changes: keep the base URL `https://api.openai.com/v1`.
+
 A model with weak function-calling support is handled, not worked around. When a provider rejects
 the model's own malformed tool call (the OpenAI-compatible `tool_use_failed` shape),
 `server/providers/retry.ts` retries once and then ends the turn with a message naming the likely

@@ -31,6 +31,11 @@ import {
 } from './url-guard';
 import { InlineReasoningMarkupFilter } from './inline-reasoning-markup-filter';
 import { fetchWithTemperatureFallback } from './temperature-fallback';
+import {
+  buildResponsesBody,
+  readResponsesStream,
+  usesOpenAiResponses,
+} from './openai-responses';
 
 /** Per-index accumulation of a streamed `tool_calls` delta until the provider closes it out. */
 interface ToolCallAccumulator {
@@ -91,6 +96,10 @@ function extractExtras(
  * Google Gemini's OpenAI-compatible endpoint, Ollama, LM Studio, vLLM, and most local model
  * servers. Provider choice is transport only; the system prompt / message shape is the same
  * canonical ChatMessage[] regardless of who answers.
+ *
+ * OpenAI's own API is the exception to the wire format: it is called through `/responses`, because
+ * its reasoning models reject function tools on `/chat/completions`. See openai-responses.ts. The
+ * fetch path (URL guard, retries, temperature fallback) is shared by both formats.
  */
 export class OpenAiCompatibleAdapter implements ProviderAdapter {
   async *chatStream(
@@ -99,7 +108,10 @@ export class OpenAiCompatibleAdapter implements ProviderAdapter {
     signal: AbortSignal,
     options?: ChatStreamOptions,
   ): AsyncIterable<ProviderStreamEvent> {
-    const url = `${trimTrailingSlash(config.baseUrl)}/chat/completions`;
+    const responsesApi = usesOpenAiResponses(config.baseUrl);
+    const url = `${trimTrailingSlash(config.baseUrl)}/${
+      responsesApi ? 'responses' : 'chat/completions'
+    }`;
 
     // Fetch-time SSRF guard -- see server/providers/url-guard.ts for the full policy and
     // why this must run here rather than only at settings.ts save time.
@@ -113,6 +125,14 @@ export class OpenAiCompatibleAdapter implements ProviderAdapter {
     const buildBody = (
       includeTemperature: boolean,
     ): Record<string, unknown> => {
+      if (responsesApi) {
+        return buildResponsesBody(
+          config.model,
+          messages,
+          options,
+          includeTemperature,
+        );
+      }
       const nextBody: Record<string, unknown> = {
         model: config.model,
         stream: true,
@@ -175,6 +195,10 @@ export class OpenAiCompatibleAdapter implements ProviderAdapter {
       config.apiKey,
     );
     if (!response) {
+      return;
+    }
+    if (responsesApi) {
+      yield* readResponsesStream(response.body, signal, config.apiKey);
       return;
     }
 
