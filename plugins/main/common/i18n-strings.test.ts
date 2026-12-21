@@ -7,5 +7,6 @@ import { describeI18nStringsGate } from '../../wazuh-core/test/i18n/i18n-strings
 describeI18nStringsGate({
   pluginRoot: path.resolve(__dirname, '..'),
   idPrefix: 'wazuh',
+  catalogs: ['pl-PL.json'],
   minimumMessages: 150,
 });

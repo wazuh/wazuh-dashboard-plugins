@@ -220,6 +220,32 @@ describe('dashboard definition reader helpers', () => {
   });
 
   describe('readDashboardDefinitionFiles', () => {
+    it('uses Polish definitions only for pl-PL and falls back per dashboard', () => {
+      const folderPath = createTempDir();
+      const base = path.join(folderPath, 'first.ndjson');
+      const english = buildDashboard('first');
+      const polish = buildDashboard('first');
+      polish.attributes.title = 'Wykrywanie podatności';
+      fs.writeFileSync(base, JSON.stringify(english));
+      fs.writeFileSync(`${base}.pl-PL`, JSON.stringify(polish));
+      const second = buildDashboard('second');
+      fs.writeFileSync(
+        path.join(folderPath, 'second.ndjson'),
+        JSON.stringify(second),
+      );
+
+      expect(
+        readDashboardDefinitionFiles({ folderPath, locale: 'pl-PL' }).map(
+          definition => definition.dashboard,
+        ),
+      ).toEqual([polish, second]);
+      expect(
+        readDashboardDefinitionFiles({ folderPath, locale: 'en' }).map(
+          definition => definition.dashboard,
+        ),
+      ).toEqual([english, second]);
+    });
+
     it('loads definition files and keeps the file ordering sorted', () => {
       const root = createTempDir();
       const nested = path.join(root, 'nested');

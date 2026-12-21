@@ -196,7 +196,7 @@ async function ensureDashboardSavedObject(
 // ---------- Health check task creators ----------
 
 export const initializationTaskCreatorSavedObjectsForDashboardsAndVisualizations =
-  () => ({
+  (locale?: string) => ({
     name: HEALTH_CHECK_TASK_DASHBOARDS,
     async run(ctx: InitializationTaskRunContext) {
       try {
@@ -214,6 +214,7 @@ export const initializationTaskCreatorSavedObjectsForDashboardsAndVisualizations
         const dashboardsWithVisualizations = readDashboardDefinitionFiles({
           folderPath: DEFAULT_DEFINITIONS_FOLDER,
           extension: DEFAULT_EXTENSION,
+          locale,
         });
 
         const failures: { file: string; error: string }[] = [];

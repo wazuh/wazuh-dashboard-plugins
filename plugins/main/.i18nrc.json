@@ -1,5 +1,5 @@
 {
   "prefix": "wazuh",
   "paths": { "wazuh": "." },
-  "translations": []
+  "translations": ["translations/pl-PL.json"]
 }

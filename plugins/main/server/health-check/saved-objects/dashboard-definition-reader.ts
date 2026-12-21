@@ -16,6 +16,7 @@ export interface DashboardDefinitionFromFile {
 interface DashboardDefinitionReaderOptions {
   folderPath?: string;
   extension?: string;
+  locale?: string;
 }
 
 export function isDefinitionFile(filePath: string, extension: string) {
@@ -140,7 +141,15 @@ export const readDashboardDefinitionFiles = (
 
   const definitionFiles = collectDefinitionFiles(folderPath, extension).sort();
 
-  return definitionFiles.map(filePath =>
-    toDashboardDefinitionFromFile(filePath, parseDefinitionFile(filePath)),
-  );
+  return definitionFiles.map(filePath => {
+    const polishFilePath = `${filePath}.pl-PL`;
+    const definitionPath =
+      options.locale === 'pl-PL' && fs.existsSync(polishFilePath)
+        ? polishFilePath
+        : filePath;
+    return toDashboardDefinitionFromFile(
+      definitionPath,
+      parseDefinitionFile(definitionPath),
+    );
+  });
 };
