@@ -523,6 +523,7 @@ describe('EnrollmentTokenInput advanced options', () => {
     fireEvent.click(embedCaSwitch());
     expect(embedCaSwitch()).toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
     expect(screen.queryByText('Embed CA')).not.toBeInTheDocument();
     fireEvent.click(advancedOptionsToggle());
     expect(embedCaSwitch()).not.toBeChecked();

@@ -4,6 +4,7 @@ import {
   EuiBadge,
   EuiButton,
   EuiButtonEmpty,
+  EuiConfirmModal,
   EuiFlexGroup,
   EuiFlexItem,
   EuiFlyout,
@@ -67,6 +68,9 @@ const AdvancedOptions = ({
   children,
 }: AdvancedOptionsProps) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [isConfirmingClose, setIsConfirmingClose] = useState(false);
+  /* What the options were on open, to tell whether closing loses an edit. */
+  const savedOnOpen = useRef({ values: [] as unknown[], inUse: '' });
   const slot = useContext(AdvancedOptionsSlot);
   const restore = useRef<() => void>(() => {});
   /* The fields as they are now: the ones captured on open hold the old values. */
@@ -77,6 +81,7 @@ const AdvancedOptions = ({
 
   const open = () => {
     const savedValues = fields.map(field => field?.value);
+    savedOnOpen.current = { values: savedValues, inUse: JSON.stringify(inUse) };
     const restoreState = state?.save();
     restore.current = () => {
       currentFields.current.forEach((field, index) => {
@@ -91,7 +96,25 @@ const AdvancedOptions = ({
 
   const cancel = () => {
     restore.current();
+    setIsConfirmingClose(false);
     setIsOpen(false);
+  };
+
+  /* `inUse` also covers the values held outside the form fields. */
+  const hasChanges =
+    JSON.stringify(inUse) !== savedOnOpen.current.inUse ||
+    fields.some(
+      (field, index) => field?.value !== savedOnOpen.current.values[index],
+    );
+
+  /* Closing without Apply puts the values back, so an edit is confirmed
+  first rather than lost silently. */
+  const requestClose = () => {
+    if (hasChanges) {
+      setIsConfirmingClose(true);
+    } else {
+      cancel();
+    }
   };
 
   const reset = () => {
@@ -168,7 +191,7 @@ const AdvancedOptions = ({
         <EuiFlyout
           ownFocus
           size='s'
-          onClose={cancel}
+          onClose={requestClose}
           aria-labelledby={titleId}
           className='registerAgentAdvancedOptionsFlyout'
         >
@@ -211,7 +234,7 @@ const AdvancedOptions = ({
               <EuiFlexItem grow={false}>
                 <EuiFlexGroup gutterSize='s' responsive={false}>
                   <EuiFlexItem grow={false}>
-                    <EuiButtonEmpty onClick={cancel}>
+                    <EuiButtonEmpty onClick={requestClose}>
                       {i18n.translate(
                         'wazuh.endpointsSummary.advancedOptions.cancel',
                         { defaultMessage: 'Cancel' },
@@ -231,6 +254,37 @@ const AdvancedOptions = ({
             </EuiFlexGroup>
           </EuiFlyoutFooter>
         </EuiFlyout>
+      ) : null}
+      {isConfirmingClose ? (
+        <EuiConfirmModal
+          title={i18n.translate(
+            'wazuh.endpointsSummary.advancedOptions.discardTitle',
+            { defaultMessage: 'Discard the changes?' },
+          )}
+          onCancel={() => setIsConfirmingClose(false)}
+          onConfirm={cancel}
+          cancelButtonText={i18n.translate(
+            'wazuh.endpointsSummary.advancedOptions.keepEditing',
+            { defaultMessage: 'Keep editing' },
+          )}
+          confirmButtonText={i18n.translate(
+            'wazuh.endpointsSummary.advancedOptions.discardChanges',
+            { defaultMessage: 'Discard changes' },
+          )}
+          buttonColor='danger'
+          defaultFocusedButton='cancel'
+          data-test-subj='registerAgentAdvancedOptionsDiscardModal'
+        >
+          <p>
+            {i18n.translate(
+              'wazuh.endpointsSummary.advancedOptions.discardBody',
+              {
+                defaultMessage:
+                  'The changes to the advanced options were not applied. If you close the flyout, they are lost.',
+              },
+            )}
+          </p>
+        </EuiConfirmModal>
       ) : null}
     </>
   );

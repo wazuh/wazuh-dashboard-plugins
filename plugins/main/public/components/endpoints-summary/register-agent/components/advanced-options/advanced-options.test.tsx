@@ -111,12 +111,37 @@ describe('AdvancedOptions', () => {
       state: { save: () => restoreState, reset: jest.fn() },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByText('Discard the changes?')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
 
     expect(content()).not.toBeInTheDocument();
     expect(editedPort.onChange).toHaveBeenCalledWith({
       target: { value: '1514', checked: '1514' },
     });
     expect(restoreState).toHaveBeenCalled();
+  });
+
+  it('closes without asking when nothing was changed', () => {
+    renderSection();
+    fireEvent.click(openButton());
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByText('Discard the changes?')).not.toBeInTheDocument();
+    expect(content()).not.toBeInTheDocument();
+  });
+
+  it('keeps the flyout and the edit when the operator keeps editing', () => {
+    const { rerenderWith } = renderSection({ fields: [field()] });
+    fireEvent.click(openButton());
+    const editedPort = field({ value: '8443' });
+    rerenderWith({ fields: [editedPort], inUse: ['Port: 8443'] });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+
+    expect(screen.queryByText('Discard the changes?')).not.toBeInTheDocument();
+    expect(content()).toBeInTheDocument();
+    expect(editedPort.onChange).not.toHaveBeenCalled();
   });
 
   it('resets the fields to the values the page started with', () => {
