@@ -1,10 +1,7 @@
 import React from 'react';
-import { EuiButton, EuiCode, EuiSpacer } from '@elastic/eui';
+import { EuiCode, EuiSpacer } from '@elastic/eui';
 import { i18n } from '@osd/i18n';
 import { FormattedMessage } from '@osd/i18n/react';
-import useObservable from 'react-use/lib/useObservable';
-import { RedirectAppLinks } from '../../../../../../../src/plugins/opensearch_dashboards_react/public';
-import { getCore } from '../../../../kibana-services';
 import {
   TAB_VIEW_NAME_DASHBOARD,
   TAB_VIEW_NAME_RESPONSES,
@@ -13,42 +10,26 @@ import {
 import { DOCS_PATHS } from '../../../../../common/services/docs-paths';
 import { AboutFlyoutButton } from '../../../common/flyouts/about-flyout-button';
 import {
-  getCreateActiveResponseUrl,
-  isActiveResponsesRegistered,
-} from '../../../common/welcome/home-overview/utils/navigation';
-
-const NO_APPLICATIONS: ReadonlyMap<string, unknown> = new Map();
+  CreateActiveResponseButton,
+  useActiveResponsesRegistered,
+} from '../components/create-active-response-button';
 
 /**
  * Link to the form that creates an active response. It lives in the Active Responses app of the
  * `wazuh-dashboard-notifications` plugin, so it renders nothing when that app is not registered.
  */
-const CreateActiveResponseLink = () => {
-  const applications = useObservable(
-    getCore().application.applications$,
-    NO_APPLICATIONS,
-  );
-  if (!isActiveResponsesRegistered(applications)) {
-    return null;
-  }
-  return (
+const CreateActiveResponseLink = () =>
+  useActiveResponsesRegistered() ? (
     <>
       <EuiSpacer size='m' />
-      <RedirectAppLinks application={getCore().application}>
-        <EuiButton
-          size='s'
-          iconType='plusInCircle'
-          href={getCreateActiveResponseUrl()}
-          data-test-subj='wzAboutIncidentResponseCreateLink'
-        >
-          {i18n.translate('wazuh.incidentResponse.aboutFlyout.createLink', {
-            defaultMessage: 'Create active response',
-          })}
-        </EuiButton>
-      </RedirectAppLinks>
+      <CreateActiveResponseButton
+        label={i18n.translate('wazuh.incidentResponse.aboutFlyout.createLink', {
+          defaultMessage: 'Create active response',
+        })}
+        dataTestSubj='wzAboutIncidentResponseCreateLink'
+      />
     </>
-  );
-};
+  ) : null;
 
 export const ButtonAboutIncidentResponse = () => (
   <AboutFlyoutButton

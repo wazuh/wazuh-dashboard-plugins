@@ -130,6 +130,7 @@ import { DockerEmptyState } from '../../overview/docker/components/empty-state';
 import { SCAInventory, SCADashboard } from '../../overview/sca';
 import { ButtonAboutConfigurationAssessment } from '../../overview/sca/components/about/button-about-configuration-assessment';
 import { ButtonAboutIncidentResponse } from '../../overview/active-responses/about/button-about-incident-response';
+import { IncidentResponseEmptyState } from '../../overview/active-responses/components/incident-response-empty-state';
 import { ButtonAboutITHygiene } from '../../overview/it-hygiene/components/about/button-about-it-hygiene';
 import { ButtonAboutThreatHunting } from '../../overview/threat-hunting/components/about/button-about-threat-hunting';
 import { ButtonAboutVulnerabilityDetection } from '../../overview/vulnerabilities/components/about/button-about-vulnerability-detection';
@@ -831,6 +832,7 @@ export const ModulesDefaults = {
             DataSource={ActiveResponsesDataSource}
             DataSourceRepository={ActiveResponsesDataSourceRepository}
             categoriesSampleData={[WAZUH_SAMPLE_ACTIVE_RESPONSES]}
+            emptyState={<IncidentResponseEmptyState />}
             flyoutTitle={i18n.translate(
               'wazuh.common.moduleTabs.activeResponses.flyoutTitle',
               { defaultMessage: 'Active response details' },

@@ -78,7 +78,7 @@ const getPageIntro = () =>
 const getEnableIntegrationStep = () =>
   i18n.translate('wazuh.docker.emptyState.enableIntegration', {
     defaultMessage:
-      'Check that the docker integration is enabled, or that another integration generates Docker findings.',
+      'Check that the Docker integration is enabled, or that another integration generates Docker findings.',
   });
 
 const SetUpSteps = () => (

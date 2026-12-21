@@ -25,36 +25,77 @@ const SPACES_AND_ENABLED = {
   },
 };
 
-describe('fetchRulesCount', () => {
-  it('sums enabled pre-packaged (standard) + custom rules across two calls', async () => {
-    const post = jest
-      .fn()
-      .mockResolvedValueOnce({
-        ok: true,
-        response: { hits: { total: { value: 482 } } },
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        response: { hits: { total: { value: 18 } } },
-      });
-    asMock(getHttp).mockReturnValue({ post });
+const ok = (response: unknown) => ({ ok: true, response });
 
-    expect(await fetchRulesCount()).toBe(500);
-    expect(post).toHaveBeenCalledTimes(2);
-    const [route, standardOpts] = post.mock.calls[0];
-    const [, customOpts] = post.mock.calls[1];
+const integrationsHits = (...documents: Record<string, string[]>[]) =>
+  ok({
+    hits: { hits: documents.map(document => ({ _source: { document } })) },
+  });
+
+const CHILDREN_REQUEST = {
+  size: 10000,
+  _source: ['document.decoders', 'document.rules', 'document.kvdbs'],
+  query: SPACES_AND_ENABLED,
+};
+
+const withIds = (query: unknown, ids: string[]) => ({
+  bool: { filter: [query, { terms: { 'document.id': ids } }] },
+});
+
+/** Answers the integrations request with `children`, the rest with `counts`. */
+function mockRoutes(children: unknown, ...counts: unknown[]): jest.Mock {
+  const post = jest.fn((route: string) =>
+    Promise.resolve(
+      route === SECURITY_ANALYTICS_ROUTES.integrationsSearch
+        ? children
+        : counts.shift(),
+    ),
+  );
+  asMock(getHttp).mockReturnValue({ post });
+  return post;
+}
+
+const countCalls = (post: jest.Mock) =>
+  post.mock.calls.filter(
+    ([route]) => route !== SECURITY_ANALYTICS_ROUTES.integrationsSearch,
+  );
+
+describe('fetchRulesCount', () => {
+  it('sums the enabled rules of enabled integrations, standard + custom', async () => {
+    const post = mockRoutes(
+      integrationsHits({ rules: ['r1', 'r2'] }, { rules: ['r2', 'r3'] }),
+      ok({ hits: { total: { value: 2 } } }),
+      ok({ hits: { total: { value: 1 } } }),
+    );
+
+    expect(await fetchRulesCount()).toBe(3);
+    const [integrationsRoute, integrationsOpts] = post.mock.calls[0];
+    expect(integrationsRoute).toBe(
+      SECURITY_ANALYTICS_ROUTES.integrationsSearch,
+    );
+    expect(JSON.parse(integrationsOpts.body)).toEqual(CHILDREN_REQUEST);
+    const [[route, standardOpts], [, customOpts]] = countCalls(post);
     expect(route).toBe(SECURITY_ANALYTICS_ROUTES.rulesSearch);
     expect(standardOpts.query).toEqual({ prePackaged: true });
     expect(customOpts.query).toEqual({ prePackaged: false });
-    // Each call filters to enabled only (the space comes from prePackaged).
-    // Verified live: a bare `{ size: 0 }` throws `illegal_argument_exception`,
-    // so an explicit query is required.
-    const enabledQuery = {
+    // Deduplicated ids; the space comes from prePackaged.
+    const body = {
       size: 0,
-      query: { term: { 'document.enabled': true } },
+      query: withIds({ term: { 'document.enabled': true } }, [
+        'r1',
+        'r2',
+        'r3',
+      ]),
     };
-    expect(JSON.parse(standardOpts.body)).toEqual(enabledQuery);
-    expect(JSON.parse(customOpts.body)).toEqual(enabledQuery);
+    expect(JSON.parse(standardOpts.body)).toEqual(body);
+    expect(JSON.parse(customOpts.body)).toEqual(body);
+  });
+
+  it('is 0 without a request when no enabled integration lists rules', async () => {
+    const post = mockRoutes(integrationsHits({ decoders: ['d1'] }));
+
+    expect(await fetchRulesCount()).toBe(0);
+    expect(countCalls(post)).toHaveLength(0);
   });
 
   it('rethrows error', async () => {
@@ -86,24 +127,78 @@ describe('fetchRulesCount', () => {
 });
 
 describe('fetchDecodersCount', () => {
-  it('counts enabled decoders across both spaces, reading response.total', async () => {
-    const post = jest.fn().mockResolvedValue({
-      ok: true,
-      response: { total: 128, items: [] },
-    });
-    asMock(getHttp).mockReturnValue({ post });
+  it('counts the enabled decoders of enabled integrations, reading response.total', async () => {
+    const post = mockRoutes(
+      integrationsHits({ decoders: ['d1', 'd2'] }),
+      ok({ total: 2, items: [] }),
+    );
 
-    expect(await fetchDecodersCount()).toBe(128);
-    const [, options] = post.mock.calls[0];
+    expect(await fetchDecodersCount()).toBe(2);
+    const [[route, options]] = countCalls(post);
+    expect(route).toBe(SECURITY_ANALYTICS_ROUTES.decodersSearch);
     expect(JSON.parse(options.body)).toEqual({
       size: 0,
-      query: SPACES_AND_ENABLED,
+      query: withIds(SPACES_AND_ENABLED, ['d1', 'd2']),
     });
+  });
+
+  it('is 0 without a request when no enabled integration lists decoders', async () => {
+    const post = mockRoutes(integrationsHits());
+
+    expect(await fetchDecodersCount()).toBe(0);
+    expect(countCalls(post)).toHaveLength(0);
+  });
+});
+
+describe('integration children request', () => {
+  it('is shared by the counts that load together', async () => {
+    const post = mockRoutes(
+      integrationsHits({ decoders: ['d1'], rules: ['r1'], kvdbs: ['k1'] }),
+      ok({ total: 1, items: [] }),
+      ok({ hits: { total: 1 } }),
+      ok({ hits: { total: 1 } }),
+      ok({ hits: { total: 0 } }),
+    );
+
+    expect(
+      await Promise.all([
+        fetchDecodersCount(),
+        fetchKvdbsCount(),
+        fetchRulesCount(),
+      ]),
+    ).toEqual([1, 1, 1]);
+    const integrationCalls = post.mock.calls.filter(
+      ([route]) => route === SECURITY_ANALYTICS_ROUTES.integrationsSearch,
+    );
+    expect(integrationCalls).toHaveLength(1);
+  });
+
+  it('is sent again on the next load', async () => {
+    const post = mockRoutes(
+      integrationsHits({ decoders: ['d1'] }),
+      ok({ total: 1, items: [] }),
+      ok({ total: 1, items: [] }),
+    );
+
+    await fetchDecodersCount();
+    await fetchDecodersCount();
+    const integrationCalls = post.mock.calls.filter(
+      ([route]) => route === SECURITY_ANALYTICS_ROUTES.integrationsSearch,
+    );
+    expect(integrationCalls).toHaveLength(2);
+  });
+
+  it('fails the counts when it fails, and is retried next time', async () => {
+    const post = mockRoutes({ ok: false, error: 'boom' });
+
+    await expect(fetchKvdbsCount()).rejects.toThrow('boom');
+    post.mockResolvedValue(integrationsHits());
+    expect(await fetchKvdbsCount()).toBe(0);
   });
 });
 
 describe('fetchIntegrationsCount', () => {
-  it('counts enabled integrations across both spaces (body is the query), reading hits.total', async () => {
+  it('counts enabled integrations across both spaces, reading hits.total', async () => {
     const post = jest.fn().mockResolvedValue({
       ok: true,
       response: { hits: { total: 14 } },
@@ -114,7 +209,7 @@ describe('fetchIntegrationsCount', () => {
     const [, options] = post.mock.calls[0];
     expect(JSON.parse(options.body)).toEqual({
       size: 0,
-      ...SPACES_AND_ENABLED,
+      query: SPACES_AND_ENABLED,
     });
   });
 });
@@ -137,19 +232,18 @@ describe('fetchDetectorsCount', () => {
 });
 
 describe('fetchKvdbsCount', () => {
-  it('counts enabled KVDBs across both spaces, reading hits.total', async () => {
-    const post = jest.fn().mockResolvedValue({
-      ok: true,
-      response: { hits: { total: { value: 6 } } },
-    });
-    asMock(getHttp).mockReturnValue({ post });
+  it('counts the enabled KVDBs of enabled integrations, reading hits.total', async () => {
+    const post = mockRoutes(
+      integrationsHits({ kvdbs: ['k1'] }, { kvdbs: ['k2'] }),
+      ok({ hits: { total: { value: 2 } } }),
+    );
 
-    expect(await fetchKvdbsCount()).toBe(6);
-    const [route, options] = post.mock.calls[0];
+    expect(await fetchKvdbsCount()).toBe(2);
+    const [[route, options]] = countCalls(post);
     expect(route).toBe(SECURITY_ANALYTICS_ROUTES.kvdbsSearch);
     expect(JSON.parse(options.body)).toEqual({
       size: 0,
-      query: SPACES_AND_ENABLED,
+      query: withIds(SPACES_AND_ENABLED, ['k1', 'k2']),
     });
   });
 });
