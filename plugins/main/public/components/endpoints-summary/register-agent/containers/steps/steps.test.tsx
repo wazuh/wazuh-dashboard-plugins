@@ -179,7 +179,7 @@ describe('Steps', () => {
 
     /* The commands are built with the defaults of optional settings, so the
     token step leads straight to them. */
-    it('goes from the token step straight to the commands', () => {
+    it('goes through the optional settings on to the commands', () => {
       const { container } = renderSteps({
         canCreateEnrollmentToken: true,
         enrollmentToken: storedToken,
@@ -187,7 +187,9 @@ describe('Steps', () => {
       fireEvent.click(continueFrom(container, 1));
       fireEvent.click(continueFrom(container, 2));
       fireEvent.click(continueFrom(container, 3));
+      expect(isOpen(container, 4)).toBe(true);
 
+      fireEvent.click(continueFrom(container, 4));
       expect(isOpen(container, 5)).toBe(true);
       expect(isOpen(container, 4)).toBe(false);
       expect(step(container, 4)).toHaveTextContent('Default settings');
@@ -200,7 +202,7 @@ describe('Steps', () => {
         canCreateEnrollmentToken: true,
         enrollmentToken: storedToken,
       });
-      [1, 2, 3].forEach(number =>
+      [1, 2, 3, 4].forEach(number =>
         fireEvent.click(continueFrom(container, number)),
       );
 

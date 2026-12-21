@@ -569,12 +569,11 @@ export const Steps = ({
     setOpenStep(step);
   };
 
-  /* The token is all the commands need, so its step leads straight to them
-  and optional settings is left with its defaults. Once the commands were
-  reached, finishing an edit goes back to them, through any step the edit left
-  incomplete. */
+  /* The first time through, every step leads to the next one. Once the
+  commands were reached, finishing an edit goes back to them, through any step
+  the edit left incomplete. */
   const continueFrom = (step: number) => {
-    if (reachedStep >= COMMANDS || step === ENROLLMENT_TOKEN) {
+    if (reachedStep >= COMMANDS) {
       const incomplete = [SERVER_ADDRESS, ENROLLMENT_TOKEN].find(
         next => next > step && !stepIsComplete[next],
       );
