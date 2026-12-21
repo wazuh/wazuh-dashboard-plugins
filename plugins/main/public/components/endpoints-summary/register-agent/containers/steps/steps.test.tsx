@@ -215,5 +215,19 @@ describe('Steps', () => {
       fireEvent.click(continueFrom(container, 2));
       expect(isOpen(container, 5)).toBe(true);
     });
+
+    it('explains a step in the popover of its title', () => {
+      renderSteps({ canCreateEnrollmentToken: true, enrollmentToken: null });
+      expect(
+        screen.queryByText('IP address or FQDN of the server.'),
+      ).not.toBeInTheDocument();
+
+      fireEvent.click(
+        screen.getByRole('button', { name: 'About Server address' }),
+      );
+      expect(
+        screen.getByText('IP address or FQDN of the server.'),
+      ).toBeInTheDocument();
+    });
   });
 });

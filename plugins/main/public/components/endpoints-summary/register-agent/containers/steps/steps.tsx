@@ -8,7 +8,9 @@ import {
   EuiFlexGroup,
   EuiFlexItem,
   EuiPanel,
+  EuiPopover,
   EuiSpacer,
+  EuiButtonIcon,
   EuiIcon,
   EuiStepsHorizontal,
   EuiText,
@@ -157,9 +159,15 @@ const STEP_TITLES = [
   }),
 ];
 
-/* What a step that cannot be opened yet is for. */
-const STEP_PENDING_DESCRIPTIONS = [
-  '',
+/* What each step is for, shown in the popover of its title. */
+const STEP_DESCRIPTIONS = [
+  i18n.translate(
+    'wazuh.endpointsSummary.registerAgentSteps.osSelectionDescription',
+    {
+      defaultMessage:
+        'Select the package to download and install on your system.',
+    },
+  ),
   i18n.translate(
     'wazuh.endpointsSummary.registerAgentSteps.serverAddressPending',
     { defaultMessage: 'IP address or FQDN of the server.' },
@@ -180,6 +188,36 @@ const STEP_PENDING_DESCRIPTIONS = [
       'The install and start commands appear here once the enrollment token is ready.',
   }),
 ];
+
+const StepInfo = ({ step }: { step: number }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <EuiPopover
+      button={
+        <EuiButtonIcon
+          iconType='iInCircle'
+          color='text'
+          onClick={() => setIsOpen(open => !open)}
+          aria-label={i18n.translate(
+            'wazuh.endpointsSummary.registerAgentSteps.stepInfoAriaLabel',
+            {
+              defaultMessage: 'About {step}',
+              values: { step: STEP_TITLES[step] },
+            },
+          )}
+          data-test-subj={`registerAgentStepInfo${step + 1}`}
+        />
+      }
+      isOpen={isOpen}
+      closePopover={() => setIsOpen(false)}
+      anchorPosition='rightCenter'
+    >
+      <EuiText size='s' style={{ maxWidth: 300 }}>
+        {STEP_DESCRIPTIONS[step]}
+      </EuiText>
+    </EuiPopover>
+  );
+};
 
 interface IStepsProps {
   form: UseFormReturn;
@@ -675,19 +713,7 @@ export const Steps = ({
   ];
 
   const stepContents = [
-    <React.Fragment key='package'>
-      <EuiText size='s'>
-        {i18n.translate(
-          'wazuh.endpointsSummary.registerAgentSteps.osSelectionDescription',
-          {
-            defaultMessage:
-              'Select the package to download and install on your system.',
-          },
-        )}
-      </EuiText>
-      <EuiSpacer size='m' />
-      {osCard}
-    </React.Fragment>,
+    <React.Fragment key='package'>{osCard}</React.Fragment>,
     <ServerAddress
       key='serverAddress'
       formFields={{
@@ -756,7 +782,7 @@ export const Steps = ({
   );
 
   /* The folded line of a step that is not open: its summary and an Edit
-  button once it can be opened, or what it is for until then. */
+  button once it can be opened. */
   const stepHeader = (step: number) => {
     const isOpen = step === openStep;
     const canOpen = stepCanOpen(step);
@@ -798,11 +824,18 @@ export const Steps = ({
           </span>
         </EuiFlexItem>
         <EuiFlexItem grow={false} className='registerAgentStepTitle'>
-          <EuiTitle size='xs'>
-            <h3>{STEP_TITLES[step]}</h3>
-          </EuiTitle>
+          <EuiFlexGroup gutterSize='xs' alignItems='center' responsive={false}>
+            <EuiFlexItem grow={false}>
+              <EuiTitle size='xs'>
+                <h3>{STEP_TITLES[step]}</h3>
+              </EuiTitle>
+            </EuiFlexItem>
+            <EuiFlexItem grow={false}>
+              <StepInfo step={step} />
+            </EuiFlexItem>
+          </EuiFlexGroup>
         </EuiFlexItem>
-        {isOpen ? null : (
+        {isOpen || !canOpen ? null : (
           <EuiFlexItem>
             <EuiFlexGroup
               gutterSize='s'
@@ -812,16 +845,14 @@ export const Steps = ({
             >
               <EuiFlexItem grow={false}>
                 <EuiText size='s' color='subdued'>
-                  {canOpen ? summary.text : STEP_PENDING_DESCRIPTIONS[step]}
+                  {summary.text}
                 </EuiText>
               </EuiFlexItem>
-              {canOpen
-                ? summary.badges.map(badge => (
-                    <EuiFlexItem grow={false} key={badge}>
-                      <EuiBadge color='hollow'>{badge}</EuiBadge>
-                    </EuiFlexItem>
-                  ))
-                : null}
+              {summary.badges.map(badge => (
+                <EuiFlexItem grow={false} key={badge}>
+                  <EuiBadge color='hollow'>{badge}</EuiBadge>
+                </EuiFlexItem>
+              ))}
             </EuiFlexGroup>
           </EuiFlexItem>
         )}
