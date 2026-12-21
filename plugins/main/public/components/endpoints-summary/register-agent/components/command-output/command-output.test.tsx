@@ -11,7 +11,6 @@ const renderCommand = (showSecret?: boolean) =>
     <CommandOutput
       commandText={COMMAND}
       showCommand
-      onCopy={jest.fn()}
       os='LINUX'
       enrollmentToken='secret-token'
       showSecret={showSecret}

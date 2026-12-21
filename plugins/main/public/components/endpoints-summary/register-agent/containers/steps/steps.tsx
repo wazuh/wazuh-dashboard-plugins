@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   EuiBadge,
   EuiButton,
@@ -23,6 +23,7 @@ import { AdvancedOptionsSlot } from '../../components/advanced-options/advanced-
 import './steps.scss';
 import {
   OPERATING_SYSTEMS_OPTIONS,
+  TOKEN_REQUEST_FIELD_IN_USE,
   getServerEndpointInUse,
   SERVER_ADDRESS_DESCRIPTION,
   ENROLLMENT_TOKEN_DESCRIPTION,
@@ -175,10 +176,13 @@ const STEP_DESCRIPTIONS = [
   SERVER_ADDRESS_DESCRIPTION,
   ENROLLMENT_TOKEN_DESCRIPTION,
   OPTIONAL_SETTINGS_DESCRIPTION,
-  i18n.translate('wazuh.endpointsSummary.registerAgentSteps.commandsPending', {
-    defaultMessage:
-      'The install and start commands appear here once the enrollment token is ready.',
-  }),
+  i18n.translate(
+    'wazuh.endpointsSummary.registerAgentSteps.commandsDescription',
+    {
+      defaultMessage:
+        'Run these commands on the endpoint to install and start the agent. They are built from the previous steps and need an enrollment token.',
+    },
+  ),
 ];
 
 const StepInfo = ({ step }: { step: number }) => {
@@ -261,6 +265,16 @@ export const Steps = ({
   /* Where the open step's Advanced options button goes, beside its title. */
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
   const [reachedStep, setReachedStep] = useState(PACKAGE);
+  /* The control that changes the step is hidden with it, so the focus moves to
+  the title of the step that opens. */
+  const openStepTitle = useRef<HTMLHeadingElement>(null);
+  const previousOpenStep = useRef(openStep);
+  useEffect(() => {
+    if (previousOpenStep.current !== openStep) {
+      previousOpenStep.current = openStep;
+      openStepTitle.current?.focus();
+    }
+  }, [openStep]);
 
   const missingStepsMessage = missingStepsName?.length
     ? i18n.translate(
@@ -550,10 +564,17 @@ export const Steps = ({
   );
 
   const { fields } = form;
+  /* An invalid mint option withholds the commands even with a token already
+  generated, so it is fixed in its own step. */
+  const tokenOptionsHaveErrors =
+    enrollmentToken?.source === 'generated' &&
+    Object.keys(TOKEN_REQUEST_FIELD_IN_USE).some(name =>
+      Boolean(fields[name]?.error),
+    );
   const stepIsComplete = [
     getOSSelectorStepStatus(fields) === 'complete',
     getServerAddressStepStatus(fields) === 'complete',
-    Boolean(enrollmentToken),
+    Boolean(enrollmentToken) && !tokenOptionsHaveErrors,
     !fields.agentName?.error && !fields.agentGroups?.error,
     showsInstallCommand,
   ];
@@ -576,9 +597,11 @@ export const Steps = ({
   the edit left incomplete. */
   const continueFrom = (step: number) => {
     if (reachedStep >= COMMANDS) {
-      const incomplete = [SERVER_ADDRESS, ENROLLMENT_TOKEN].find(
-        next => next > step && !stepIsComplete[next],
-      );
+      const incomplete = [
+        SERVER_ADDRESS,
+        ENROLLMENT_TOKEN,
+        OPTIONAL_SETTINGS,
+      ].find(next => next > step && !stepIsComplete[next]);
       openStepAt(incomplete ?? COMMANDS);
     } else {
       openStepAt(step + 1);
@@ -686,12 +709,20 @@ export const Steps = ({
       ].filter(Boolean),
     },
     {
-      text: i18n.translate(
-        'wazuh.endpointsSummary.registerAgentSteps.commandsReadySummary',
-        {
-          defaultMessage: 'Commands ready. They update with your changes.',
-        },
-      ),
+      text: showsInstallCommand
+        ? i18n.translate(
+            'wazuh.endpointsSummary.registerAgentSteps.commandsReadySummary',
+            {
+              defaultMessage: 'Commands ready. They update with your changes.',
+            },
+          )
+        : i18n.translate(
+            'wazuh.endpointsSummary.registerAgentSteps.commandsBlockedSummary',
+            {
+              defaultMessage:
+                'Commands hidden until the fields with errors are fixed.',
+            },
+          ),
       badges: [],
     },
   ];
@@ -811,7 +842,7 @@ export const Steps = ({
           <EuiFlexGroup gutterSize='xs' alignItems='center' responsive={false}>
             <EuiFlexItem grow={false}>
               <EuiTitle size='xs'>
-                <h3>
+                <h3 ref={isOpen ? openStepTitle : undefined} tabIndex={-1}>
                   {/* The title opens the step, like its Edit button. */}
                   {!isOpen && canOpen ? (
                     <EuiLink

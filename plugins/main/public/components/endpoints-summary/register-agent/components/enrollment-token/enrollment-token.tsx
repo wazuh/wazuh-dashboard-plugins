@@ -405,8 +405,9 @@ const EnrollmentTokenInput = ({
       });
       const minted: EnrollmentToken = { ...token, source: 'generated', inUse };
       setGeneratedFor(mintedFor);
+      /* Handed to the wizard by the effect above, which checks that the endpoint
+      was not edited while the request was in flight. */
       setGeneratedToken(minted);
-      onEnrollmentTokenChange(minted);
       void findUnusedTokens(minted.id, generation);
     } catch (requestError) {
       /* Whatever the manager answered is shown as it wrote it. It is the
@@ -414,7 +415,6 @@ const EnrollmentTokenInput = ({
       certificate, and a second rule computed here would drift from the one it
       actually enforces. */
       setGeneratedToken(null);
-      onEnrollmentTokenChange(null);
       setError(
         requestError?.message ||
           i18n.translate(
@@ -872,7 +872,7 @@ const EnrollmentTokenInput = ({
                     'wazuh.endpointsSummary.enrollmentTokenInput.generatedDescription',
                     {
                       defaultMessage:
-                        'The token itself is returned once and cannot be retrieved again. It is not shown here: copy it, or the deployment command below, before leaving this page.',
+                        'The token itself is returned once and cannot be retrieved again. It is not shown here: copy it, or the deployment command of the last step, before leaving this page.',
                     },
                   )}
                 </p>

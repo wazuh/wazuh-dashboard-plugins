@@ -84,13 +84,15 @@ const commandOutputs = (container: HTMLElement) =>
 const renderSteps = ({
   canCreateEnrollmentToken,
   enrollmentToken,
+  fields = {},
 }: {
   canCreateEnrollmentToken: boolean;
   enrollmentToken: EnrollmentToken | null;
+  fields?: Record<string, unknown>;
 }) =>
   render(
     <Steps
-      form={form}
+      form={{ ...form, fields: { ...form.fields, ...fields } } as UseFormReturn}
       osCard={<div />}
       canCreateEnrollmentToken={canCreateEnrollmentToken}
       enrollmentToken={enrollmentToken}
@@ -246,6 +248,71 @@ describe('Steps', () => {
         fireEvent.click(continueFrom(container, number)),
       );
       expect(step(container, 3)).toHaveTextContent('Lifetime: 7d');
+    });
+
+    it('blocks the token step while an option of the generated token is invalid', () => {
+      const { container } = renderSteps({
+        canCreateEnrollmentToken: true,
+        enrollmentToken: {
+          source: 'generated',
+          token: 'abc',
+          id: 'token-1',
+          address: 'manager.example.com',
+          expires: '2026-12-22T04:38:02Z',
+        },
+        fields: {
+          enrollmentTokenTtl: { value: 'banana', error: 'Invalid lifetime' },
+        },
+      });
+      [1, 2].forEach(number =>
+        fireEvent.click(continueFrom(container, number)),
+      );
+      expect(continueFrom(container, 3)).toBeDisabled();
+    });
+
+    it('does not call the commands ready while a field has an error', () => {
+      const props = {
+        form,
+        osCard: <div />,
+        canCreateEnrollmentToken: true,
+        enrollmentToken: storedToken,
+        onEnrollmentTokenChange: jest.fn(),
+        certificateNames: [],
+      };
+      const { container, rerender } = render(<Steps {...props} />);
+      [1, 2, 3, 4].forEach(number =>
+        fireEvent.click(continueFrom(container, number)),
+      );
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Edit Optional settings' }),
+      );
+      expect(step(container, 5)).toHaveTextContent('Commands ready');
+
+      const agentName = { value: 'a', error: 'Too short' };
+      rerender(
+        <Steps
+          {...props}
+          form={
+            { ...form, fields: { ...form.fields, agentName } } as UseFormReturn
+          }
+        />,
+      );
+      expect(step(container, 5)).toHaveTextContent(
+        'Commands hidden until the fields with errors are fixed.',
+      );
+    });
+
+    it('moves the focus to the title of the step that opens', () => {
+      const { container } = renderSteps({
+        canCreateEnrollmentToken: true,
+        enrollmentToken: null,
+      });
+      expect(document.body).toHaveFocus();
+
+      fireEvent.click(continueFrom(container, 1));
+      expect(
+        screen.getByRole('heading', { name: 'Server address' }),
+      ).toHaveFocus();
     });
 
     it('opens a step from its title', () => {

@@ -131,7 +131,7 @@ const ExistingTokenStatus = ({
               'wazuh.endpointsSummary.enrollmentTokenInput.existingTokenStatus.unreadableDescription',
               {
                 defaultMessage:
-                  'Check that the whole token was pasted. The deployment command below uses the text as entered, and the manager will refuse it at enrollment if it is not a token it minted.',
+                  'Check that the whole token was pasted. The deployment command uses the text as entered, and the manager will refuse it at enrollment if it is not a token it minted.',
               },
             )}
           </p>
@@ -319,7 +319,7 @@ const ExistingTokenStatus = ({
             'wazuh.endpointsSummary.enrollmentTokenInput.existingTokenInUseDescription',
             {
               defaultMessage:
-                'The deployment command below installs the agent with this token. The manager checks the token again when the agent enrolls.',
+                'The deployment command installs the agent with this token. The manager checks the token again when the agent enrolls.',
             },
           )}
         </p>

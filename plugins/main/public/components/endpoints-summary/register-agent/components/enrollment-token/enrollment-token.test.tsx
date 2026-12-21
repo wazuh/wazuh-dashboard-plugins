@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  act,
   render,
   screen,
   fireEvent,
@@ -438,6 +439,33 @@ describe('EnrollmentTokenInput token source tabs', () => {
 
   /* Cancel in the server address flyout puts the endpoint back, and the token
   minted for it with it. */
+  it('does not hand over a token minted for an endpoint edited meanwhile', async () => {
+    let resolveMint: (token: typeof MINTED) => void = () => {};
+    createToken.mockReturnValue(
+      new Promise(resolve => {
+        resolveMint = resolve;
+      }),
+    );
+    const onTokenChange = jest.fn();
+    const harness = (port: string) => (
+      <Harness
+        formFields={buildFormFields({ serverPort: field(port) })}
+        initialToken={null}
+        onTokenChange={onTokenChange}
+      />
+    );
+    const { rerender } = render(harness(''));
+    fireEvent.click(generateButton());
+    rerender(harness('8443'));
+    await act(() => Promise.resolve(resolveMint(MINTED)));
+    expect(onTokenChange).not.toHaveBeenCalled();
+
+    rerender(harness(''));
+    expect(onTokenChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ source: 'generated', token: 'abc' }),
+    );
+  });
+
   it('sets the token aside while the endpoint differs from the one it was minted for', async () => {
     createToken.mockResolvedValue(MINTED);
     const onTokenChange = jest.fn();
