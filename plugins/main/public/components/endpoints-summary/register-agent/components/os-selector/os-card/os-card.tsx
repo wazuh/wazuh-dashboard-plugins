@@ -23,7 +23,7 @@ interface Props {
 export const OsCard = ({ onChange, value }: Props) => {
   return (
     <div data-testid='os-card'>
-      <EuiFlexGroup gutterSize='m' wrap className='osCards'>
+      <EuiFlexGroup gutterSize='m' wrap>
         {OPERATING_SYSTEMS_OPTIONS.map((data, index) => (
           <EuiFlexItem key={index}>
             <EuiCard
