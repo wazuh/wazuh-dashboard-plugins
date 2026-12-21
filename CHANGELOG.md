@@ -20,6 +20,7 @@
 | Issue                                                                 | Comment                                                                                                                                                                                                            |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [#9842](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9842) | Fixed the Edit user flyout reporting success when the server API refused a change, aligned the Create user and Edit user password rule with the server API, and reported failed policy removals in the role flyout |
+| [#9804](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9804) | Fixed the title of the PDF from Generate report, now the name of the app instead of "Dashboard reports"                                                                                                            |
 
 ## Prior versions
 
