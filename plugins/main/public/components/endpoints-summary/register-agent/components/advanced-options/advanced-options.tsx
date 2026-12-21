@@ -103,6 +103,8 @@ const AdvancedOptions = ({
     state?.reset();
   };
 
+  /* The values in use, the step status and the button share one line, so
+  setting an option never pushes the step's content down. */
   const buttonGroup = (
     <EuiFlexGroup
       gutterSize='s'
@@ -111,18 +113,20 @@ const AdvancedOptions = ({
       responsive={false}
       wrap
     >
-      <EuiFlexItem grow={false}>
-        <EuiButton
-          size='s'
-          iconType='controlsHorizontal'
-          onClick={open}
-          data-test-subj='registerAgentAdvancedOptionsButton'
-        >
-          {i18n.translate('wazuh.endpointsSummary.advancedOptions.button', {
-            defaultMessage: 'Advanced options',
-          })}
-        </EuiButton>
-      </EuiFlexItem>
+      {inUse.length ? (
+        <EuiFlexItem grow={false}>
+          <EuiText size='xs' color='subdued'>
+            {i18n.translate('wazuh.endpointsSummary.advancedOptions.inUse', {
+              defaultMessage: 'Advanced options in use:',
+            })}
+          </EuiText>
+        </EuiFlexItem>
+      ) : null}
+      {inUse.map(value => (
+        <EuiFlexItem grow={false} key={value}>
+          <EuiBadge color='hollow'>{value}</EuiBadge>
+        </EuiFlexItem>
+      ))}
       {hasError || inUse.length ? (
         <EuiFlexItem grow={false}>
           {hasError ? (
@@ -142,39 +146,24 @@ const AdvancedOptions = ({
           )}
         </EuiFlexItem>
       ) : null}
+      <EuiFlexItem grow={false}>
+        <EuiButton
+          size='s'
+          iconType='controlsHorizontal'
+          onClick={open}
+          data-test-subj='registerAgentAdvancedOptionsButton'
+        >
+          {i18n.translate('wazuh.endpointsSummary.advancedOptions.button', {
+            defaultMessage: 'Advanced options',
+          })}
+        </EuiButton>
+      </EuiFlexItem>
     </EuiFlexGroup>
   );
-  const button = slot ? createPortal(buttonGroup, slot) : buttonGroup;
 
   return (
     <>
-      {button}
-      {inUse.length ? (
-        <>
-          {slot ? null : <EuiSpacer size='s' />}
-          <EuiFlexGroup
-            gutterSize='xs'
-            alignItems='center'
-            justifyContent='flexEnd'
-            responsive={false}
-            wrap
-          >
-            <EuiFlexItem grow={false}>
-              <EuiText size='xs' color='subdued'>
-                {i18n.translate(
-                  'wazuh.endpointsSummary.advancedOptions.inUse',
-                  { defaultMessage: 'Advanced options in use:' },
-                )}
-              </EuiText>
-            </EuiFlexItem>
-            {inUse.map(value => (
-              <EuiFlexItem grow={false} key={value}>
-                <EuiBadge color='hollow'>{value}</EuiBadge>
-              </EuiFlexItem>
-            ))}
-          </EuiFlexGroup>
-        </>
-      ) : null}
+      {slot ? createPortal(buttonGroup, slot) : buttonGroup}
       {isOpen ? (
         <EuiFlyout
           ownFocus
