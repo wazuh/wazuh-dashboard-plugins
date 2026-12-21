@@ -28,7 +28,19 @@ jest.mock(
   '../../components/enrollment-token/enrollment-token',
   () => () => null,
 );
-jest.mock('../../components/server-address/server-address', () => () => null);
+/* Renders only the step's Advanced options, to see where its button goes. */
+jest.mock('../../components/server-address/server-address', () => () => {
+  const { createElement } = jest.requireActual('react');
+  const AdvancedOptions = jest.requireActual(
+    '../../components/advanced-options/advanced-options',
+  ).default;
+  return createElement(AdvancedOptions, {
+    stepTitle: 'Server address',
+    fields: [],
+    inUse: [],
+    children: null,
+  });
+});
 jest.mock(
   '../../components/optionals-inputs/optionals-inputs',
   () => () => null,
@@ -229,6 +241,31 @@ describe('Steps', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Package' }));
       expect(isOpen(container, 1)).toBe(true);
       expect(isOpen(container, 2)).toBe(false);
+    });
+
+    it('puts the Advanced options button of the open step beside its title', () => {
+      const { container } = renderSteps({
+        canCreateEnrollmentToken: true,
+        enrollmentToken: null,
+      });
+      fireEvent.click(continueFrom(container, 1));
+
+      const button = step(container, 2).querySelector(
+        '[data-test-subj="registerAgentAdvancedOptionsButton"]',
+      ) as HTMLElement;
+      expect(
+        button.closest('[data-test-subj="registerAgentStepHeaderActions"]'),
+      ).not.toBeNull();
+
+      /* Folded, the step keeps the button with its content. */
+      fireEvent.click(continueFrom(container, 2));
+      expect(
+        step(container, 2)
+          .querySelector('[hidden]')
+          ?.querySelector(
+            '[data-test-subj="registerAgentAdvancedOptionsButton"]',
+          ),
+      ).not.toBeNull();
     });
 
     it('explains a step in the popover of its title', () => {

@@ -19,6 +19,7 @@ import {
 } from '@elastic/eui';
 import { i18n } from '@osd/i18n';
 import { FormattedMessage } from '@osd/i18n/react';
+import { AdvancedOptionsSlot } from '../../components/advanced-options/advanced-options';
 import './steps.scss';
 import {
   OPERATING_SYSTEMS_OPTIONS,
@@ -258,6 +259,8 @@ export const Steps = ({
   /* The open step, and the furthest one the operator has reached. A reached
   step can be opened again from its summary, and keeps its values. */
   const [openStep, setOpenStep] = useState(PACKAGE);
+  /* Where the open step's Advanced options button goes, beside its title. */
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
   const [reachedStep, setReachedStep] = useState(PACKAGE);
 
   const missingStepsMessage = missingStepsName?.length
@@ -860,6 +863,14 @@ export const Steps = ({
             </EuiFlexGroup>
           </EuiFlexItem>
         )}
+        {isOpen ? (
+          <EuiFlexItem>
+            <div
+              ref={setHeaderSlot}
+              data-test-subj='registerAgentStepHeaderActions'
+            />
+          </EuiFlexItem>
+        ) : null}
         {!isOpen && canOpen ? (
           <EuiFlexItem grow={false}>
             <EuiButtonEmpty
@@ -922,7 +933,11 @@ export const Steps = ({
           the state of its inputs, such as a generated token. */}
           <div hidden={step !== openStep}>
             <EuiSpacer size='m' />
-            {content}
+            <AdvancedOptionsSlot.Provider
+              value={step === openStep ? headerSlot : null}
+            >
+              {content}
+            </AdvancedOptionsSlot.Provider>
             {stepActions(step)}
           </div>
         </EuiPanel>

@@ -1,4 +1,5 @@
-import React, { useRef, useState } from 'react';
+import React, { createContext, useContext, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   EuiBadge,
   EuiButton,
@@ -40,6 +41,10 @@ interface AdvancedOptionsProps {
   children: React.ReactNode;
 }
 
+/* Where the open step puts the button, beside its title. Without one, the
+button is shown where the component is. */
+export const AdvancedOptionsSlot = createContext<HTMLElement | null>(null);
+
 /* Text inputs read `value` and switches `checked`, so both are set. */
 const setFieldValue = (field: FormField, value: unknown) =>
   field?.onChange({ target: { value, checked: value } });
@@ -62,6 +67,7 @@ const AdvancedOptions = ({
   children,
 }: AdvancedOptionsProps) => {
   const [isOpen, setIsOpen] = useState(false);
+  const slot = useContext(AdvancedOptionsSlot);
   const restore = useRef<() => void>(() => {});
   /* The fields as they are now: the ones captured on open hold the old values. */
   const currentFields = useRef(fields);
@@ -97,51 +103,55 @@ const AdvancedOptions = ({
     state?.reset();
   };
 
+  const buttonGroup = (
+    <EuiFlexGroup
+      gutterSize='s'
+      alignItems='center'
+      justifyContent='flexEnd'
+      responsive={false}
+      wrap
+    >
+      <EuiFlexItem grow={false}>
+        <EuiButton
+          size='s'
+          iconType='controlsHorizontal'
+          onClick={open}
+          data-test-subj='registerAgentAdvancedOptionsButton'
+        >
+          {i18n.translate('wazuh.endpointsSummary.advancedOptions.button', {
+            defaultMessage: 'Advanced options',
+          })}
+        </EuiButton>
+      </EuiFlexItem>
+      {hasError || inUse.length ? (
+        <EuiFlexItem grow={false}>
+          {hasError ? (
+            <EuiBadge color='danger'>
+              {i18n.translate(
+                'wazuh.endpointsSummary.advancedOptions.hasErrors',
+                { defaultMessage: 'Has errors' },
+              )}
+            </EuiBadge>
+          ) : (
+            <EuiBadge color='primary'>
+              {i18n.translate(
+                'wazuh.endpointsSummary.advancedOptions.customized',
+                { defaultMessage: 'Customized' },
+              )}
+            </EuiBadge>
+          )}
+        </EuiFlexItem>
+      ) : null}
+    </EuiFlexGroup>
+  );
+  const button = slot ? createPortal(buttonGroup, slot) : buttonGroup;
+
   return (
     <>
-      {/* Sits at the top right of the step, apart from its required inputs. */}
-      <EuiFlexGroup
-        gutterSize='s'
-        alignItems='center'
-        justifyContent='flexEnd'
-        responsive={false}
-        wrap
-      >
-        <EuiFlexItem grow={false}>
-          <EuiButton
-            size='s'
-            iconType='controlsHorizontal'
-            onClick={open}
-            data-test-subj='registerAgentAdvancedOptionsButton'
-          >
-            {i18n.translate('wazuh.endpointsSummary.advancedOptions.button', {
-              defaultMessage: 'Advanced options',
-            })}
-          </EuiButton>
-        </EuiFlexItem>
-        {hasError || inUse.length ? (
-          <EuiFlexItem grow={false}>
-            {hasError ? (
-              <EuiBadge color='danger'>
-                {i18n.translate(
-                  'wazuh.endpointsSummary.advancedOptions.hasErrors',
-                  { defaultMessage: 'Has errors' },
-                )}
-              </EuiBadge>
-            ) : (
-              <EuiBadge color='primary'>
-                {i18n.translate(
-                  'wazuh.endpointsSummary.advancedOptions.customized',
-                  { defaultMessage: 'Customized' },
-                )}
-              </EuiBadge>
-            )}
-          </EuiFlexItem>
-        ) : null}
-      </EuiFlexGroup>
+      {button}
       {inUse.length ? (
         <>
-          <EuiSpacer size='s' />
+          {slot ? null : <EuiSpacer size='s' />}
           <EuiFlexGroup
             gutterSize='xs'
             alignItems='center'
