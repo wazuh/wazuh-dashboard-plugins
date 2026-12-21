@@ -200,20 +200,25 @@ const EnrollmentTokenInput = ({
   const endpoint = ENDPOINT_FIELDS.map(field => formFields[field]?.value ?? '');
   const endpointKey = endpoint.join('|');
   const previousEndpointKey = useRef(endpointKey);
+  /* The endpoint the generated token was minted for. */
+  const [generatedFor, setGeneratedFor] = useState(endpointKey);
 
   /* The token carries the manager address it was minted for, and the command
   takes the connection target from the token rather than from these fields. A
   token kept across an edit of the address would therefore deploy agents to the
-  previous manager without saying so, so editing the endpoint discards it. A
-  stored token is left alone: it was not minted from these fields, so they say
-  nothing about the manager it names. */
+  previous manager without saying so, so it is set aside while the endpoint
+  differs from the one it was minted for, and comes back if the edit is undone,
+  such as with Cancel in the advanced options. A stored token is left alone: it
+  was not minted from these fields, so they say nothing about the manager it
+  names. */
+  const usableGeneratedToken =
+    generatedFor === endpointKey ? generatedToken : null;
   useEffect(() => {
     if (previousEndpointKey.current === endpointKey) {
       return;
     }
     previousEndpointKey.current = endpointKey;
     setError(null);
-    setGeneratedToken(null);
   }, [endpointKey]);
 
   /* The open tab owns the token the deployment command is built from. A token
@@ -239,10 +244,15 @@ const EnrollmentTokenInput = ({
       }
       return;
     }
-    if (enrollmentToken !== generatedToken) {
-      onEnrollmentTokenChange(generatedToken);
+    if (enrollmentToken !== usableGeneratedToken) {
+      onEnrollmentTokenChange(usableGeneratedToken);
     }
-  }, [tokenSource, existingTokenValue, existingTokenIsUsable, generatedToken]);
+  }, [
+    tokenSource,
+    existingTokenValue,
+    existingTokenIsUsable,
+    usableGeneratedToken,
+  ]);
 
   /* What was typed on the tab being left is kept, so coming back to it restores
   the work -- with one exception. A value that does not validate is cleared,
@@ -378,6 +388,8 @@ const EnrollmentTokenInput = ({
     setUnusedTokens([]);
     setUnusedTokensTruncated(false);
     const generation = ++generationRef.current;
+    const mintedFor = endpointKey;
+    const inUse = tokenOptionsInUse;
     try {
       const token = await createEnrollmentToken({
         address: serverAddress.value,
@@ -391,7 +403,8 @@ const EnrollmentTokenInput = ({
         embedCa,
         noCredential,
       });
-      const minted: EnrollmentToken = { ...token, source: 'generated' };
+      const minted: EnrollmentToken = { ...token, source: 'generated', inUse };
+      setGeneratedFor(mintedFor);
       setGeneratedToken(minted);
       onEnrollmentTokenChange(minted);
       void findUnusedTokens(minted.id, generation);

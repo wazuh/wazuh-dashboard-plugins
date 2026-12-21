@@ -15,7 +15,9 @@ metadata -- a stored token is just its text, so its lifetime, its address and
 how many enrollments it has left cannot be shown or re-checked here. The
 manager is what rejects an expired or exhausted one, at enrollment time. */
 type EnrollmentToken =
-  | ({ source: 'generated' } & MintedEnrollmentToken)
+  /* `inUse` lists the advanced options it was minted with, as the step shows
+  them: editing them afterwards only affects the next token. */
+  | ({ source: 'generated'; inUse?: string[] } & MintedEnrollmentToken)
   | { source: 'existing'; token: string };
 
 export type { RegisterAgentData, EnrollmentToken };

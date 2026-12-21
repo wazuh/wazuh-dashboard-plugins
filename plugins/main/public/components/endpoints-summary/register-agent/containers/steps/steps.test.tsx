@@ -230,6 +230,24 @@ describe('Steps', () => {
       expect(isOpen(container, 5)).toBe(true);
     });
 
+    it('lists the options a generated token was minted with', () => {
+      const { container } = renderSteps({
+        canCreateEnrollmentToken: true,
+        enrollmentToken: {
+          source: 'generated',
+          token: 'abc',
+          id: 'token-1',
+          address: 'manager.example.com',
+          expires: '2026-12-22T04:38:02Z',
+          inUse: ['Lifetime: 7d'],
+        },
+      });
+      [1, 2, 3].forEach(number =>
+        fireEvent.click(continueFrom(container, number)),
+      );
+      expect(step(container, 3)).toHaveTextContent('Lifetime: 7d');
+    });
+
     it('opens a step from its title', () => {
       const { container } = renderSteps({
         canCreateEnrollmentToken: true,

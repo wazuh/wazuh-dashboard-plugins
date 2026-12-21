@@ -23,7 +23,6 @@ import { AdvancedOptionsSlot } from '../../components/advanced-options/advanced-
 import './steps.scss';
 import {
   OPERATING_SYSTEMS_OPTIONS,
-  TOKEN_REQUEST_FIELD_IN_USE,
   getServerEndpointInUse,
   SERVER_ADDRESS_DESCRIPTION,
   ENROLLMENT_TOKEN_DESCRIPTION,
@@ -649,16 +648,7 @@ export const Steps = ({
             ),
       badges:
         enrollmentToken?.source === 'generated'
-          ? (
-              Object.keys(TOKEN_REQUEST_FIELD_IN_USE) as Array<
-                keyof typeof TOKEN_REQUEST_FIELD_IN_USE
-              >
-            )
-              .map(name => {
-                const value = String(fields[name]?.value ?? '').trim();
-                return value ? TOKEN_REQUEST_FIELD_IN_USE[name](value) : '';
-              })
-              .filter(Boolean)
+          ? enrollmentToken.inUse ?? []
           : [],
     },
     {

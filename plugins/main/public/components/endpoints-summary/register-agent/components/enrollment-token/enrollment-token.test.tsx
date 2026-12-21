@@ -435,6 +435,35 @@ describe('EnrollmentTokenInput token source tabs', () => {
     );
     expect(screen.getByText(/Token successfully generated/)).toBeVisible();
   });
+
+  /* Cancel in the server address flyout puts the endpoint back, and the token
+  minted for it with it. */
+  it('sets the token aside while the endpoint differs from the one it was minted for', async () => {
+    createToken.mockResolvedValue(MINTED);
+    const onTokenChange = jest.fn();
+    const harness = (port: string) => (
+      <Harness
+        formFields={buildFormFields({ serverPort: field(port) })}
+        initialToken={null}
+        onTokenChange={onTokenChange}
+      />
+    );
+    const { rerender } = render(harness(''));
+    fireEvent.click(generateButton());
+    await waitFor(() =>
+      expect(onTokenChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({ source: 'generated', inUse: [] }),
+      ),
+    );
+
+    rerender(harness('8443'));
+    expect(onTokenChange).toHaveBeenLastCalledWith(null);
+
+    rerender(harness(''));
+    expect(onTokenChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ source: 'generated', token: 'abc' }),
+    );
+  });
 });
 
 describe('EnrollmentTokenInput advanced options', () => {
