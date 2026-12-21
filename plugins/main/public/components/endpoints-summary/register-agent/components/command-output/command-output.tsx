@@ -13,7 +13,7 @@ import { obfuscateEnrollmentTokenInCommand } from '../../services/enrollment-tok
 interface ICommandSectionProps {
   commandText: string;
   showCommand: boolean;
-  onCopy: () => void;
+  onCopy?: () => void;
   os?: tOperatingSystem['name'];
   enrollmentToken?: string;
   /* The secret is obfuscated until the operator asks to see it. */
@@ -29,8 +29,8 @@ export default function CommandOutput(props: ICommandSectionProps) {
     showSecret = false,
   } = props;
 
-  const onHandleCopy = (command: any) => {
-    onCopy && onCopy();
+  const onHandleCopy = (command: unknown) => {
+    onCopy?.();
     return command; // the return is needed to avoid a bug in EuiCopy
   };
 

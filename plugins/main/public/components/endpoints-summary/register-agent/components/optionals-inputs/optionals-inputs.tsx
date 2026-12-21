@@ -145,21 +145,24 @@ const OptionalsInputs = (props: OptionalsInputsProps) => {
           { defaultMessage: 'Agent name' },
         )}
       />
-      <EuiCallOut
-        color='warning'
-        title={
-          <span>
-            {warningForAgentName}
-            <EuiLink
-              target='_blank'
-              href={agentNameDocLink}
-              rel='noopener noreferrer'
-            />
-          </span>
-        }
-        iconType='iInCircle'
-        className='warningForAgentName'
-      />
+      {/* Only a name that was typed is held to it. */}
+      {formFields.agentName.value ? (
+        <EuiCallOut
+          color='warning'
+          title={
+            <span>
+              {warningForAgentName}
+              <EuiLink
+                target='_blank'
+                href={agentNameDocLink}
+                rel='noopener noreferrer'
+              />
+            </span>
+          }
+          iconType='iInCircle'
+          className='warningForAgentName'
+        />
+      ) : null}
       <InputForm {...formFields.agentGroups}></InputForm>
     </Fragment>
   );

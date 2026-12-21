@@ -1,76 +1,229 @@
-import React, { useEffect, useState } from 'react';
-import { EuiButtonEmpty, EuiSpacer } from '@elastic/eui';
+import React, { useRef, useState } from 'react';
+import {
+  EuiBadge,
+  EuiButton,
+  EuiButtonEmpty,
+  EuiFlexGroup,
+  EuiFlexItem,
+  EuiFlyout,
+  EuiFlyoutBody,
+  EuiFlyoutFooter,
+  EuiFlyoutHeader,
+  EuiSpacer,
+  EuiText,
+  EuiTitle,
+} from '@elastic/eui';
 import { i18n } from '@osd/i18n';
 import { UseFormReturn } from '../../../../common/form/types';
 
 type FormField = UseFormReturn['fields'][string] | undefined;
 
 interface AdvancedOptionsProps {
-  /* The fields the section holds. They decide whether it starts open, and the
-  content is only mounted while it is: a collapsed section is not somewhere the
-  operator can be expected to look. */
+  /* The name of the step the options belong to, shown above the flyout title. */
+  stepTitle: string;
+  /* The form fields the flyout edits. Cancel puts back the values they had when
+  it was opened, and Reset to defaults the values the page started with. */
   fields: FormField[];
-  /* A value in effect that lives outside `fields`, such as a switch the
-  settings start on. It opens the section on arrival like a field value does. */
-  hasPresetValue?: boolean;
+  /* What the options set right now, one entry per value in effect, such as
+  `Port: 8443`. Anything listed marks the step as customized, because the
+  command includes it even though its input is hidden. */
+  inUse: string[];
+  /* Values the flyout edits outside the form fields, such as a switch held in
+  the step's own state. `save` is called on open and returns what restores them
+  on cancel. */
+  state?: {
+    save: () => () => void;
+    reset: () => void;
+  };
+  /* Shown at the top of the flyout. */
+  notice?: React.ReactNode;
   children: React.ReactNode;
 }
 
-const fieldHasValue = (field: FormField) =>
-  String(field?.value ?? '').trim().length > 0;
-
-const fieldHasError = (field: FormField) => Boolean(field?.error);
+/* Text inputs read `value` and switches `checked`, so both are set. */
+const setFieldValue = (field: FormField, value: unknown) =>
+  field?.onChange({ target: { value, checked: value } });
 
 /**
- * A step's optional inputs, folded away behind a link so the common path is
- * the short one.
+ * A step's optional inputs, kept in a flyout so the step shows only what most
+ * deployments need.
  *
- * What is folded away is still in effect, so the section opens itself rather
- * than hiding something the operator has not seen: a value already in one of
- * the fields -- the endpoint's port and path prefix arrive from the app
- * configuration -- or a preset value outside them opens it on arrival, and an
- * error opens it whenever one appears, since an error that cannot be seen
- * cannot be corrected and the deployment commands stay blocked until it is.
+ * The values set in the flyout stay in effect after it is closed, so the step
+ * lists them and flags itself as customized, or as having errors when one of
+ * them is invalid, since the deployment commands stay blocked until it is
+ * fixed.
  */
 const AdvancedOptions = ({
+  stepTitle,
   fields,
-  hasPresetValue = false,
+  inUse,
+  state,
+  notice,
   children,
 }: AdvancedOptionsProps) => {
-  const sectionHasError = fields.some(fieldHasError);
-  const [isOpen, setIsOpen] = useState(
-    () => hasPresetValue || fields.some(fieldHasValue) || sectionHasError,
-  );
+  const [isOpen, setIsOpen] = useState(false);
+  const restore = useRef<() => void>(() => {});
+  /* The fields as they are now: the ones captured on open hold the old values. */
+  const currentFields = useRef(fields);
+  currentFields.current = fields;
+  const hasError = fields.some(field => Boolean(field?.error));
+  const titleId = 'registerAgentAdvancedOptionsTitle';
 
-  useEffect(() => {
-    if (sectionHasError) {
-      setIsOpen(true);
-    }
-  }, [sectionHasError]);
+  const open = () => {
+    const savedValues = fields.map(field => field?.value);
+    const restoreState = state?.save();
+    restore.current = () => {
+      currentFields.current.forEach((field, index) => {
+        if (field?.value !== savedValues[index]) {
+          setFieldValue(field, savedValues[index]);
+        }
+      });
+      restoreState?.();
+    };
+    setIsOpen(true);
+  };
+
+  const cancel = () => {
+    restore.current();
+    setIsOpen(false);
+  };
+
+  const reset = () => {
+    fields.forEach(field => {
+      if (!field?.disabled && field?.value !== field?.initialValue) {
+        setFieldValue(field, field?.initialValue);
+      }
+    });
+    state?.reset();
+  };
 
   return (
     <>
-      <EuiButtonEmpty
-        size='xs'
-        flush='left'
-        iconType={isOpen ? 'arrowDown' : 'arrowRight'}
-        iconSide='left'
-        aria-expanded={isOpen}
-        onClick={() => setIsOpen(open => !open)}
-      >
-        {isOpen
-          ? i18n.translate('wazuh.endpointsSummary.advancedOptions.hide', {
-              defaultMessage: 'Hide advanced options',
-            })
-          : i18n.translate('wazuh.endpointsSummary.advancedOptions.view', {
-              defaultMessage: 'View advanced options',
+      <EuiFlexGroup gutterSize='s' alignItems='center' responsive={false} wrap>
+        <EuiFlexItem grow={false}>
+          <EuiButton
+            size='s'
+            iconType='controlsHorizontal'
+            onClick={open}
+            data-test-subj='registerAgentAdvancedOptionsButton'
+          >
+            {i18n.translate('wazuh.endpointsSummary.advancedOptions.button', {
+              defaultMessage: 'Advanced options',
             })}
-      </EuiButtonEmpty>
-      {isOpen ? (
+          </EuiButton>
+        </EuiFlexItem>
+        {hasError || inUse.length ? (
+          <EuiFlexItem grow={false}>
+            {hasError ? (
+              <EuiBadge color='danger'>
+                {i18n.translate(
+                  'wazuh.endpointsSummary.advancedOptions.hasErrors',
+                  { defaultMessage: 'Has errors' },
+                )}
+              </EuiBadge>
+            ) : (
+              <EuiBadge color='primary'>
+                {i18n.translate(
+                  'wazuh.endpointsSummary.advancedOptions.customized',
+                  { defaultMessage: 'Customized' },
+                )}
+              </EuiBadge>
+            )}
+          </EuiFlexItem>
+        ) : null}
+      </EuiFlexGroup>
+      {inUse.length ? (
         <>
           <EuiSpacer size='s' />
-          {children}
+          <EuiFlexGroup
+            gutterSize='xs'
+            alignItems='center'
+            responsive={false}
+            wrap
+          >
+            <EuiFlexItem grow={false}>
+              <EuiText size='xs' color='subdued'>
+                {i18n.translate(
+                  'wazuh.endpointsSummary.advancedOptions.inUse',
+                  { defaultMessage: 'Advanced options in use:' },
+                )}
+              </EuiText>
+            </EuiFlexItem>
+            {inUse.map(value => (
+              <EuiFlexItem grow={false} key={value}>
+                <EuiBadge color='hollow'>{value}</EuiBadge>
+              </EuiFlexItem>
+            ))}
+          </EuiFlexGroup>
         </>
+      ) : null}
+      {isOpen ? (
+        <EuiFlyout
+          ownFocus
+          size='s'
+          onClose={cancel}
+          aria-labelledby={titleId}
+          className='registerAgentAdvancedOptionsFlyout'
+        >
+          <EuiFlyoutHeader hasBorder>
+            <EuiText size='xs' color='subdued'>
+              {stepTitle}
+            </EuiText>
+            <EuiTitle size='s'>
+              <h2 id={titleId}>
+                {i18n.translate(
+                  'wazuh.endpointsSummary.advancedOptions.title',
+                  { defaultMessage: 'Advanced options' },
+                )}
+              </h2>
+            </EuiTitle>
+          </EuiFlyoutHeader>
+          <EuiFlyoutBody>
+            {notice ? (
+              <>
+                {notice}
+                <EuiSpacer size='m' />
+              </>
+            ) : null}
+            {children}
+          </EuiFlyoutBody>
+          <EuiFlyoutFooter>
+            <EuiFlexGroup
+              justifyContent='spaceBetween'
+              alignItems='center'
+              responsive={false}
+            >
+              <EuiFlexItem grow={false}>
+                <EuiButtonEmpty flush='left' onClick={reset}>
+                  {i18n.translate(
+                    'wazuh.endpointsSummary.advancedOptions.reset',
+                    { defaultMessage: 'Reset to defaults' },
+                  )}
+                </EuiButtonEmpty>
+              </EuiFlexItem>
+              <EuiFlexItem grow={false}>
+                <EuiFlexGroup gutterSize='s' responsive={false}>
+                  <EuiFlexItem grow={false}>
+                    <EuiButtonEmpty onClick={cancel}>
+                      {i18n.translate(
+                        'wazuh.endpointsSummary.advancedOptions.cancel',
+                        { defaultMessage: 'Cancel' },
+                      )}
+                    </EuiButtonEmpty>
+                  </EuiFlexItem>
+                  <EuiFlexItem grow={false}>
+                    <EuiButton fill onClick={() => setIsOpen(false)}>
+                      {i18n.translate(
+                        'wazuh.endpointsSummary.advancedOptions.apply',
+                        { defaultMessage: 'Apply' },
+                      )}
+                    </EuiButton>
+                  </EuiFlexItem>
+                </EuiFlexGroup>
+              </EuiFlexItem>
+            </EuiFlexGroup>
+          </EuiFlyoutFooter>
+        </EuiFlyout>
       ) : null}
     </>
   );

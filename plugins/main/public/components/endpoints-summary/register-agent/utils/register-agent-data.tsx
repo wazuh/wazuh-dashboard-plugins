@@ -75,3 +75,49 @@ export const ENROLLMENT_TOKEN_TEXTS = [
     ),
   },
 ];
+
+/* How a token request value in effect is listed beside the Advanced options
+button. Also used by the step summary once the token is generated. */
+export const TOKEN_REQUEST_FIELD_IN_USE: Record<
+  | 'enrollmentTokenTtl'
+  | 'enrollmentTokenMaxUses'
+  | 'enrollmentTokenDescription',
+  (value: string) => string
+> = {
+  enrollmentTokenTtl: value =>
+    i18n.translate('wazuh.endpointsSummary.enrollmentTokenInput.ttlInUse', {
+      defaultMessage: 'Lifetime: {value}',
+      values: { value },
+    }),
+  enrollmentTokenMaxUses: value =>
+    i18n.translate('wazuh.endpointsSummary.enrollmentTokenInput.maxUsesInUse', {
+      defaultMessage: 'Enrollments allowed: {value}',
+      values: { value },
+    }),
+  enrollmentTokenDescription: value =>
+    i18n.translate(
+      'wazuh.endpointsSummary.enrollmentTokenInput.descriptionInUse',
+      {
+        defaultMessage: 'Description: {value}',
+        values: { value },
+      },
+    ),
+};
+
+/* The port and path prefix in effect, listed beside the Advanced options button
+of the server address step and in its summary. */
+export const getServerEndpointInUse = (port?: string, path?: string) =>
+  [
+    port
+      ? i18n.translate('wazuh.endpointsSummary.serverAddress.portInUse', {
+          defaultMessage: 'Port: {port}',
+          values: { port },
+        })
+      : '',
+    path
+      ? i18n.translate('wazuh.endpointsSummary.serverAddress.pathInUse', {
+          defaultMessage: 'Path prefix: {path}',
+          values: { path },
+        })
+      : '',
+  ].filter(Boolean);

@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom/extend-expect';
 import { Steps } from './steps';
 import { UseFormReturn } from '../../../../common/form/types';
@@ -134,5 +134,86 @@ describe('Steps', () => {
     expect(
       screen.queryByText(/Deployment commands hidden/),
     ).not.toBeInTheDocument();
+  });
+
+  describe('one step open at a time', () => {
+    const step = (container: HTMLElement, number: number) =>
+      container.querySelector(
+        `[data-test-subj="registerAgentStep${number}"]`,
+      ) as HTMLElement;
+    const isOpen = (container: HTMLElement, number: number) =>
+      !step(container, number).querySelector('[hidden]');
+    const continueFrom = (container: HTMLElement, number: number) =>
+      step(container, number).querySelector(
+        '[data-test-subj="registerAgentContinueButton"]',
+      ) as HTMLButtonElement;
+    const storedToken: EnrollmentToken = {
+      source: 'existing',
+      token: 'eyJ2ZXIiOjEs',
+    };
+
+    it('opens only the package step at first', () => {
+      const { container } = renderSteps({
+        canCreateEnrollmentToken: true,
+        enrollmentToken: null,
+      });
+      expect([1, 2, 3, 4, 5].map(number => isOpen(container, number))).toEqual([
+        true,
+        false,
+        false,
+        false,
+        false,
+      ]);
+    });
+
+    it('keeps Continue disabled until the step is complete', () => {
+      const { container } = renderSteps({
+        canCreateEnrollmentToken: true,
+        enrollmentToken: null,
+      });
+      fireEvent.click(continueFrom(container, 1));
+      fireEvent.click(continueFrom(container, 2));
+      expect(isOpen(container, 3)).toBe(true);
+      expect(continueFrom(container, 3)).toBeDisabled();
+    });
+
+    /* The commands are built with the defaults of optional settings, so the
+    token step leads straight to them. */
+    it('goes from the token step straight to the commands', () => {
+      const { container } = renderSteps({
+        canCreateEnrollmentToken: true,
+        enrollmentToken: storedToken,
+      });
+      fireEvent.click(continueFrom(container, 1));
+      fireEvent.click(continueFrom(container, 2));
+      fireEvent.click(continueFrom(container, 3));
+
+      expect(isOpen(container, 5)).toBe(true);
+      expect(isOpen(container, 4)).toBe(false);
+      expect(step(container, 4)).toHaveTextContent('Default settings');
+      expect(step(container, 2)).toHaveTextContent('manager.example.com');
+      expect(step(container, 3)).toHaveTextContent('Existing token');
+    });
+
+    it('folds the commands while an earlier step is edited and returns to them', () => {
+      const { container } = renderSteps({
+        canCreateEnrollmentToken: true,
+        enrollmentToken: storedToken,
+      });
+      [1, 2, 3].forEach(number =>
+        fireEvent.click(continueFrom(container, number)),
+      );
+
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Edit Server address' }),
+      );
+      expect(isOpen(container, 2)).toBe(true);
+      expect(step(container, 5)).toHaveTextContent(
+        'Commands ready. They update with your changes.',
+      );
+
+      fireEvent.click(continueFrom(container, 2));
+      expect(isOpen(container, 5)).toBe(true);
+    });
   });
 });

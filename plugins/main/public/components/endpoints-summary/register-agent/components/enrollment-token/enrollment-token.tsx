@@ -24,7 +24,10 @@ import { InputForm } from '../../../../common/form';
 import { WzButtonPermissionsModalConfirm } from '../../../../common/buttons';
 import AdvancedOptions from '../advanced-options/advanced-options';
 import ExistingTokenStatus from './existing-token-status';
-import { ENROLLMENT_TOKEN_TEXTS } from '../../utils/register-agent-data';
+import {
+  ENROLLMENT_TOKEN_TEXTS,
+  TOKEN_REQUEST_FIELD_IN_USE,
+} from '../../utils/register-agent-data';
 import {
   createEnrollmentToken,
   getEnrollmentTokens,
@@ -276,6 +279,27 @@ const EnrollmentTokenInput = ({
     Boolean(formFields[field]?.error),
   );
 
+  /* Listed beside the Advanced options button, since the token is minted with
+  them though their inputs are in the flyout. */
+  const tokenOptionsInUse = [
+    ...TOKEN_REQUEST_FIELDS.map(name => {
+      const value = String(formFields[name]?.value ?? '').trim();
+      return value ? TOKEN_REQUEST_FIELD_IN_USE[name](value) : '';
+    }),
+    embedCa
+      ? i18n.translate(
+          'wazuh.endpointsSummary.enrollmentTokenInput.embedCaInUse',
+          { defaultMessage: 'Embed CA' },
+        )
+      : '',
+    noCredential
+      ? i18n.translate(
+          'wazuh.endpointsSummary.enrollmentTokenInput.noCredentialInUse',
+          { defaultMessage: 'Without credential' },
+        )
+      : '',
+  ].filter(Boolean);
+
   const findUnusedTokens = async (mintedId: string, generation: number) => {
     try {
       const { tokens, total } = await getEnrollmentTokens(
@@ -501,8 +525,44 @@ const EnrollmentTokenInput = ({
           and the server has a default for each, so the tab is the button until
           the operator asks for the rest. */}
           <AdvancedOptions
+            stepTitle={i18n.translate(
+              'wazuh.endpointsSummary.enrollmentTokenInput.advancedOptionsStep',
+              { defaultMessage: 'Enrollment token' },
+            )}
             fields={TOKEN_REQUEST_FIELDS.map(name => formFields[name])}
-            hasPresetValue={embedCaSetting.value}
+            inUse={tokenOptionsInUse}
+            state={{
+              save: () => {
+                const [savedEmbedCa, savedNoCredential] = [
+                  embedCa,
+                  noCredential,
+                ];
+                return () => {
+                  setEmbedCa(savedEmbedCa);
+                  setNoCredential(savedNoCredential);
+                };
+              },
+              reset: () => {
+                setEmbedCa(embedCaSetting.value);
+                setNoCredential(false);
+              },
+            }}
+            notice={
+              enrollmentToken?.source === 'generated' ? (
+                <EuiCallOut
+                  size='s'
+                  color='primary'
+                  iconType='iInCircle'
+                  title={i18n.translate(
+                    'wazuh.endpointsSummary.enrollmentTokenInput.advancedOptionsGeneratedNotice',
+                    {
+                      defaultMessage:
+                        'A token was already generated. Changes here apply only to the next token you generate.',
+                    },
+                  )}
+                />
+              ) : null
+            }
           >
             <EuiFlexGroup wrap>
               <EuiFlexItem grow={true} className='registerAgentFormColumn'>

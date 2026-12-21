@@ -7,8 +7,9 @@
 
 ### Changed
 
-| Issue | Comment |
-| ----- | ------- |
+| Issue                                                                 | Comment                                                                                                               |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| [#9866](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9866) | Simplified the agent enrollment wizard: one step is open at a time, and each step's advanced options are in a flyout. |
 
 ### Removed
 

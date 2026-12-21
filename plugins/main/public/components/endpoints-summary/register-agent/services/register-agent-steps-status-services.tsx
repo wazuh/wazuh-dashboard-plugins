@@ -23,47 +23,6 @@ const fieldsHaveErrors = (
   return haveError;
 };
 
-const fieldsAreEmpty = (
-  fieldsToCheck: string[],
-  formFields: UseFormReturn['fields'],
-) => {
-  if (!fieldsToCheck) {
-    return true;
-  }
-  // check if the fieldsToCheck array NOT exists in formFields and get the field doesn't exists
-  if (!fieldsToCheck.every(key => formFields[key])) {
-    throw Error('fields to check are not defined in formFields');
-  }
-
-  const notEmpty = fieldsToCheck.some(key => {
-    return formFields[key]?.value?.length > 0;
-  });
-  return !notEmpty;
-};
-
-const anyFieldIsComplete = (
-  fieldsToCheck: string[],
-  formFields: UseFormReturn['fields'],
-) => {
-  if (!fieldsToCheck) {
-    return true;
-  }
-  // check if the fieldsToCheck array NOT exists in formFields and get the field doesn't exists
-  if (!fieldsToCheck.every(key => formFields[key])) {
-    throw Error('fields to check are not defined in formFields');
-  }
-
-  if (fieldsHaveErrors(fieldsToCheck, formFields)) {
-    return false;
-  }
-
-  if (fieldsAreEmpty(fieldsToCheck, formFields)) {
-    return false;
-  }
-
-  return true;
-};
-
 /* The server address step now collects the whole endpoint. The port and the
 path prefix are optional -- left empty the agent applies its own default -- so
 only an invalid value blocks the step, never an empty one. */
@@ -101,28 +60,12 @@ export const showCommandsSections = (
   }
 };
 
-/******** Form Steps status getters ********/
-
 export type tFormStepsStatus = EuiStepStatus | 'current' | 'disabled' | '';
 
 export const getOSSelectorStepStatus = (
   formFields: UseFormReturn['fields'],
 ): tFormStepsStatus => {
   return formFields.operatingSystemSelection.value ? 'complete' : 'current';
-};
-
-export const getAgentCommandsStepStatus = (
-  formFields: UseFormReturn['fields'],
-  wasCopied: boolean,
-  enrollmentTokenIsMissing: boolean = false,
-): tFormStepsStatus | 'disabled' => {
-  if (!showCommandsSections(formFields, enrollmentTokenIsMissing)) {
-    return 'disabled';
-  } else if (wasCopied) {
-    return 'complete';
-  } else {
-    return 'current';
-  }
 };
 
 export const getServerAddressStepStatus = (
@@ -138,41 +81,6 @@ export const getServerAddressStepStatus = (
   } else {
     return 'complete';
   }
-};
-
-export const getOptionalParameterStepStatus = (
-  formFields: UseFormReturn['fields'],
-  installCommandWasCopied: boolean,
-): tFormStepsStatus => {
-  // when previous step are not complete
-  if (
-    !formFields.operatingSystemSelection.value ||
-    formFields.operatingSystemSelection.error ||
-    serverEndpointIsIncomplete(formFields)
-  ) {
-    return 'disabled';
-  } else if (
-    installCommandWasCopied ||
-    anyFieldIsComplete(['agentName', 'agentGroups'], formFields)
-  ) {
-    return 'complete';
-  } else {
-    return 'current';
-  }
-};
-
-export const getEnrollmentTokenStepStatus = (
-  formFields: UseFormReturn['fields'],
-  hasEnrollmentToken: boolean,
-): tFormStepsStatus => {
-  if (
-    !formFields.operatingSystemSelection.value ||
-    formFields.operatingSystemSelection.error ||
-    serverEndpointIsIncomplete(formFields)
-  ) {
-    return 'disabled';
-  }
-  return hasEnrollmentToken ? 'complete' : 'current';
 };
 
 export enum tFormStepsLabel {

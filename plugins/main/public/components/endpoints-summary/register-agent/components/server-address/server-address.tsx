@@ -10,7 +10,10 @@ import {
 import { i18n } from '@osd/i18n';
 import { FormattedMessage } from '@osd/i18n/react';
 import React, { Fragment, useState } from 'react';
-import { SERVER_ADDRESS_TEXTS } from '../../utils/register-agent-data';
+import {
+  SERVER_ADDRESS_TEXTS,
+  getServerEndpointInUse,
+} from '../../utils/register-agent-data';
 import { EnhancedFieldConfiguration } from '../../../../common/form/types';
 import { InputForm } from '../../../../common/form';
 import AdvancedOptions from '../advanced-options/advanced-options';
@@ -156,9 +159,15 @@ const ServerAddressInput = (props: ServerAddressInputProps) => {
       </EuiFlexGroup>
       <EuiSpacer size='m' />
       {/* The port and the path prefix are optional and rarely changed, so they
-      are folded away and the step is just the address until the operator asks
-      for them. */}
-      <AdvancedOptions fields={[serverPort, serverPath]}>
+      are kept in a flyout and the step is just the address. */}
+      <AdvancedOptions
+        stepTitle={i18n.translate(
+          'wazuh.endpointsSummary.serverAddress.advancedOptionsStep',
+          { defaultMessage: 'Server address' },
+        )}
+        fields={[serverPort, serverPath]}
+        inUse={getServerEndpointInUse(serverPort.value, serverPath.value)}
+      >
         <EuiFlexGroup wrap>
           <EuiFlexItem grow={true} className='registerAgentFormColumn'>
             <InputForm

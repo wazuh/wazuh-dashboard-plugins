@@ -93,3 +93,26 @@ $registerAgentFormWidth: $registerAgentInputWidth * 2 + $registerAgentFormGutter
     padding: 0 8px;
   }
 }
+
+/* The steps are stacked panels, one of them open. */
+.register-agent-wizard-container {
+  .registerAgentStep + .registerAgentStep {
+    margin-top: 12px;
+  }
+
+  .registerAgentStep--open {
+    border-color: $euiColorPrimary;
+  }
+
+  .euiFlexItem.registerAgentStepTitle {
+    min-width: 160px;
+  }
+}
+
+/* The advanced options flyout is rendered outside the wizard, and is narrower
+than two input columns, so its inputs take one column each. */
+.registerAgentAdvancedOptionsFlyout {
+  .euiFlexItem.registerAgentFormColumn {
+    flex-basis: 100%;
+  }
+}

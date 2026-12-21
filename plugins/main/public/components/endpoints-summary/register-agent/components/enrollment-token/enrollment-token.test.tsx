@@ -157,9 +157,9 @@ const buildFormFields = (
 });
 
 /* Queried by role: the step description mentions "advanced options" too, so a
-text query would match the paragraph as well as the link. */
+text query would match the paragraph as well as the button. */
 const advancedOptionsToggle = () =>
-  screen.getByRole('button', { name: /advanced options/ });
+  screen.getByRole('button', { name: /^Advanced options$/ });
 
 const generateTab = () =>
   screen.getByRole('tab', { name: 'Generate a new token' });
@@ -195,9 +195,9 @@ const Harness = ({
   );
 };
 
-/* The mint inputs live behind the advanced options link, so a test that is
-about one of them has to open the section first. `collapsed` keeps it shut for
-the tests that are about the folded state itself. */
+/* The mint inputs live in the advanced options flyout, so a test that is
+about one of them has to open it first. `collapsed` keeps it shut for the tests
+that are about the closed state itself. */
 interface RenderOptions {
   formFields?: Partial<UseFormReturn['fields']>;
   enrollmentToken?: EnrollmentToken | null;
@@ -215,7 +215,10 @@ const renderInput = (props: RenderOptions = {}) => {
       canCreateEnrollmentToken={props.canCreateEnrollmentToken}
     />,
   );
-  if (!props.collapsed && screen.queryByText('View advanced options')) {
+  if (
+    !props.collapsed &&
+    screen.queryByRole('button', { name: /^Advanced options$/ })
+  ) {
     fireEvent.click(advancedOptionsToggle());
   }
   return { ...utils, onEnrollmentTokenChange };
@@ -446,7 +449,7 @@ describe('EnrollmentTokenInput advanced options', () => {
     expect(generateButton()).toBeEnabled();
   });
 
-  it('reveals them when the link is clicked', () => {
+  it('reveals them when the button is clicked', () => {
     renderInput({ collapsed: true });
     fireEvent.click(advancedOptionsToggle());
     expect(lifetimeInput()).toBeInTheDocument();
@@ -454,26 +457,46 @@ describe('EnrollmentTokenInput advanced options', () => {
     expect(descriptionInput()).toBeInTheDocument();
   });
 
-  /* A value already in one of them is in effect, so it must not sit behind a
-  link the operator has no reason to click. */
-  it('starts open when a field already carries a value', () => {
+  /* A value in effect reaches the token though its input is hidden, so the
+  step lists it. */
+  it('lists the values in use while the flyout is closed', () => {
     renderInput({
       collapsed: true,
       formFields: { enrollmentTokenTtl: field('12h') },
     });
-    expect(lifetimeInput()).toBeInTheDocument();
+    expect(screen.getByText('Customized')).toBeInTheDocument();
+    expect(screen.getByText('Lifetime: 12h')).toBeInTheDocument();
   });
 
-  /* An error that cannot be seen cannot be corrected, and the deployment
-  commands stay blocked until it is. */
-  it('starts open when a field is in error', () => {
+  /* The deployment commands stay blocked until the error is fixed. */
+  it('flags the step when a field is in error', () => {
     renderInput({
       collapsed: true,
       formFields: {
         enrollmentTokenTtl: field('banana', 'Use a number of seconds, or 30d.'),
       },
     });
-    expect(lifetimeInput()).toBeInTheDocument();
+    expect(screen.getByText('Has errors')).toBeInTheDocument();
+  });
+
+  /* The token is minted with them only when it is generated again. */
+  it('warns in the flyout that a generated token keeps its options', () => {
+    renderInput({ enrollmentToken: { ...MINTED, source: 'generated' } });
+    expect(
+      screen.getByText(
+        'A token was already generated. Changes here apply only to the next token you generate.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('puts the switches back on Cancel', () => {
+    renderInput();
+    fireEvent.click(embedCaSwitch());
+    expect(embedCaSwitch()).toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByText('Embed CA')).not.toBeInTheDocument();
+    fireEvent.click(advancedOptionsToggle());
+    expect(embedCaSwitch()).not.toBeChecked();
   });
 
   /* The manager refuses the request anyway, so it is not sent. */
@@ -538,12 +561,13 @@ describe('EnrollmentTokenInput token flags', () => {
 /* The settings decide where the Embed CA switch starts, and forcing the setting
 in the configuration file is how every token is made to carry the CA. */
 describe('EnrollmentTokenInput Embed CA setting', () => {
-  /* A switch the settings start on is in effect, so it is not left folded
-  away where the operator has no reason to look. */
-  it('opens the advanced options with the switch on when the setting is on', () => {
+  /* A switch the settings start on is in effect, so the step lists it. */
+  it('starts the switch on and lists it when the setting is on', () => {
     withUiSettings({ 'enrollment.embed_ca': true });
     renderInput({ collapsed: true });
+    expect(screen.getByText('Embed CA')).toBeInTheDocument();
 
+    fireEvent.click(advancedOptionsToggle());
     expect(embedCaSwitch()).toBeChecked();
     expect(embedCaSwitch()).not.toBeDisabled();
   });

@@ -1,9 +1,27 @@
 import React, { useEffect, useState } from 'react';
-import { EuiCallOut, EuiSteps, EuiButton, EuiCode } from '@elastic/eui';
+import {
+  EuiBadge,
+  EuiButton,
+  EuiButtonEmpty,
+  EuiCallOut,
+  EuiCode,
+  EuiFlexGroup,
+  EuiFlexItem,
+  EuiPanel,
+  EuiSpacer,
+  EuiIcon,
+  EuiStepsHorizontal,
+  EuiText,
+  EuiTitle,
+} from '@elastic/eui';
 import { i18n } from '@osd/i18n';
 import { FormattedMessage } from '@osd/i18n/react';
 import './steps.scss';
-import { OPERATING_SYSTEMS_OPTIONS } from '../../utils/register-agent-data';
+import {
+  OPERATING_SYSTEMS_OPTIONS,
+  TOKEN_REQUEST_FIELD_IN_USE,
+  getServerEndpointInUse,
+} from '../../utils/register-agent-data';
 import {
   IParseRegisterFormValues,
   getRegisterAgentFormValues,
@@ -28,13 +46,9 @@ import InstallCommandOptions, {
 import LocalPackageCallout from '../../components/install-command-options/local-package-callout';
 import { EnrollmentToken } from '../../interfaces/types';
 import {
-  getAgentCommandsStepStatus,
-  tFormStepsStatus,
   getOSSelectorStepStatus,
   getServerAddressStepStatus,
-  getOptionalParameterStepStatus,
   showCommandsSections,
-  getEnrollmentTokenStepStatus,
   getIncompleteSteps,
   getInvalidFields,
   tFormFieldsLabel,
@@ -44,6 +58,7 @@ import OsCommandWarning from '../../components/command-output/os-warning';
 import { endpointSummary } from '../../../../../utils/applications';
 import { SECTIONS } from '../../../../../sections';
 import NavigationService from '../../../../../react-services/navigation-service';
+import { formatUIDate } from '../../../../../react-services/time-service';
 
 /* The step and field labels are internal keys the status services return; the
 names shown in the warning callouts are looked up here. */
@@ -114,6 +129,58 @@ const joinLabels = (labels: string[]): string =>
     ),
   );
 
+/* The wizard steps, in order. Only one is open at a time. */
+const PACKAGE = 0;
+const SERVER_ADDRESS = 1;
+const ENROLLMENT_TOKEN = 2;
+const OPTIONAL_SETTINGS = 3;
+const COMMANDS = 4;
+
+const STEP_TITLES = [
+  i18n.translate('wazuh.endpointsSummary.registerAgentSteps.packageStep', {
+    defaultMessage: 'Package',
+  }),
+  i18n.translate(
+    'wazuh.endpointsSummary.registerAgentSteps.serverAddressStep',
+    { defaultMessage: 'Server address' },
+  ),
+  i18n.translate(
+    'wazuh.endpointsSummary.registerAgentSteps.enrollmentTokenStep',
+    { defaultMessage: 'Enrollment token' },
+  ),
+  i18n.translate(
+    'wazuh.endpointsSummary.registerAgentSteps.optionalSettingsStep',
+    { defaultMessage: 'Optional settings' },
+  ),
+  i18n.translate('wazuh.endpointsSummary.registerAgentSteps.commandsStep', {
+    defaultMessage: 'Install and start',
+  }),
+];
+
+/* What a step that cannot be opened yet is for. */
+const STEP_PENDING_DESCRIPTIONS = [
+  '',
+  i18n.translate(
+    'wazuh.endpointsSummary.registerAgentSteps.serverAddressPending',
+    { defaultMessage: 'IP address or FQDN of the server.' },
+  ),
+  i18n.translate(
+    'wazuh.endpointsSummary.registerAgentSteps.enrollmentTokenPending',
+    { defaultMessage: 'Generate a new token or use an existing one.' },
+  ),
+  i18n.translate(
+    'wazuh.endpointsSummary.registerAgentSteps.optionalSettingsPending',
+    {
+      defaultMessage:
+        'Groups, agent name and certificate verification. Defaults are used if skipped.',
+    },
+  ),
+  i18n.translate('wazuh.endpointsSummary.registerAgentSteps.commandsPending', {
+    defaultMessage:
+      'The install and start commands appear here once the enrollment token is ready.',
+  }),
+];
+
 interface IStepsProps {
   form: UseFormReturn;
   osCard: React.ReactElement;
@@ -158,6 +225,10 @@ export const Steps = ({
   >([]);
   const [registerAgentFormValues, setRegisterAgentFormValues] =
     useState<IParseRegisterFormValues>(initialParsedFormValues);
+  /* The open step, and the furthest one the operator has reached. A reached
+  step can be opened again from its summary, and keeps its values. */
+  const [openStep, setOpenStep] = useState(PACKAGE);
+  const [reachedStep, setReachedStep] = useState(PACKAGE);
 
   const missingStepsMessage = missingStepsName?.length
     ? i18n.translate(
@@ -195,20 +266,6 @@ export const Steps = ({
       initialParsedFormValues,
     );
     setRegisterAgentFormValues(registerAgentFormValuesParsed);
-    setInstallCommandStepStatus(
-      getAgentCommandsStepStatus(
-        form.fields,
-        installCommandWasCopied,
-        enrollmentTokenIsMissing,
-      ),
-    );
-    setStartCommandStepStatus(
-      getAgentCommandsStepStatus(
-        form.fields,
-        startCommandWasCopied,
-        enrollmentTokenIsMissing,
-      ),
-    );
     setMissingStepsName(
       getIncompleteSteps(form.fields, enrollmentTokenIsMissing) || [],
     );
@@ -241,18 +298,6 @@ export const Steps = ({
     )
     ?.localPackageKeyUrl?.();
 
-  // install - start commands step state
-  const [installCommandWasCopied, setInstallCommandWasCopied] = useState(false);
-  const [installCommandStepStatus, setInstallCommandStepStatus] =
-    useState<tFormStepsStatus>(
-      getAgentCommandsStepStatus(form.fields, false, enrollmentTokenIsMissing),
-    );
-  const [startCommandWasCopied, setStartCommandWasCopied] = useState(false);
-  const [startCommandStepStatus, setStartCommandStepStatus] =
-    useState<tFormStepsStatus>(
-      getAgentCommandsStepStatus(form.fields, false, enrollmentTokenIsMissing),
-    );
-
   useEffect(() => {
     if (
       registerAgentFormValues.operatingSystem.name !== '' &&
@@ -264,29 +309,7 @@ export const Steps = ({
       { ...registerAgentFormValues.optionalParams },
       registerAgentFormValues.operatingSystem as tOperatingSystem,
     );
-    setInstallCommandWasCopied(false);
-    setStartCommandWasCopied(false);
   }, [registerAgentFormValues]);
-
-  useEffect(() => {
-    setInstallCommandStepStatus(
-      getAgentCommandsStepStatus(
-        form.fields,
-        installCommandWasCopied,
-        enrollmentTokenIsMissing,
-      ),
-    );
-  }, [installCommandWasCopied]);
-
-  useEffect(() => {
-    setStartCommandStepStatus(
-      getAgentCommandsStepStatus(
-        form.fields,
-        startCommandWasCopied,
-        enrollmentTokenIsMissing,
-      ),
-    );
-  }, [startCommandWasCopied]);
 
   const showsInstallCommand = showCommandsSections(
     form.fields,
@@ -319,88 +342,57 @@ export const Steps = ({
     </p>
   );
 
-  const registerAgentFormSteps = [
-    {
-      title: i18n.translate(
-        'wazuh.endpointsSummary.registerAgentSteps.osSelectionTitle',
-        {
-          defaultMessage:
-            'Select the package to download and install on your system:',
-        },
-      ),
-      children: osCard,
-      status: getOSSelectorStepStatus(form.fields),
-    },
-    {
-      title: i18n.translate(
-        'wazuh.endpointsSummary.registerAgentSteps.serverAddressTitle',
-        {
-          defaultMessage: 'Server address:',
-        },
-      ),
-      children: (
-        <ServerAddress
-          formFields={{
-            serverAddress: form.fields.serverAddress,
-            serverPort: form.fields.serverPort,
-            serverPath: form.fields.serverPath,
-          }}
-          certificateNames={certificateNames}
+  const commandsWarnings = (
+    <>
+      {missingStepsName?.length ? (
+        <EuiCallOut
+          color='warning'
+          title={missingStepsMessage}
+          iconType='iInCircle'
         />
-      ),
-      status: getServerAddressStepStatus(form.fields),
-    },
-    /* Shown even without the permission to mint: a stored token needs none. */
-    {
-      title: i18n.translate(
-        'wazuh.endpointsSummary.registerAgentSteps.enrollmentTokenTitle',
-        {
-          defaultMessage: 'Enrollment token:',
-        },
-      ),
-      children: (
-        <EnrollmentTokenInput
-          formFields={form.fields}
-          enrollmentToken={enrollmentToken}
-          onEnrollmentTokenChange={onEnrollmentTokenChange}
-          canCreateEnrollmentToken={canCreateEnrollmentToken}
+      ) : null}
+      {invalidFieldsName?.length ? (
+        <EuiCallOut
+          color='danger'
+          title={invalidFieldsMessage}
+          iconType='iInCircle'
+          style={{ marginTop: '1rem' }}
         />
-      ),
-      status: getEnrollmentTokenStepStatus(
-        form.fields,
-        Boolean(enrollmentToken),
-      ),
-    },
-    {
-      title: i18n.translate(
-        'wazuh.endpointsSummary.registerAgentSteps.optionalSettingsTitle',
-        {
-          defaultMessage: 'Optional settings:',
-        },
-      ),
-      children: <OptionalsInputs formFields={form.fields} />,
-      status: getOptionalParameterStepStatus(
-        form.fields,
-        installCommandWasCopied,
-      ),
-    },
-    {
-      title: showsLocalInstallCommand
-        ? i18n.translate(
-            'wazuh.endpointsSummary.registerAgentSteps.localInstallCommandTitle',
-            {
-              defaultMessage:
-                'Run the following command to install the agent from the package on the endpoint:',
-            },
-          )
-        : i18n.translate(
-            'wazuh.endpointsSummary.registerAgentSteps.installCommandTitle',
-            {
-              defaultMessage:
-                'Run the following commands to download and install the agent:',
-            },
-          ),
-      children: enrollmentTokenUnavailable ? (
+      ) : null}
+    </>
+  );
+  const commandsAreBlocked =
+    missingStepsName?.length > 0 || invalidFieldsName?.length > 0;
+
+  const commandTitle = (title: string) => (
+    <>
+      <EuiTitle size='xs'>
+        <h4>{title}</h4>
+      </EuiTitle>
+      <EuiSpacer size='s' />
+    </>
+  );
+
+  const commandsContent = (
+    <>
+      {commandTitle(
+        showsLocalInstallCommand
+          ? i18n.translate(
+              'wazuh.endpointsSummary.registerAgentSteps.localInstallCommandTitle',
+              {
+                defaultMessage:
+                  'Run the following command to install the agent from the package on the endpoint:',
+              },
+            )
+          : i18n.translate(
+              'wazuh.endpointsSummary.registerAgentSteps.installCommandTitle',
+              {
+                defaultMessage:
+                  'Run the following commands to download and install the agent:',
+              },
+            ),
+      )}
+      {enrollmentTokenUnavailable ? (
         <EuiCallOut
           color='warning'
           title={i18n.translate(
@@ -414,81 +406,56 @@ export const Steps = ({
         >
           {enrollmentTokenRequiredDescription}
         </EuiCallOut>
+      ) : commandsAreBlocked ? (
+        commandsWarnings
       ) : (
         <>
-          {missingStepsName?.length ? (
-            <EuiCallOut
-              color='warning'
-              title={missingStepsMessage}
-              iconType='iInCircle'
+          <OsCommandWarning os={registerAgentFormValues.operatingSystem.name} />
+          {showsInstallCommand ? (
+            <InstallCommandOptions
+              secret={installCommandSecret}
+              showSecret={showInstallCommandSecret}
+              onShowSecretChange={setShowInstallCommandSecret}
+              localPackage={
+                localInstallCommand
+                  ? {
+                      enabled: usesLocalPackage,
+                      onChange: setUsesLocalPackage,
+                    }
+                  : undefined
+              }
             />
           ) : null}
-          {invalidFieldsName?.length ? (
-            <EuiCallOut
-              color='danger'
-              title={invalidFieldsMessage}
-              iconType='iInCircle'
-              style={{ marginTop: '1rem' }}
+          <CommandOutput
+            commandText={
+              showsLocalInstallCommand ? localInstallCommand : installCommand
+            }
+            showCommand={showsInstallCommand}
+            os={registerAgentFormValues.operatingSystem.name}
+            enrollmentToken={
+              registerAgentFormValues.optionalParams.enrollmentToken
+            }
+            showSecret={showInstallCommandSecret}
+          />
+          {showsInstallCommand && showsLocalInstallCommand ? (
+            <LocalPackageCallout
+              packageName={packageName}
+              urlPackage={urlPackage}
+              keyUrl={localPackageKeyUrl}
             />
-          ) : null}
-          {!missingStepsName?.length && !invalidFieldsName?.length ? (
-            <>
-              <OsCommandWarning
-                os={registerAgentFormValues.operatingSystem.name}
-              />
-              {showsInstallCommand ? (
-                <InstallCommandOptions
-                  secret={installCommandSecret}
-                  showSecret={showInstallCommandSecret}
-                  onShowSecretChange={setShowInstallCommandSecret}
-                  localPackage={
-                    localInstallCommand
-                      ? {
-                          enabled: usesLocalPackage,
-                          onChange: enabled => {
-                            setUsesLocalPackage(enabled);
-                            setInstallCommandWasCopied(false);
-                          },
-                        }
-                      : undefined
-                  }
-                />
-              ) : null}
-              <CommandOutput
-                commandText={
-                  showsLocalInstallCommand
-                    ? localInstallCommand
-                    : installCommand
-                }
-                showCommand={showsInstallCommand}
-                os={registerAgentFormValues.operatingSystem.name}
-                onCopy={() => setInstallCommandWasCopied(true)}
-                enrollmentToken={
-                  registerAgentFormValues.optionalParams.enrollmentToken
-                }
-                showSecret={showInstallCommandSecret}
-              />
-              {showsInstallCommand && showsLocalInstallCommand ? (
-                <LocalPackageCallout
-                  packageName={packageName}
-                  urlPackage={urlPackage}
-                  keyUrl={localPackageKeyUrl}
-                />
-              ) : null}
-            </>
           ) : null}
         </>
-      ),
-      status: installCommandStepStatus,
-    },
-    {
-      title: i18n.translate(
-        'wazuh.endpointsSummary.registerAgentSteps.startCommandTitle',
-        {
-          defaultMessage: 'Start the agent:',
-        },
-      ),
-      children: enrollmentTokenUnavailable ? (
+      )}
+      <EuiSpacer size='l' />
+      {commandTitle(
+        i18n.translate(
+          'wazuh.endpointsSummary.registerAgentSteps.startCommandTitle',
+          {
+            defaultMessage: 'Start the agent:',
+          },
+        ),
+      )}
+      {enrollmentTokenUnavailable ? (
         <EuiCallOut
           color='warning'
           title={i18n.translate(
@@ -502,81 +469,430 @@ export const Steps = ({
         >
           {enrollmentTokenRequiredDescription}
         </EuiCallOut>
+      ) : commandsAreBlocked ? (
+        commandsWarnings
       ) : (
-        <>
-          {missingStepsName?.length ? (
-            <EuiCallOut
-              color='warning'
-              title={missingStepsMessage}
-              iconType='iInCircle'
-            />
-          ) : null}
-          {invalidFieldsName?.length ? (
-            <EuiCallOut
-              color='danger'
-              title={invalidFieldsMessage}
-              iconType='iInCircle'
-              style={{ marginTop: '1rem' }}
-            />
-          ) : null}
-          {!missingStepsName?.length && !invalidFieldsName?.length ? (
-            <CommandOutput
-              commandText={startCommand}
-              showCommand={showCommandsSections(
-                form.fields,
-                enrollmentTokenIsMissing,
-              )}
-              os={registerAgentFormValues.operatingSystem.name}
-              onCopy={() => setStartCommandWasCopied(true)}
-            />
-          ) : null}
-        </>
-      ),
-      status: startCommandStepStatus,
+        <CommandOutput
+          commandText={startCommand}
+          showCommand={showsInstallCommand}
+          os={registerAgentFormValues.operatingSystem.name}
+        />
+      )}
+      <EuiSpacer size='l' />
+      {commandTitle(
+        i18n.translate(
+          'wazuh.endpointsSummary.registerAgentSteps.verifyConnectionTitle',
+          {
+            defaultMessage: 'Go to endpoints to verify the agent connection:',
+          },
+        ),
+      )}
+      <EuiButton
+        color='primary'
+        onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
+          e.preventDefault();
+          NavigationService.getInstance().navigate(
+            `/${SECTIONS.AGENTS_PREVIEW}`,
+          );
+        }}
+        // This shows the link preview on hover,
+        href={NavigationService.getInstance().getUrlForApp(endpointSummary.id, {
+          path: `#/${SECTIONS.AGENTS_PREVIEW}`,
+        })}
+        aria-label={i18n.translate(
+          'wazuh.endpointsSummary.registerAgentSteps.backToAgentListAriaLabel',
+          {
+            defaultMessage: 'Open {appLabel}',
+            values: { appLabel: endpointSummary.breadcrumbLabel },
+          },
+        )}
+      >
+        {i18n.translate(
+          'wazuh.endpointsSummary.registerAgentSteps.backToAgentList',
+          {
+            defaultMessage: 'Back to agent list',
+          },
+        )}
+      </EuiButton>
+    </>
+  );
+
+  const { fields } = form;
+  const stepIsComplete = [
+    getOSSelectorStepStatus(fields) === 'complete',
+    getServerAddressStepStatus(fields) === 'complete',
+    Boolean(enrollmentToken),
+    !fields.agentName?.error && !fields.agentGroups?.error,
+    showsInstallCommand,
+  ];
+  /* A step can be opened once it was reached and every step it builds on is
+  complete. Optional settings never blocks the commands: they are built with
+  its defaults. */
+  const stepCanOpen = (step: number) =>
+    step <= reachedStep &&
+    stepIsComplete
+      .slice(PACKAGE, Math.min(step, OPTIONAL_SETTINGS))
+      .every(Boolean);
+
+  const openStepAt = (step: number) => {
+    setReachedStep(reached => Math.max(reached, step));
+    setOpenStep(step);
+  };
+
+  /* The token is all the commands need, so its step leads straight to them
+  and optional settings is left with its defaults. Once the commands were
+  reached, finishing an edit goes back to them, through any step the edit left
+  incomplete. */
+  const continueFrom = (step: number) => {
+    if (reachedStep >= COMMANDS || step === ENROLLMENT_TOKEN) {
+      const incomplete = [SERVER_ADDRESS, ENROLLMENT_TOKEN].find(
+        next => next > step && !stepIsComplete[next],
+      );
+      openStepAt(incomplete ?? COMMANDS);
+    } else {
+      openStepAt(step + 1);
+    }
+  };
+
+  const resetOptionalSettings = () => {
+    for (const name of ['agentGroups', 'agentName', 'sslVerification']) {
+      const field = fields[name];
+      field?.onChange({
+        target: { value: field.initialValue, checked: field.initialValue },
+      });
+    }
+  };
+
+  const operatingSystem = OPERATING_SYSTEMS_OPTIONS.find(os =>
+    os.architecture.includes(fields.operatingSystemSelection?.value),
+  );
+  const selectedGroups: string[] = (fields.agentGroups?.value ?? []).map(
+    (group: { label?: string } | string) =>
+      typeof group === 'string' ? group : group.label ?? '',
+  );
+
+  /* The one line a reached step folds into, with what it set apart from the
+  defaults. */
+  const stepSummaries: { text: string; badges: string[] }[] = [
+    {
+      text: operatingSystem
+        ? i18n.translate(
+            'wazuh.endpointsSummary.registerAgentSteps.packageSummary',
+            {
+              defaultMessage: '{os} · {architecture}',
+              values: {
+                os: operatingSystem.title,
+                architecture: fields.operatingSystemSelection.value,
+              },
+            },
+          )
+        : '',
+      badges: [],
     },
     {
-      title: i18n.translate(
-        'wazuh.endpointsSummary.registerAgentSteps.verifyConnectionTitle',
+      text: String(fields.serverAddress?.value ?? ''),
+      badges: getServerEndpointInUse(
+        fields.serverPort?.value,
+        fields.serverPath?.value,
+      ),
+    },
+    {
+      text:
+        enrollmentToken?.source === 'generated'
+          ? i18n.translate(
+              'wazuh.endpointsSummary.registerAgentSteps.tokenGeneratedSummary',
+              {
+                defaultMessage: 'Generated · valid until {expiration}',
+                values: { expiration: formatUIDate(enrollmentToken.expires) },
+              },
+            )
+          : enrollmentToken?.source === 'existing'
+          ? i18n.translate(
+              'wazuh.endpointsSummary.registerAgentSteps.tokenExistingSummary',
+              { defaultMessage: 'Existing token' },
+            )
+          : i18n.translate(
+              'wazuh.endpointsSummary.registerAgentSteps.tokenMissingSummary',
+              { defaultMessage: 'No token yet' },
+            ),
+      badges:
+        enrollmentToken?.source === 'generated'
+          ? (
+              Object.keys(TOKEN_REQUEST_FIELD_IN_USE) as Array<
+                keyof typeof TOKEN_REQUEST_FIELD_IN_USE
+              >
+            )
+              .map(name => {
+                const value = String(fields[name]?.value ?? '').trim();
+                return value ? TOKEN_REQUEST_FIELD_IN_USE[name](value) : '';
+              })
+              .filter(Boolean)
+          : [],
+    },
+    {
+      text:
+        selectedGroups.length ||
+        fields.agentName?.value ||
+        !fields.sslVerification?.value
+          ? ''
+          : i18n.translate(
+              'wazuh.endpointsSummary.registerAgentSteps.optionalDefaultsSummary',
+              { defaultMessage: 'Default settings' },
+            ),
+      badges: [
+        ...selectedGroups.map(group =>
+          i18n.translate(
+            'wazuh.endpointsSummary.registerAgentSteps.groupSummary',
+            { defaultMessage: 'Group: {group}', values: { group } },
+          ),
+        ),
+        fields.agentName?.value
+          ? i18n.translate(
+              'wazuh.endpointsSummary.registerAgentSteps.agentNameSummary',
+              {
+                defaultMessage: 'Agent name: {name}',
+                values: { name: fields.agentName.value },
+              },
+            )
+          : '',
+        fields.sslVerification?.value
+          ? ''
+          : i18n.translate(
+              'wazuh.endpointsSummary.registerAgentSteps.sslVerificationOffSummary',
+              { defaultMessage: 'Certificate verification off' },
+            ),
+      ].filter(Boolean),
+    },
+    {
+      text: i18n.translate(
+        'wazuh.endpointsSummary.registerAgentSteps.commandsReadySummary',
         {
-          defaultMessage: 'Go to endpoints to verify the agent connection:',
+          defaultMessage: 'Commands ready. They update with your changes.',
         },
       ),
-      children: (
-        <EuiButton
-          color='primary'
-          fill
-          onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
-            e.preventDefault();
-            NavigationService.getInstance().navigate(
-              `/${SECTIONS.AGENTS_PREVIEW}`,
-            );
-          }}
-          // This shows the link preview on hover,
-          href={NavigationService.getInstance().getUrlForApp(
-            endpointSummary.id,
-            {
-              path: `#/${SECTIONS.AGENTS_PREVIEW}`,
-            },
-          )}
-          aria-label={i18n.translate(
-            'wazuh.endpointsSummary.registerAgentSteps.backToAgentListAriaLabel',
-            {
-              defaultMessage: 'Open {appLabel}',
-              values: { appLabel: endpointSummary.breadcrumbLabel },
-            },
-          )}
-        >
-          {i18n.translate(
-            'wazuh.endpointsSummary.registerAgentSteps.backToAgentList',
-            {
-              defaultMessage: 'Back to agent list',
-            },
-          )}
-        </EuiButton>
-      ),
-      status: startCommandStepStatus === 'complete' ? 'current' : 'disabled',
+      badges: [],
     },
   ];
 
-  return <EuiSteps steps={registerAgentFormSteps} />;
+  const stepContents = [
+    <React.Fragment key='package'>
+      <EuiText size='s'>
+        {i18n.translate(
+          'wazuh.endpointsSummary.registerAgentSteps.osSelectionDescription',
+          {
+            defaultMessage:
+              'Select the package to download and install on your system.',
+          },
+        )}
+      </EuiText>
+      <EuiSpacer size='m' />
+      {osCard}
+    </React.Fragment>,
+    <ServerAddress
+      key='serverAddress'
+      formFields={{
+        serverAddress: fields.serverAddress,
+        serverPort: fields.serverPort,
+        serverPath: fields.serverPath,
+      }}
+      certificateNames={certificateNames}
+    />,
+    /* Shown even without the permission to mint: a stored token needs none. */
+    <EnrollmentTokenInput
+      key='enrollmentToken'
+      formFields={fields}
+      enrollmentToken={enrollmentToken}
+      onEnrollmentTokenChange={onEnrollmentTokenChange}
+      canCreateEnrollmentToken={canCreateEnrollmentToken}
+    />,
+    <OptionalsInputs key='optionalSettings' formFields={fields} />,
+    <React.Fragment key='commands'>{commandsContent}</React.Fragment>,
+  ];
+
+  const continueLabel = i18n.translate(
+    'wazuh.endpointsSummary.registerAgentSteps.continueButton',
+    { defaultMessage: 'Continue' },
+  );
+  const backLabel = i18n.translate(
+    'wazuh.endpointsSummary.registerAgentSteps.backButton',
+    { defaultMessage: 'Back' },
+  );
+
+  const stepActions = (step: number) => (
+    <>
+      <EuiSpacer size='l' />
+      <EuiFlexGroup gutterSize='s' alignItems='center' responsive={false} wrap>
+        {step < COMMANDS ? (
+          <EuiFlexItem grow={false}>
+            <EuiButton
+              fill
+              isDisabled={!stepIsComplete[step]}
+              onClick={() => continueFrom(step)}
+              data-test-subj='registerAgentContinueButton'
+            >
+              {continueLabel}
+            </EuiButton>
+          </EuiFlexItem>
+        ) : null}
+        {step > PACKAGE ? (
+          <EuiFlexItem grow={false}>
+            <EuiButtonEmpty onClick={() => setOpenStep(step - 1)}>
+              {backLabel}
+            </EuiButtonEmpty>
+          </EuiFlexItem>
+        ) : null}
+        {step === OPTIONAL_SETTINGS ? (
+          <EuiFlexItem grow={false}>
+            <EuiButtonEmpty onClick={resetOptionalSettings}>
+              {i18n.translate(
+                'wazuh.endpointsSummary.registerAgentSteps.resetOptionalSettings',
+                { defaultMessage: 'Reset to defaults' },
+              )}
+            </EuiButtonEmpty>
+          </EuiFlexItem>
+        ) : null}
+      </EuiFlexGroup>
+    </>
+  );
+
+  /* The folded line of a step that is not open: its summary and an Edit
+  button once it can be opened, or what it is for until then. */
+  const stepHeader = (step: number) => {
+    const isOpen = step === openStep;
+    const canOpen = stepCanOpen(step);
+    const isDone = canOpen && !isOpen && stepIsComplete[step];
+    const stepNumberStatus = isOpen
+      ? undefined
+      : isDone && step !== COMMANDS
+      ? 'complete'
+      : canOpen
+      ? undefined
+      : 'disabled';
+    const summary = stepSummaries[step];
+    return (
+      <EuiFlexGroup gutterSize='m' alignItems='center' responsive={false} wrap>
+        <EuiFlexItem grow={false}>
+          {/* `EuiStepNumber` is not exported by this EUI version, so its
+          markup is used. */}
+          <span
+            className={`euiStepNumber${
+              stepNumberStatus ? ` euiStepNumber--${stepNumberStatus}` : ''
+            }`}
+          >
+            {stepNumberStatus === 'complete' ? (
+              <EuiIcon
+                type='check'
+                className='euiStepNumber__icon'
+                size='s'
+                aria-label={i18n.translate(
+                  'wazuh.endpointsSummary.registerAgentSteps.stepCompleteAriaLabel',
+                  {
+                    defaultMessage: 'Step {step} is complete',
+                    values: { step: step + 1 },
+                  },
+                )}
+              />
+            ) : (
+              step + 1
+            )}
+          </span>
+        </EuiFlexItem>
+        <EuiFlexItem grow={false} className='registerAgentStepTitle'>
+          <EuiTitle size='xs'>
+            <h3>{STEP_TITLES[step]}</h3>
+          </EuiTitle>
+        </EuiFlexItem>
+        {isOpen ? null : (
+          <EuiFlexItem>
+            <EuiFlexGroup
+              gutterSize='s'
+              alignItems='center'
+              responsive={false}
+              wrap
+            >
+              <EuiFlexItem grow={false}>
+                <EuiText size='s' color='subdued'>
+                  {canOpen ? summary.text : STEP_PENDING_DESCRIPTIONS[step]}
+                </EuiText>
+              </EuiFlexItem>
+              {canOpen
+                ? summary.badges.map(badge => (
+                    <EuiFlexItem grow={false} key={badge}>
+                      <EuiBadge color='hollow'>{badge}</EuiBadge>
+                    </EuiFlexItem>
+                  ))
+                : null}
+            </EuiFlexGroup>
+          </EuiFlexItem>
+        )}
+        {!isOpen && canOpen ? (
+          <EuiFlexItem grow={false}>
+            <EuiButtonEmpty
+              size='s'
+              onClick={() => setOpenStep(step)}
+              aria-label={i18n.translate(
+                'wazuh.endpointsSummary.registerAgentSteps.editStepAriaLabel',
+                {
+                  defaultMessage: 'Edit {step}',
+                  values: { step: STEP_TITLES[step] },
+                },
+              )}
+              data-test-subj={`registerAgentEditStep${step + 1}`}
+            >
+              {step === COMMANDS
+                ? i18n.translate(
+                    'wazuh.endpointsSummary.registerAgentSteps.showCommandsButton',
+                    { defaultMessage: 'Show commands' },
+                  )
+                : i18n.translate(
+                    'wazuh.endpointsSummary.registerAgentSteps.editButton',
+                    { defaultMessage: 'Edit' },
+                  )}
+            </EuiButtonEmpty>
+          </EuiFlexItem>
+        ) : null}
+      </EuiFlexGroup>
+    );
+  };
+
+  return (
+    <>
+      <EuiStepsHorizontal
+        steps={STEP_TITLES.map((title, step) => ({
+          title,
+          isSelected: step === openStep,
+          isComplete:
+            step !== openStep &&
+            step !== COMMANDS &&
+            stepCanOpen(step) &&
+            stepIsComplete[step],
+          disabled: !stepCanOpen(step),
+          onClick: () => setOpenStep(step),
+        }))}
+      />
+      <EuiSpacer size='m' />
+      {stepContents.map((content, step) => (
+        <EuiPanel
+          key={STEP_TITLES[step]}
+          paddingSize='m'
+          hasShadow={false}
+          hasBorder
+          color={step === openStep || stepCanOpen(step) ? 'plain' : 'subdued'}
+          className={`registerAgentStep${
+            step === openStep ? ' registerAgentStep--open' : ''
+          }`}
+          data-test-subj={`registerAgentStep${step + 1}`}
+        >
+          {stepHeader(step)}
+          {/* Every step stays mounted, so a folded one keeps what was typed and
+          the state of its inputs, such as a generated token. */}
+          <div hidden={step !== openStep}>
+            <EuiSpacer size='m' />
+            {content}
+            {stepActions(step)}
+          </div>
+        </EuiPanel>
+      ))}
+    </>
+  );
 };
