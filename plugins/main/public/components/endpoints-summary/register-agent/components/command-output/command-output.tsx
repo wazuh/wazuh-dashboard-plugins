@@ -1,10 +1,4 @@
-import {
-  EuiCodeBlock,
-  EuiCopy,
-  EuiIcon,
-  EuiSpacer,
-  EuiText,
-} from '@elastic/eui';
+import { EuiCodeBlock, EuiCopy, EuiIcon } from '@elastic/eui';
 import React, { Fragment, useEffect, useState } from 'react';
 import { i18n } from '@osd/i18n';
 import { tOperatingSystem } from '../../core/config/os-commands-definitions';
@@ -48,44 +42,40 @@ export default function CommandOutput(props: ICommandSectionProps) {
 
   return (
     <Fragment>
-      <EuiSpacer />
-      <EuiText>
-        <div
-          className='copy-codeblock-wrapper'
+      <div
+        className='copy-codeblock-wrapper'
+        style={{
+          wordBreak: 'break-word',
+        }}
+      >
+        <EuiCodeBlock
           style={{
-            wordBreak: 'break-word',
+            zIndex: '100',
+            wordWrap: 'break-word',
           }}
+          language='tsx'
         >
-          <EuiCodeBlock
-            style={{
-              zIndex: '100',
-              wordWrap: 'break-word',
-            }}
-            language='tsx'
-          >
-            {showCommand ? commandToShow : ''}
-          </EuiCodeBlock>
-          {showCommand && (
-            <EuiCopy textToCopy={commandText}>
-              {copy => (
-                <div
-                  className='copy-overlay'
-                  onClick={() => onHandleCopy(copy())}
-                >
-                  <p>
-                    <EuiIcon type='copy' />{' '}
-                    {i18n.translate(
-                      'wazuh.endpointsSummary.commandOutput.copyCommand',
-                      { defaultMessage: 'Copy command' },
-                    )}
-                  </p>
-                </div>
-              )}
-            </EuiCopy>
-          )}
-        </div>
-        <EuiSpacer size='s' />
-      </EuiText>
+          {showCommand ? commandToShow : ''}
+        </EuiCodeBlock>
+        {showCommand && (
+          <EuiCopy textToCopy={commandText}>
+            {copy => (
+              <div
+                className='copy-overlay'
+                onClick={() => onHandleCopy(copy())}
+              >
+                <p>
+                  <EuiIcon type='copy' />{' '}
+                  {i18n.translate(
+                    'wazuh.endpointsSummary.commandOutput.copyCommand',
+                    { defaultMessage: 'Copy command' },
+                  )}
+                </p>
+              </div>
+            )}
+          </EuiCopy>
+        )}
+      </div>
     </Fragment>
   );
 }

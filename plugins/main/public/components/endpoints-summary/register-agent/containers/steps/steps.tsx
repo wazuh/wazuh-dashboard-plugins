@@ -479,7 +479,7 @@ export const Steps = ({
           ) : null}
         </>
       )}
-      <EuiSpacer size='l' />
+      <EuiSpacer size='m' />
       {commandTitle(
         i18n.translate(
           'wazuh.endpointsSummary.registerAgentSteps.startCommandTitle',
@@ -511,7 +511,7 @@ export const Steps = ({
           os={registerAgentFormValues.operatingSystem.name}
         />
       )}
-      <EuiSpacer size='l' />
+      <EuiSpacer size='m' />
       {commandTitle(
         i18n.translate(
           'wazuh.endpointsSummary.registerAgentSteps.verifyConnectionTitle',
