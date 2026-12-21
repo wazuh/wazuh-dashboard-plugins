@@ -12,7 +12,7 @@ All notable changes to the Wazuh app project will be documented in this file.
 
 - Fixed the RPM commands of Deploy new agent failing on Fedora 45 because they did not import the GPG key [#1821](https://github.com/wazuh/wazuh-dashboard/issues/1821)
 
-## Wazuh v4.14.12 - OpenSearch Dashboards 2.19.7 - Revision 01
+## Wazuh v4.14.12 - OpenSearch Dashboards 2.19.7 - Revision 02
 
 ### Added
 
