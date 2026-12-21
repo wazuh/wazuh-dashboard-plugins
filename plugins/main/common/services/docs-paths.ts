@@ -55,6 +55,7 @@ export const DOCS_PATHS = {
   indexerSecurityRoles: 'user-manual/wazuh-indexer/security.html#roles',
   agentEnrollmentTroubleshooting:
     'user-manual/agent/agent-enrollment/troubleshooting.html#enrollment-token-refused-address-not-in-certificate-san',
+  agentInstallationGuide: 'installation-guide/wazuh-agent/index.html',
   /** Page of the CTI feed (published in 5.0-rc). */
   ctiExplorer: 'wazuh-cti/index.html',
 } as const;

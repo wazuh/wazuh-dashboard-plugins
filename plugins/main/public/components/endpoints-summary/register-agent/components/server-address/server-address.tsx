@@ -187,7 +187,7 @@ const ServerAddressInput = (props: ServerAddressInputProps) => {
                     'wazuh.endpointsSummary.serverAddress.portDefaultHint',
                     {
                       defaultMessage:
-                        'If left empty, {defaultPort} default will be used',
+                        'If left empty, the default {defaultPort} is used',
                       values: { defaultPort: AGENT_ENDPOINT_DEFAULT_PORT },
                     },
                   )}
@@ -224,7 +224,7 @@ const ServerAddressInput = (props: ServerAddressInputProps) => {
                     'wazuh.endpointsSummary.serverAddress.pathDefaultHint',
                     {
                       defaultMessage:
-                        'If left empty, {defaultPath} default will be used',
+                        'If left empty, the default {defaultPath} is used',
                       values: { defaultPath: AGENT_ENDPOINT_DEFAULT_PATH },
                     },
                   )}

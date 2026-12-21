@@ -29,6 +29,9 @@ export const [getUiSettings, setUiSettings] =
 export const [getChrome, setChrome] = createGetterSetter<ChromeStart>('Chrome');
 export const [getScopedHistory, setScopedHistory] =
   createGetterSetter<ScopedHistory>('ScopedHistory');
+/* Registers what the platform asks before the current app is left. */
+export const [getOnAppLeave, setOnAppLeave] =
+  createGetterSetter<AppMountParameters['onAppLeave']>('OnAppLeave');
 export const [getOverlays, setOverlays] =
   createGetterSetter<OverlayStart>('Overlays');
 export const [getSavedObjects, setSavedObjects] =
