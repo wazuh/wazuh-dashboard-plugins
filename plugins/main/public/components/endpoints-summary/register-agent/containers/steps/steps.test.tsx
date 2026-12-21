@@ -216,6 +216,19 @@ describe('Steps', () => {
       expect(isOpen(container, 5)).toBe(true);
     });
 
+    it('opens a step from its title', () => {
+      const { container } = renderSteps({
+        canCreateEnrollmentToken: true,
+        enrollmentToken: null,
+      });
+      fireEvent.click(continueFrom(container, 1));
+      expect(isOpen(container, 2)).toBe(true);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Package' }));
+      expect(isOpen(container, 1)).toBe(true);
+      expect(isOpen(container, 2)).toBe(false);
+    });
+
     it('explains a step in the popover of its title', () => {
       renderSteps({ canCreateEnrollmentToken: true, enrollmentToken: null });
       expect(

@@ -12,6 +12,7 @@ import {
   EuiSpacer,
   EuiButtonIcon,
   EuiIcon,
+  EuiLink,
   EuiStepsHorizontal,
   EuiText,
   EuiTitle,
@@ -818,7 +819,20 @@ export const Steps = ({
           <EuiFlexGroup gutterSize='xs' alignItems='center' responsive={false}>
             <EuiFlexItem grow={false}>
               <EuiTitle size='xs'>
-                <h3>{STEP_TITLES[step]}</h3>
+                <h3>
+                  {/* The title opens the step, like its Edit button. */}
+                  {!isOpen && canOpen ? (
+                    <EuiLink
+                      color='text'
+                      onClick={() => setOpenStep(step)}
+                      data-test-subj={`registerAgentStepTitle${step + 1}`}
+                    >
+                      {STEP_TITLES[step]}
+                    </EuiLink>
+                  ) : (
+                    STEP_TITLES[step]
+                  )}
+                </h3>
               </EuiTitle>
             </EuiFlexItem>
             <EuiFlexItem grow={false}>
