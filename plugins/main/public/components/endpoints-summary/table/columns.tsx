@@ -264,7 +264,11 @@ export const agentsTableColumns = (
       setIsEditGroupsVisible,
       setIsUpgradeModalVisible,
       apiVersion,
-      { setIsRemoveModalVisible, setIsScanVulnerabilitiesModalVisible },
+      {
+        setIsRemoveModalVisible,
+        setIsScanVulnerabilitiesModalVisible,
+        pendingUpgradeAgentIds,
+      },
     ),
   },
 ];
