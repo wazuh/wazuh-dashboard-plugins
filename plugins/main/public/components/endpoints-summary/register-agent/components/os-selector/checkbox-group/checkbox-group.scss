@@ -1,7 +1,7 @@
 .checkbox-group-container {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  margin-top: 26px;
+  margin-top: 8px;
   justify-content: center;
 }
 
@@ -13,17 +13,17 @@
 }
 
 .checkbox-group-container.single-architecture {
-  margin-top: 44px;
+  margin-top: 8px;
   display: flex;
   justify-content: center;
 }
 
 .checkbox-group-container.double-architecture {
-  margin-top: 24px;
+  margin-top: 8px;
   display: flex;
   flex-direction: column;
   .checkbox-item:first-child {
-    margin-bottom: 13px;
+    margin-bottom: 8px;
   }
   .checkbox-item {
     display: flex;
@@ -41,6 +41,6 @@
 }
 .first-card-four-items {
   .checkbox-item:nth-child(n + 3) {
-    padding-top: 16px;
+    padding-top: 8px;
   }
 }

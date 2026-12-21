@@ -17,13 +17,13 @@ import { webDocumentationLink } from '../../../../../../../common/services/web_d
 interface Props {
   setStatusCheck: string;
   onChange: React.ChangeEventHandler<HTMLInputElement>;
-  value: any;
+  value: string;
 }
 
 export const OsCard = ({ onChange, value }: Props) => {
   return (
     <div data-testid='os-card'>
-      <EuiFlexGroup gutterSize='l' wrap>
+      <EuiFlexGroup gutterSize='m' wrap className='osCards'>
         {OPERATING_SYSTEMS_OPTIONS.map((data, index) => (
           <EuiFlexItem key={index}>
             <EuiCard
@@ -41,6 +41,7 @@ export const OsCard = ({ onChange, value }: Props) => {
                 </div>
               }
               display='plain'
+              paddingSize='m'
               hasBorder
               className='card'
             >

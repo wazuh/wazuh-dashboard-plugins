@@ -1,6 +1,4 @@
 .card {
-  height: 183px;
-
   label {
     cursor: pointer;
   }
@@ -9,7 +7,6 @@
 .cardTitle {
   display: flex;
   align-items: center;
-  margin-top: 28px;
   justify-content: center;
   user-select: none;
 }
@@ -21,7 +18,7 @@
 .cardText {
   font-style: normal;
   font-weight: 700;
-  font-size: 18px;
+  font-size: 16px;
   display: flex;
   align-items: center;
   text-align: center;
@@ -30,6 +27,7 @@
 
 .hr {
   border: 1px solid #d3dae6;
+  margin: 8px 0;
 }
 
 .cardContent {
@@ -51,5 +49,10 @@
 }
 
 .cardsNote {
-  margin-top: 16px;
+  margin-top: 8px;
+}
+
+/* The cards are as wide as the step's form, not the whole panel. */
+.osCards {
+  max-width: 824px;
 }
