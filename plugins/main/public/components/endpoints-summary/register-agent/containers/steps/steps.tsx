@@ -913,7 +913,6 @@ export const Steps = ({
           paddingSize='m'
           hasShadow={false}
           hasBorder
-          color={step === openStep || stepCanOpen(step) ? 'plain' : 'subdued'}
           className={`registerAgentStep${
             step === openStep ? ' registerAgentStep--open' : ''
           }`}
