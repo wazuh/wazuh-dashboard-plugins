@@ -2,6 +2,12 @@
 
 All notable changes to the Wazuh app project will be documented in this file.
 
+## Wazuh v4.10.7 - OpenSearch Dashboards 2.19.7 - Revision 00
+
+### Added
+
+- Support for Wazuh 4.10.7
+
 ## Wazuh v4.10.6 - OpenSearch Dashboards 2.19.7 - Revision 02
 
 ### Added
