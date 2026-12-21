@@ -17,8 +17,9 @@
 
 ### Fixed
 
-| Issue | Comment |
-| ----- | ------- |
+| Issue                                                                 | Comment                                                                                                 |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| [#9804](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9804) | Fixed the title of the PDF from Generate report, now the name of the app instead of "Dashboard reports" |
 
 ## Prior versions
 
