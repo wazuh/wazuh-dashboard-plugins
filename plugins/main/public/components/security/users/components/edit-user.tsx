@@ -17,10 +17,11 @@ import {
 } from '@elastic/eui';
 import { i18n } from '@osd/i18n';
 import { getAllowRunAsHelpText } from './allow-run-as-help-text';
+import { isValidPassword } from './password-validation';
 
 import { useApiService } from '../../../common/hooks/useApiService';
 import { Role } from '../../roles/types/role.type';
-import { UpdateUser, User } from '../types/user.type';
+import { UpdateUser } from '../types/user.type';
 import UsersServices from '../services';
 import RolesServices from '../../roles/services';
 import { WzButtonPermissions } from '../../../common/permissions/button';
@@ -102,15 +103,12 @@ export const EditUser = ({ currentUser, closeFlyout, rolesObject }) => {
     password: [
       {
         fn: () =>
-          password !== '' &&
-          !password.match(
-            /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{12,64}$/,
-          )
+          password !== '' && !isValidPassword(password)
             ? i18n.translate(
                 'wazuh.security.editUser.validation.passwordComplexity',
                 {
                   defaultMessage:
-                    'The password must contain a length between 12 and 64 characters, and must contain at least one upper and lower case letter, a number and a symbol.',
+                    'The password must be between 12 and 64 characters long, contain at least one letter and one number, and use only printable ASCII characters without spaces.',
                 },
               )
             : '',
@@ -159,7 +157,7 @@ export const EditUser = ({ currentUser, closeFlyout, rolesObject }) => {
 
     setIsLoading(true);
 
-    const userPromises: (Promise<User> | Promise<void>)[] = [];
+    const userPromises: Promise<unknown>[] = [];
     const userData: UpdateUser = {};
     const allowRunAsData: boolean = allowRunAs;
 
@@ -173,18 +171,33 @@ export const EditUser = ({ currentUser, closeFlyout, rolesObject }) => {
       userPromises.push(UsersServices.UpdateUser(currentUser.id, userData));
     }
 
-    userPromises.push(updateRoles());
-    try {
-      await Promise.all([userPromises]);
+    const { toAdd, toRemove } = getRolesDiff();
+    if (toAdd.length) {
+      userPromises.push(UsersServices.AddUserRoles(currentUser.id, toAdd));
+    }
+    if (toRemove.length) {
+      userPromises.push(
+        UsersServices.RemoveUserRoles(currentUser.id, toRemove),
+      );
+    }
 
+    const results = await Promise.allSettled(userPromises);
+    const failures = results.filter(
+      (result): result is PromiseRejectedResult => result.status === 'rejected',
+    );
+
+    if (!failures.length) {
       ErrorHandler.info(
         i18n.translate('wazuh.security.editUser.updateSuccess', {
           defaultMessage: 'User was successfully updated',
         }),
       );
       closeFlyout(true);
-    } catch (error) {
-      const options = {
+      return;
+    }
+
+    failures.forEach(({ reason: error }) =>
+      getErrorOrchestrator().handleError({
         context: `${EditUser.name}.editUser`,
         level: UI_LOGGER_LEVELS.ERROR,
         severity: UI_ERROR_SEVERITIES.BUSINESS,
@@ -194,10 +207,16 @@ export const EditUser = ({ currentUser, closeFlyout, rolesObject }) => {
           message: error.message || error,
           title: error.name || error,
         },
-      };
-      getErrorOrchestrator().handleError(options);
-      setIsLoading(false);
+      }),
+    );
+
+    // Some changes were applied: close and refresh the table, so the next edit
+    // starts from the current state of the user.
+    if (failures.length < results.length) {
+      closeFlyout(true);
+      return;
     }
+    setIsLoading(false);
   };
 
   const getRolesDiff = () => {
@@ -210,13 +229,6 @@ export const EditUser = ({ currentUser, closeFlyout, rolesObject }) => {
       value => !formattedRoles.includes(value),
     );
     return { toAdd, toRemove };
-  };
-
-  const updateRoles = async () => {
-    const { toAdd, toRemove } = getRolesDiff();
-    if (toAdd.length) await UsersServices.AddUserRoles(currentUser.id, toAdd);
-    if (toRemove.length)
-      await UsersServices.RemoveUserRoles(currentUser.id, toRemove);
   };
 
   const onChangeRoles = selectedRoles => {

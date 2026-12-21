@@ -15,6 +15,11 @@
 
 ## Prior versions
 
+- [v5.0.0](https://github.com/wazuh/wazuh-dashboard-plugins/blob/v5.0.0/CHANGELOG.md)
+- [v4.14.12](https://github.com/wazuh/wazuh-dashboard-plugins/blob/v4.14.12/CHANGELOG.md)
+- [v4.14.11](https://github.com/wazuh/wazuh-dashboard-plugins/blob/v4.14.11/CHANGELOG.md)
+- [v4.14.10](https://github.com/wazuh/wazuh-dashboard-plugins/blob/v4.14.10/CHANGELOG.md)
+- [v4.14.9](https://github.com/wazuh/wazuh-dashboard-plugins/blob/v4.14.9/CHANGELOG.md)
 - [v4.14.8](https://github.com/wazuh/wazuh-dashboard-plugins/blob/v4.14.8/CHANGELOG.md)
 - [v4.14.7](https://github.com/wazuh/wazuh-dashboard-plugins/blob/v4.14.7/CHANGELOG.md)
 - [v4.14.6](https://github.com/wazuh/wazuh-dashboard-plugins/blob/v4.14.6/CHANGELOG.md)
