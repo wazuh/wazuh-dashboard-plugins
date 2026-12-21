@@ -25,7 +25,7 @@ import {
 /** Linux options **/
 export interface ILinuxAMDRPM {
   name: 'LINUX';
-  architecture: 'RPM amd64';
+  architecture: 'RPM x86_64';
 }
 
 export interface ILinuxAARCHRPM {
@@ -143,7 +143,7 @@ const linuxDefinition: IOSDefinition<ILinuxOSTypes, tOptionalParameters> = {
       startCommand: props => getLinuxStartCommand(props),
     },
     {
-      architecture: 'RPM amd64',
+      architecture: 'RPM x86_64',
       packageName: props =>
         `wazuh-agent-${
           props.wazuhVersion

@@ -220,7 +220,7 @@ describe('local package signing key', () => {
           ]),
         ),
       );
-      expect(keyUrls['RPM amd64']).toBe(keyUrl);
+      expect(keyUrls['RPM x86_64']).toBe(keyUrl);
       expect(keyUrls['RPM aarch64']).toBe(keyUrl);
       expect(keyUrls['DEB amd64']).toBeUndefined();
       expect(keyUrls['MSI 32/64 bits']).toBeUndefined();

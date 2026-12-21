@@ -16,6 +16,7 @@ import {
 } from '../../services/cti-registration/cti-registration-store';
 import { triggerContentUpdateOnChange } from '../../services/cti-registration/trigger-content-update-on-change';
 import supertest from 'supertest';
+import { errors } from '@opensearch-project/opensearch';
 
 const serverAddress = '127.0.0.1';
 const port = 11007;
@@ -110,6 +111,25 @@ afterAll(async () => {
 });
 
 describe('CTI registration status route', () => {
+  it.each([401, 403])(
+    'answers 503 and not %s when the indexer rejects the dashboard credentials',
+    async indexerStatus => {
+      mockedResolve.mockRejectedValue(
+        new errors.ResponseError({
+          body: {},
+          statusCode: indexerStatus,
+        } as never),
+      );
+
+      const response = await supertest(innerServer.listener).get(
+        routes.ctiRegistrationStatus,
+      );
+
+      expect(response.status).toBe(503);
+      expect(response.body.attributes).toEqual({ source: 'indexer' });
+    },
+  );
+
   beforeEach(() => {
     CtiRegistrationStore.resetForTests();
     mockedResolve.mockResolvedValue('env-uuid-1');

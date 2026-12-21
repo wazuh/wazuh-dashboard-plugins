@@ -843,6 +843,7 @@ export class WazuhPlugin implements Plugin<WazuhPluginSetup, WazuhPluginStart> {
         taskName: HEALTH_CHECK_TASK_INDEX_PATTERNS,
         batchSize: 5,
         indexPatterns: INDEX_PATTERN_HEALTH_CHECK_DEFINITIONS,
+        rateLimitRerun: this.rateLimitRerun,
       }),
     );
 

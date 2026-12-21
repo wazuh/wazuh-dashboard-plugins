@@ -12,7 +12,10 @@ export const nextRunMessage = (scheduled: boolean) =>
     ? 'The check runs again in about a minute.'
     : 'The check runs again on the next scheduled run.';
 
-/** Runs a rate limited health check task again once the rate limit window is over. */
+/**
+ * Runs a failed health check task again after a delay (the rate limit window of the server API,
+ * or a transient failure of the indexer), at most `maxReruns` times in a row.
+ */
 export const createRateLimitRerun = ({
   getTask,
   logger,

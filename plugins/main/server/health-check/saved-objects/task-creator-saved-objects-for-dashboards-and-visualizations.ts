@@ -14,6 +14,7 @@
 //
 // Whenever possible, custom IDs are used for predictable identification.
 
+import { describeIndexerError } from '../describe-indexer-error';
 import type { SavedObjectsClientContract } from 'opensearch_dashboards/server';
 import type { InitializationTaskRunContext } from '../types';
 import { HEALTH_CHECK_TASK_DASHBOARDS } from '../../../common/constants';
@@ -43,7 +44,7 @@ function isTransientError(error: unknown) {
 }
 
 function getErrorMessage(error: unknown) {
-  return error instanceof Error ? error.message : String(error);
+  return describeIndexerError(error);
 }
 
 async function withRetries<T>(

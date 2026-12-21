@@ -15,7 +15,7 @@ export const OPERATING_SYSTEMS_OPTIONS: RegisterAgentData[] = [
     icon: darkMode ? LinuxDarkIcon : LinuxLightIcon,
     title: 'LINUX',
     hr: true,
-    architecture: ['RPM amd64', 'RPM aarch64', 'DEB amd64', 'DEB aarch64'],
+    architecture: ['RPM x86_64', 'RPM aarch64', 'DEB amd64', 'DEB aarch64'],
   },
   {
     icon: darkMode ? WindowsDarkIcon : WindowsLightIcon,
