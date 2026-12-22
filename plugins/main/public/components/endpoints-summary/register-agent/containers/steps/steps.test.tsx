@@ -179,7 +179,7 @@ describe('Steps', () => {
         name: 'RPM amd64',
         separator: ' ',
         install: (variables: string) =>
-          `sudo rpm --import https://packages.wazuh.com/key/GPG-KEY-WAZUH && curl -o wazuh-agent-${version}.x86_64.rpm https://packages.wazuh.com/production/5.x/yum/wazuh-agent-${version}.x86_64.rpm && sh -c 'rpm -K --define "_pkgverify_level all" "$1" && case "$(LC_ALL=C rpm --version)" in *" 4."[0-9].*|*" 4.1"[0-3].*|*" 4.14."[01]|*" 4.14."[01].*) LC_ALL=C rpm -Kv "$1" | grep -q "Signature, key ID [0-9a-f]*: OK";; esac' _ wazuh-agent-${version}.x86_64.rpm && sudo ${variables} rpm -ihv --define '_pkgverify_level all' wazuh-agent-${version}.x86_64.rpm`,
+          `sudo rpm --import https://packages.wazuh.com/key/GPG-KEY-WAZUH && curl -o wazuh-agent-${version}.x86_64.rpm https://packages.wazuh.com/production/5.x/yum/wazuh-agent-${version}.x86_64.rpm && sudo ${variables} yum install -y --disablerepo='*' --setopt=localpkg_gpgcheck=1 ./wazuh-agent-${version}.x86_64.rpm`,
         start:
           'sudo systemctl daemon-reload\nsudo systemctl enable wazuh-agent\nsudo systemctl start wazuh-agent',
       },
