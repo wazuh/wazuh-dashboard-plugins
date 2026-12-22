@@ -41,7 +41,7 @@ import {
 } from '../../../../../services/enrollment-tokens';
 import { EnrollmentToken } from '../../interfaces/types';
 import { AddressComboBox } from '../../../../enrollment-tokens/components/address-combo-box';
-import { useClearPrefilledAddressOutsideCertificate } from '../../../../enrollment-tokens/components/address-outside-certificate-warning';
+import { useDefaultCertificateAddress } from '../../../../enrollment-tokens/components/address-outside-certificate-warning';
 import {
   getOverriddenFieldProps,
   getServerEndpointOverrides,
@@ -248,10 +248,7 @@ export const RegisterAgent = compose(
   };
 
   const form = useForm(initialFields);
-  useClearPrefilledAddressOutsideCertificate(
-    form.fields.serverAddress,
-    certificateNames,
-  );
+  useDefaultCertificateAddress(form.fields.serverAddress, certificateNames);
 
   useEffect(() => {
     const fetchData = async () => {

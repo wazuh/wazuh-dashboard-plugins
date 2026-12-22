@@ -23,7 +23,7 @@ import { AdvancedOptionsSlot } from '../../components/advanced-options/advanced-
 import './steps.scss';
 import {
   OPERATING_SYSTEMS_OPTIONS,
-  TOKEN_REQUEST_FIELD_IN_USE,
+  TOKEN_REQUEST_FIELDS,
   getServerEndpointInUse,
   SERVER_ADDRESS_DESCRIPTION,
   ENROLLMENT_TOKEN_DESCRIPTION,
@@ -470,11 +470,14 @@ export const Steps = ({
             showSecret={showInstallCommandSecret}
           />
           {showsInstallCommand && showsLocalInstallCommand ? (
-            <LocalPackageCallout
-              packageName={packageName}
-              urlPackage={urlPackage}
-              keyUrl={localPackageKeyUrl}
-            />
+            <>
+              <EuiSpacer size='m' />
+              <LocalPackageCallout
+                packageName={packageName}
+                urlPackage={urlPackage}
+                keyUrl={localPackageKeyUrl}
+              />
+            </>
           ) : null}
         </>
       )}
@@ -540,9 +543,7 @@ export const Steps = ({
   generated, so it is fixed in its own step. */
   const tokenOptionsHaveErrors =
     enrollmentToken?.source === 'generated' &&
-    Object.keys(TOKEN_REQUEST_FIELD_IN_USE).some(name =>
-      Boolean(fields[name]?.error),
-    );
+    TOKEN_REQUEST_FIELDS.some(name => Boolean(fields[name]?.error));
   const stepIsComplete = [
     getOSSelectorStepStatus(fields) === 'complete',
     getServerAddressStepStatus(fields) === 'complete',

@@ -56,33 +56,35 @@ export const OPTIONAL_SETTINGS_DESCRIPTION = i18n.translate(
   },
 );
 
-/* How a token request value in effect is listed beside the Advanced options
-button. Also used by the step summary once the token is generated. */
-export const TOKEN_REQUEST_FIELD_IN_USE: Record<
-  | 'enrollmentTokenTtl'
-  | 'enrollmentTokenMaxUses'
-  | 'enrollmentTokenDescription',
-  (value: string) => string
-> = {
-  enrollmentTokenTtl: value =>
-    i18n.translate('wazuh.endpointsSummary.enrollmentTokenInput.ttlInUse', {
-      defaultMessage: 'Lifetime: {value}',
-      values: { value },
-    }),
-  enrollmentTokenMaxUses: value =>
-    i18n.translate('wazuh.endpointsSummary.enrollmentTokenInput.maxUsesInUse', {
-      defaultMessage: 'Enrollments allowed: {value}',
-      values: { value },
-    }),
-  enrollmentTokenDescription: value =>
-    i18n.translate(
-      'wazuh.endpointsSummary.enrollmentTokenInput.descriptionInUse',
-      {
-        defaultMessage: 'Description: {value}',
-        values: { value },
-      },
-    ),
-};
+/* The three fields that parameterize a mint request. */
+export const TOKEN_REQUEST_FIELDS = [
+  'enrollmentTokenTtl',
+  'enrollmentTokenMaxUses',
+  'enrollmentTokenDescription',
+] as const;
+
+/* The token request values in effect, listed beside the Advanced options button
+and in the step summary once the token is generated. The description is free text
+that can be long and does not change what the token does, so it is only shown in
+its input. */
+export const getTokenRequestInUse = (ttl: string, maxUses: string) =>
+  [
+    ttl
+      ? i18n.translate('wazuh.endpointsSummary.enrollmentTokenInput.ttlInUse', {
+          defaultMessage: 'Lifetime: {value}',
+          values: { value: ttl },
+        })
+      : '',
+    maxUses
+      ? i18n.translate(
+          'wazuh.endpointsSummary.enrollmentTokenInput.maxUsesInUse',
+          {
+            defaultMessage: 'Enrollments allowed: {value}',
+            values: { value: maxUses },
+          },
+        )
+      : '',
+  ].filter(Boolean);
 
 /* The port and path prefix in effect, listed beside the Advanced options button
 of the server address step and in its summary. */

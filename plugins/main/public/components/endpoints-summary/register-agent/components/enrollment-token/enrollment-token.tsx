@@ -24,7 +24,10 @@ import { InputForm } from '../../../../common/form';
 import { WzButtonPermissionsModalConfirm } from '../../../../common/buttons';
 import AdvancedOptions from '../advanced-options/advanced-options';
 import ExistingTokenStatus from './existing-token-status';
-import { TOKEN_REQUEST_FIELD_IN_USE } from '../../utils/register-agent-data';
+import {
+  getTokenRequestInUse,
+  TOKEN_REQUEST_FIELDS,
+} from '../../utils/register-agent-data';
 import {
   createEnrollmentToken,
   getEnrollmentTokens,
@@ -54,13 +57,6 @@ interface EnrollmentTokenInputProps {
 }
 
 const ENDPOINT_FIELDS = ['serverAddress', 'serverPort', 'serverPath'] as const;
-
-/* The three fields that parameterize a mint request. */
-const TOKEN_REQUEST_FIELDS = [
-  'enrollmentTokenTtl',
-  'enrollmentTokenMaxUses',
-  'enrollmentTokenDescription',
-] as const;
 
 /* How many of the newest tokens are looked at when searching for unused ones
 left over from earlier mints. */
@@ -289,16 +285,17 @@ const EnrollmentTokenInput = ({
   /* Listed beside the Advanced options button, since the token is minted with
   them though their inputs are in the flyout. */
   const tokenOptionsInUse = [
-    ...TOKEN_REQUEST_FIELDS.map(name => {
-      const value = String(formFields[name]?.value ?? '').trim();
-      return value ? TOKEN_REQUEST_FIELD_IN_USE[name](value) : '';
-    }),
+    ...getTokenRequestInUse(
+      String(formFields.enrollmentTokenTtl?.value ?? '').trim(),
+      String(formFields.enrollmentTokenMaxUses?.value ?? '').trim(),
+    ),
+    /* The CA is embedded unless it is turned off, so only that is listed. */
     embedCa
-      ? i18n.translate(
-          'wazuh.endpointsSummary.enrollmentTokenInput.embedCaInUse',
-          { defaultMessage: 'Embed CA' },
-        )
-      : '',
+      ? ''
+      : i18n.translate(
+          'wazuh.endpointsSummary.enrollmentTokenInput.noEmbedCaInUse',
+          { defaultMessage: 'Without embedded CA' },
+        ),
     noCredential
       ? i18n.translate(
           'wazuh.endpointsSummary.enrollmentTokenInput.noCredentialInUse',

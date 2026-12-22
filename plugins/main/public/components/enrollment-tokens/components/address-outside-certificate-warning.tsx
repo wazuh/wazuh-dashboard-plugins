@@ -64,19 +64,36 @@ export const isAddressOutsideCertificate = (
   );
 };
 
-/* Empties the address prefilled from `enrollment.dns` once the names load, when
-the manager would refuse it, so the form opens without a warning. `onCleared`
-lets the form take the empty value as its starting point. */
-export const useClearPrefilledAddressOutsideCertificate = (
+/* Only the manager's own machine reaches these. */
+const LOCAL_ADDRESS =
+  /^(localhost|.+\.localhost|localhost\.localdomain|127(\.\d{1,3}){3}|::1|0\.0\.0\.0)$/i;
+
+/* The certificate name a form offers when none is remembered: the first one that
+other machines can reach, or else the first one. A wildcard name is a pattern, not
+an address an agent can connect to. */
+export const getDefaultCertificateAddress = (
+  certificateNames: string[],
+): string => {
+  const addresses = certificateNames.filter(name => !name.includes('*'));
+
+  return (
+    addresses.find(name => !LOCAL_ADDRESS.test(name)) ?? addresses[0] ?? ''
+  );
+};
+
+/* Selects a certificate name once they load, unless the form is prefilled from
+`enrollment.dns` with an address the manager accepts. `onSelected` lets the form
+take the new value as its starting point. */
+export const useDefaultCertificateAddress = (
   address: EnhancedFieldConfiguration,
   certificateNames: string[],
-  onCleared?: () => void,
+  onSelected?: () => void,
 ) => {
   const isChecked = useRef(false);
 
   useEffect(() => {
     /* An address forced in the configuration file is left as it is: the
-    input is locked, so clearing it would leave no way to fill it again. */
+    input is locked, so it could not be changed again. */
     if (
       isChecked.current ||
       address.disabled ||
@@ -85,12 +102,14 @@ export const useClearPrefilledAddressOutsideCertificate = (
       return;
     }
     isChecked.current = true;
-    if (
-      address.value === address.initialValue &&
-      isAddressOutsideCertificate(address.value, certificateNames)
-    ) {
-      address.onChange({ target: { value: '' } });
-      onCleared?.();
+    const isUntouched = address.value === address.initialValue;
+    const isUsable =
+      Boolean(address.value) &&
+      !isAddressOutsideCertificate(address.value, certificateNames);
+    const defaultAddress = getDefaultCertificateAddress(certificateNames);
+    if (isUntouched && !isUsable && address.value !== defaultAddress) {
+      address.onChange({ target: { value: defaultAddress } });
+      onSelected?.();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [certificateNames]);

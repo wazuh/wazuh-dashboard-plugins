@@ -35,7 +35,8 @@ jest.mock('../../../../../kibana-services', () => {
   return {
     ...(jest.requireActual('../../../../../kibana-services') as object),
     getUiSettings: jest.fn().mockReturnValue({
-      get: (key: string) => uiSettings[key] ?? false,
+      get: (key: string, defaultValue: unknown = false) =>
+        uiSettings[key] ?? defaultValue,
       isOverridden: () => false,
     }),
     getToasts: () => ({ addSuccess: mockAddSuccess }),
@@ -100,8 +101,8 @@ const withUiSettings = (
   overridden: string[] = [],
 ) =>
   getUiSettingsMock.mockReturnValue({
-    get: (key: string) =>
-      key in values ? values[key] : defaultUiSettings.get(key),
+    get: (key: string, defaultValue?: unknown) =>
+      key in values ? values[key] : defaultUiSettings.get(key, defaultValue),
     isOverridden: (key: string) => overridden.includes(key),
   });
 const listTokens = getEnrollmentTokens as jest.Mock;
@@ -546,15 +547,34 @@ describe('EnrollmentTokenInput advanced options', () => {
     ).toBeInTheDocument();
   });
 
+  /* It can be long, and it does not change what the token does. */
+  it('leaves the description out of the values in use', async () => {
+    createToken.mockResolvedValue(MINTED);
+    const { onEnrollmentTokenChange } = renderInput({
+      collapsed: true,
+      formFields: { enrollmentTokenDescription: field('Laptops') },
+    });
+    expect(screen.getByText('Customized')).toBeInTheDocument();
+    expect(screen.queryByText(/Laptops/)).not.toBeInTheDocument();
+
+    fireEvent.click(generateButton());
+    await waitFor(() =>
+      expect(onEnrollmentTokenChange).toHaveBeenCalledWith(
+        expect.objectContaining({ source: 'generated', inUse: [] }),
+      ),
+    );
+  });
+
   it('puts the switches back on Cancel', () => {
     renderInput();
     fireEvent.click(embedCaSwitch());
-    expect(embedCaSwitch()).toBeChecked();
+    expect(embedCaSwitch()).not.toBeChecked();
+    expect(screen.getByText('Without embedded CA')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
-    expect(screen.queryByText('Embed CA')).not.toBeInTheDocument();
+    expect(screen.queryByText('Without embedded CA')).not.toBeInTheDocument();
     fireEvent.click(advancedOptionsToggle());
-    expect(embedCaSwitch()).not.toBeChecked();
+    expect(embedCaSwitch()).toBeChecked();
   });
 
   /* The manager refuses the request anyway, so it is not sent. */
@@ -580,13 +600,13 @@ describe('EnrollmentTokenInput token flags', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('offers both off, which is what the manager defaults to', () => {
+  it('offers the CA embedded and the credential kept', () => {
     renderInput();
-    expect(embedCaSwitch()).not.toBeChecked();
+    expect(embedCaSwitch()).toBeChecked();
     expect(noCredentialSwitch()).not.toBeChecked();
   });
 
-  it('mints with both flags off when neither switch was touched', async () => {
+  it('mints with the CA when neither switch was touched', async () => {
     createToken.mockResolvedValue(MINTED);
     renderInput();
 
@@ -594,40 +614,43 @@ describe('EnrollmentTokenInput token flags', () => {
 
     await waitFor(() => expect(createToken).toHaveBeenCalled());
     expect(createToken).toHaveBeenCalledWith(
-      expect.objectContaining({ embedCa: false, noCredential: false }),
+      expect.objectContaining({ embedCa: true, noCredential: false }),
     );
   });
 
   it.each([
-    ['Carry the CA certificate in the token', 'embedCa'],
-    ['Mint the token without a credential', 'noCredential'],
-  ])('sends %s with the mint request', async (label, flag) => {
-    createToken.mockResolvedValue(MINTED);
-    renderInput();
+    ['Carry the CA certificate in the token', 'embedCa', false],
+    ['Mint the token without a credential', 'noCredential', true],
+  ])(
+    'sends a change of %s with the mint request',
+    async (label, flag, value) => {
+      createToken.mockResolvedValue(MINTED);
+      renderInput();
 
-    fireEvent.click(switchFor(label));
-    expect(switchFor(label)).toBeChecked();
-    fireEvent.click(generateButton());
+      fireEvent.click(switchFor(label));
+      expect(switchFor(label)).toHaveAttribute('aria-checked', String(value));
+      fireEvent.click(generateButton());
 
-    await waitFor(() => expect(createToken).toHaveBeenCalled());
-    expect(createToken).toHaveBeenCalledWith(
-      expect.objectContaining({ [flag]: true }),
-    );
-  });
+      await waitFor(() => expect(createToken).toHaveBeenCalled());
+      expect(createToken).toHaveBeenCalledWith(
+        expect.objectContaining({ [flag]: value }),
+      );
+    },
+  );
 });
 
 /* The settings decide where the Embed CA switch starts, and forcing the setting
 in the configuration file is how every token is made to carry the CA. */
 describe('EnrollmentTokenInput Embed CA setting', () => {
-  /* A switch the settings start on is in effect, so the step lists it. */
-  it('starts the switch on and lists it when the setting is on', () => {
-    withUiSettings({ 'enrollment.embed_ca': true });
+  /* A switch the settings start off is in effect, so the step lists it. */
+  it('starts the switch off and lists it when the setting is off', () => {
+    withUiSettings({ 'enrollment.embed_ca': false });
     renderInput({ collapsed: true });
-    expect(screen.getByText('Embed CA')).toBeInTheDocument();
+    expect(screen.getByText('Without embedded CA')).toBeInTheDocument();
     expect(screen.queryByText('Customized')).not.toBeInTheDocument();
 
     fireEvent.click(advancedOptionsToggle());
-    expect(embedCaSwitch()).toBeChecked();
+    expect(embedCaSwitch()).not.toBeChecked();
     expect(embedCaSwitch()).not.toBeDisabled();
   });
 

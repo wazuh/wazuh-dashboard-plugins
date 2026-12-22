@@ -48,7 +48,7 @@ incomplete.
    kept from an earlier deployment instead of minting a new one. On the
    generate tab, the **Advanced options** flyout has **Lifetime**, **Enrollments
    allowed** and **Description**, which parameterize the mint request, together
-   with the **Embed CA** and **Without credential** flags. A change made there
+   with the **Embed CA** flag, on by default, and **Without credential**. A change made there
    after generating a token applies only to the next one.
 
    What was entered on a tab is kept when the other one is opened, so the work
@@ -167,9 +167,10 @@ manager certificate, with or without a token. See
 [Manager certificate verification](#manager-certificate-verification).
 
 The values set in an **Advanced options** flyout are listed beside its button,
-since they are in effect while the flyout is closed. The port, the path prefix
-and **Embed CA** can come from the app configuration, so a deployment that sets
-them shows them. The **Customized** badge marks a step where a value was changed
+since they are in effect while the flyout is closed, except the description,
+which is only shown in the flyout. The port, the path prefix and **Embed CA** can
+come from the app configuration, so a deployment that sets them shows them.
+**Embed CA** is on by default, so it is listed only when it is off. The **Customized** badge marks a step where a value was changed
 from the one the page started with, and **Reset to defaults** goes back to it.
 **Has errors** marks a step with an invalid value, which has to be corrected
 before continuing. Closing the flyout without **Apply** discards the changes,
@@ -246,8 +247,9 @@ every request the agent sends answers `404`. **Remember address, port, and path 
 all three, so the next visit is prefilled with the whole endpoint.
 
 The address is prefilled from `enrollment.dns` only when it is in the manager's certificate (an
-exact or wildcard name). After a migration it often is not, so the field opens empty and the list
-offers the certificate's addresses. An address entered outside the certificate shows a warning
+exact or wildcard name). When it is empty or, as often after a migration, outside the certificate,
+the field starts with the first address of the certificate that is not local, such as `localhost` or
+`127.0.0.1`, or with the first one when all of them are. The list offers the others. An address entered outside the certificate shows a warning
 once it is committed (blur, Enter or picking an option), because the manager refuses an enrollment
 token for it. **Create token** in **Enrollment tokens** behaves the same way.
 
