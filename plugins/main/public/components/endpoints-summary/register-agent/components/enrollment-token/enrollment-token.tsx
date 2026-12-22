@@ -24,7 +24,10 @@ import { InputForm } from '../../../../common/form';
 import { WzButtonPermissionsModalConfirm } from '../../../../common/buttons';
 import AdvancedOptions from '../advanced-options/advanced-options';
 import ExistingTokenStatus from './existing-token-status';
-import { ENROLLMENT_TOKEN_TEXTS } from '../../utils/register-agent-data';
+import {
+  getTokenRequestInUse,
+  TOKEN_REQUEST_FIELDS,
+} from '../../utils/register-agent-data';
 import {
   createEnrollmentToken,
   getEnrollmentTokens,
@@ -54,13 +57,6 @@ interface EnrollmentTokenInputProps {
 }
 
 const ENDPOINT_FIELDS = ['serverAddress', 'serverPort', 'serverPath'] as const;
-
-/* The three fields that parameterize a mint request. */
-const TOKEN_REQUEST_FIELDS = [
-  'enrollmentTokenTtl',
-  'enrollmentTokenMaxUses',
-  'enrollmentTokenDescription',
-] as const;
 
 /* How many of the newest tokens are looked at when searching for unused ones
 left over from earlier mints. */
@@ -200,20 +196,25 @@ const EnrollmentTokenInput = ({
   const endpoint = ENDPOINT_FIELDS.map(field => formFields[field]?.value ?? '');
   const endpointKey = endpoint.join('|');
   const previousEndpointKey = useRef(endpointKey);
+  /* The endpoint the generated token was minted for. */
+  const [generatedFor, setGeneratedFor] = useState(endpointKey);
 
   /* The token carries the manager address it was minted for, and the command
   takes the connection target from the token rather than from these fields. A
   token kept across an edit of the address would therefore deploy agents to the
-  previous manager without saying so, so editing the endpoint discards it. A
-  stored token is left alone: it was not minted from these fields, so they say
-  nothing about the manager it names. */
+  previous manager without saying so, so it is set aside while the endpoint
+  differs from the one it was minted for, and comes back if the edit is undone,
+  such as with Cancel in the advanced options. A stored token is left alone: it
+  was not minted from these fields, so they say nothing about the manager it
+  names. */
+  const usableGeneratedToken =
+    generatedFor === endpointKey ? generatedToken : null;
   useEffect(() => {
     if (previousEndpointKey.current === endpointKey) {
       return;
     }
     previousEndpointKey.current = endpointKey;
     setError(null);
-    setGeneratedToken(null);
   }, [endpointKey]);
 
   /* The open tab owns the token the deployment command is built from. A token
@@ -239,10 +240,15 @@ const EnrollmentTokenInput = ({
       }
       return;
     }
-    if (enrollmentToken !== generatedToken) {
-      onEnrollmentTokenChange(generatedToken);
+    if (enrollmentToken !== usableGeneratedToken) {
+      onEnrollmentTokenChange(usableGeneratedToken);
     }
-  }, [tokenSource, existingTokenValue, existingTokenIsUsable, generatedToken]);
+  }, [
+    tokenSource,
+    existingTokenValue,
+    existingTokenIsUsable,
+    usableGeneratedToken,
+  ]);
 
   /* What was typed on the tab being left is kept, so coming back to it restores
   the work -- with one exception. A value that does not validate is cleared,
@@ -275,6 +281,28 @@ const EnrollmentTokenInput = ({
   const tokenRequestIsInvalid = TOKEN_REQUEST_FIELDS.some(field =>
     Boolean(formFields[field]?.error),
   );
+
+  /* Listed beside the Advanced options button, since the token is minted with
+  them though their inputs are in the flyout. */
+  const tokenOptionsInUse = [
+    ...getTokenRequestInUse(
+      String(formFields.enrollmentTokenTtl?.value ?? '').trim(),
+      String(formFields.enrollmentTokenMaxUses?.value ?? '').trim(),
+    ),
+    /* The CA is embedded unless it is turned off, so only that is listed. */
+    embedCa
+      ? ''
+      : i18n.translate(
+          'wazuh.endpointsSummary.enrollmentTokenInput.noEmbedCaInUse',
+          { defaultMessage: 'Without embedded CA' },
+        ),
+    noCredential
+      ? i18n.translate(
+          'wazuh.endpointsSummary.enrollmentTokenInput.noCredentialInUse',
+          { defaultMessage: 'Without credential' },
+        )
+      : '',
+  ].filter(Boolean);
 
   const findUnusedTokens = async (mintedId: string, generation: number) => {
     try {
@@ -357,6 +385,8 @@ const EnrollmentTokenInput = ({
     setUnusedTokens([]);
     setUnusedTokensTruncated(false);
     const generation = ++generationRef.current;
+    const mintedFor = endpointKey;
+    const inUse = tokenOptionsInUse;
     try {
       const token = await createEnrollmentToken({
         address: serverAddress.value,
@@ -370,9 +400,11 @@ const EnrollmentTokenInput = ({
         embedCa,
         noCredential,
       });
-      const minted: EnrollmentToken = { ...token, source: 'generated' };
+      const minted: EnrollmentToken = { ...token, source: 'generated', inUse };
+      setGeneratedFor(mintedFor);
+      /* Handed to the wizard by the effect above, which checks that the endpoint
+      was not edited while the request was in flight. */
       setGeneratedToken(minted);
-      onEnrollmentTokenChange(minted);
       void findUnusedTokens(minted.id, generation);
     } catch (requestError) {
       /* Whatever the manager answered is shown as it wrote it. It is the
@@ -380,7 +412,6 @@ const EnrollmentTokenInput = ({
       certificate, and a second rule computed here would drift from the one it
       actually enforces. */
       setGeneratedToken(null);
-      onEnrollmentTokenChange(null);
       setError(
         requestError?.message ||
           i18n.translate(
@@ -397,40 +428,33 @@ const EnrollmentTokenInput = ({
 
   return (
     <Fragment>
-      <EuiFlexGroup gutterSize='s' wrap>
-        {ENROLLMENT_TOKEN_TEXTS.map((data, index) => (
-          <EuiFlexItem key={index}>
-            <EuiText className='stepSubtitle'>
-              {data.subtitle}{' '}
-              <EuiToolTip
-                content={i18n.translate(
-                  'wazuh.endpointsSummary.enrollmentTokenInput.navigateTooltip',
-                  {
-                    defaultMessage: 'Navigate to {appTitle}',
-                    values: { appTitle: enrollmentTokens.title },
-                  },
-                )}
-              >
-                <EuiLink
-                  href={NavigationService.getInstance().getAppURL(
-                    enrollmentTokens.id,
-                  )}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  external
-                >
-                  {i18n.translate(
-                    'wazuh.endpointsSummary.enrollmentTokenInput.manageTokensLink',
-                    {
-                      defaultMessage: 'Manage the minted tokens',
-                    },
-                  )}
-                </EuiLink>
-              </EuiToolTip>
-            </EuiText>
-          </EuiFlexItem>
-        ))}
-      </EuiFlexGroup>
+      <EuiText size='s'>
+        <EuiToolTip
+          content={i18n.translate(
+            'wazuh.endpointsSummary.enrollmentTokenInput.navigateTooltip',
+            {
+              defaultMessage: 'Navigate to {appTitle}',
+              values: { appTitle: enrollmentTokens.title },
+            },
+          )}
+        >
+          <EuiLink
+            href={NavigationService.getInstance().getAppURL(
+              enrollmentTokens.id,
+            )}
+            target='_blank'
+            rel='noopener noreferrer'
+            external
+          >
+            {i18n.translate(
+              'wazuh.endpointsSummary.enrollmentTokenInput.manageTokensLink',
+              {
+                defaultMessage: 'Manage the minted tokens',
+              },
+            )}
+          </EuiLink>
+        </EuiToolTip>
+      </EuiText>
       <EuiSpacer size='s' />
       <EuiTabs size='s'>
         {/* An operator who cannot mint is offered only the stored token. */}
@@ -501,8 +525,45 @@ const EnrollmentTokenInput = ({
           and the server has a default for each, so the tab is the button until
           the operator asks for the rest. */}
           <AdvancedOptions
+            stepTitle={i18n.translate(
+              'wazuh.endpointsSummary.enrollmentTokenInput.advancedOptionsStep',
+              { defaultMessage: 'Enrollment token' },
+            )}
             fields={TOKEN_REQUEST_FIELDS.map(name => formFields[name])}
-            hasPresetValue={embedCaSetting.value}
+            inUse={tokenOptionsInUse}
+            state={{
+              isCustomized: embedCa !== embedCaSetting.value || noCredential,
+              save: () => {
+                const [savedEmbedCa, savedNoCredential] = [
+                  embedCa,
+                  noCredential,
+                ];
+                return () => {
+                  setEmbedCa(savedEmbedCa);
+                  setNoCredential(savedNoCredential);
+                };
+              },
+              reset: () => {
+                setEmbedCa(embedCaSetting.value);
+                setNoCredential(false);
+              },
+            }}
+            notice={
+              enrollmentToken?.source === 'generated' ? (
+                <EuiCallOut
+                  size='s'
+                  color='primary'
+                  iconType='iInCircle'
+                  title={i18n.translate(
+                    'wazuh.endpointsSummary.enrollmentTokenInput.advancedOptionsGeneratedNotice',
+                    {
+                      defaultMessage:
+                        'A token was already generated. Changes here apply only to the next token you generate.',
+                    },
+                  )}
+                />
+              ) : null
+            }
           >
             <EuiFlexGroup wrap>
               <EuiFlexItem grow={true} className='registerAgentFormColumn'>
@@ -809,7 +870,7 @@ const EnrollmentTokenInput = ({
                     'wazuh.endpointsSummary.enrollmentTokenInput.generatedDescription',
                     {
                       defaultMessage:
-                        'The token itself is returned once and cannot be retrieved again. It is not shown here: copy it, or the deployment command below, before leaving this page.',
+                        'The token itself is returned once and cannot be retrieved again. It is not shown here: copy it, or the deployment command of the last step, before leaving this page.',
                     },
                   )}
                 </p>

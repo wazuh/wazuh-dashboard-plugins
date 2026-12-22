@@ -91,16 +91,19 @@ Every optional field left empty is omitted from the request, so the manager appl
 default rather than a value decided by the interface.
 
 The address is prefilled from the `enrollment.dns` setting when it is in the manager's
-certificate, and the port and the path prefix from `enrollment.port` and `enrollment.path`. An
-`enrollment.dns` outside the certificate is left out, so the field opens empty. An address entered
+certificate, and the port and the path prefix from `enrollment.port` and `enrollment.path`. When
+`enrollment.dns` is empty or outside the certificate, the field starts with the first address of the
+certificate that is not local, such as `localhost` or `127.0.0.1`, or with the first one when all of
+them are. Wildcard names are not selected. An address entered
 outside the certificate shows a warning once it is committed (blur, Enter or picking an option),
 with a link to the troubleshooting page. **Create** stays enabled: the manager decides.
 The **Remember address, port, and path prefix** switch saves the three values as those settings, the
 same way the switch of **Deploy new agent** does, so the next visit to either view is prefilled with
-them.
+them. Turning it off empties the three settings, for every user of the dashboard, and leaves the form
+as it is. Editing one of the fields also moves the switch to off, but keeps what was saved.
 
-The **Embed CA** switch starts on when the `enrollment.embed_ca` setting is on, here and in
-**Deploy new agent**, and it can still be turned off for a single token. To make every token carry
+The **Embed CA** switch starts where the `enrollment.embed_ca` setting puts it, on by default, here
+and in **Deploy new agent**, and it can still be changed for a single token. To make every token carry
 the certificate authority, force the setting in `opensearch_dashboards.yml`:
 
 ```yml

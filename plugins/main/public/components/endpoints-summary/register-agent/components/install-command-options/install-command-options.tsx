@@ -104,6 +104,7 @@ export default function InstallCommandOptions({
         }}
         onChange={onChange}
       />
+      <EuiSpacer size='m' />
     </>
   );
 }

@@ -7,9 +7,10 @@
 
 ### Changed
 
-| Issue                                                                 | Comment                                                                                                                                                                                         |
-| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [#9901](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9901) | Simplified the Linux install commands of Deploy new agent: the DEB command installs from the package repository and then disables it, and the RPM command lets yum verify the package signature |
+| Issue                                                                 | Comment                                                                                                                                                                                                                                                                                                                                             |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [#9866](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9866) | Simplified the agent enrollment wizard: one step is open at a time, and each step's advanced options are in a flyout. Enrollment tokens embed the CA by default (`enrollment.embed_ca`), and the server address starts with one from the manager certificate. Turning off **Remember address, port, and path prefix** now forgets the saved values. |
+| [#9901](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9901) | Simplified the Linux install commands of Deploy new agent: the DEB command installs from the package repository and then disables it, and the RPM command lets yum verify the package signature                                                                                                                                                     |
 
 ### Removed
 

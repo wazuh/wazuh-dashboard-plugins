@@ -4,7 +4,8 @@ import { useForm } from '../../common/form/hooks';
 import {
   getCoveringWildcardName,
   matchesCertificateName,
-  useClearPrefilledAddressOutsideCertificate,
+  getDefaultCertificateAddress,
+  useDefaultCertificateAddress,
 } from './address-outside-certificate-warning';
 
 describe('matchesCertificateName', () => {
@@ -65,9 +66,25 @@ describe('getCoveringWildcardName', () => {
   });
 });
 
-describe('useClearPrefilledAddressOutsideCertificate', () => {
+describe('getDefaultCertificateAddress', () => {
+  it.each([
+    [
+      ['127.0.0.1', 'localhost', '::1', 'wazuh.manager.local', '10.0.0.5'],
+      'wazuh.manager.local',
+    ],
+    [['0.0.0.0', 'manager.localhost', '10.0.0.5'], '10.0.0.5'],
+    [['127.0.0.1', 'localhost'], '127.0.0.1'],
+    [['*.example.com', 'localhost'], 'localhost'],
+    [['*.example.com'], ''],
+    [[], ''],
+  ])('offers for %j the address "%s"', (names, expected) => {
+    expect(getDefaultCertificateAddress(names)).toBe(expected);
+  });
+});
+
+describe('useDefaultCertificateAddress', () => {
   let address: unknown;
-  const onCleared = jest.fn();
+  const onSelected = jest.fn();
 
   const Harness = ({
     prefill,
@@ -88,30 +105,39 @@ describe('useClearPrefilledAddressOutsideCertificate', () => {
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
-    useClearPrefilledAddressOutsideCertificate(
-      fields.address,
-      names,
-      onCleared,
-    );
+    useDefaultCertificateAddress(fields.address, names, onSelected);
     return null;
   };
 
-  beforeEach(() => onCleared.mockReset());
+  beforeEach(() => onSelected.mockReset());
 
-  it('clears a prefilled address outside the certificate once', () => {
+  it('selects a certificate address when none is prefilled', () => {
+    render(<Harness prefill='' names={['localhost', 'manager.example']} />);
+
+    expect(address).toBe('manager.example');
+    expect(onSelected).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the address empty when the certificate has only wildcard names', () => {
+    render(<Harness prefill='old.example' names={['*.acme.example']} />);
+
+    expect(address).toBe('');
+  });
+
+  it('replaces a prefilled address outside the certificate once', () => {
     const { rerender } = render(<Harness prefill='old.example' names={[]} />);
     expect(address).toBe('old.example');
 
     rerender(<Harness prefill='old.example' names={['manager.example']} />);
-    expect(address).toBe('');
-    expect(onCleared).toHaveBeenCalledTimes(1);
+    expect(address).toBe('manager.example');
+    expect(onSelected).toHaveBeenCalledTimes(1);
   });
 
   it('keeps a prefilled address in the certificate', () => {
     render(<Harness prefill='wazuh.acme.example' names={['*.acme.example']} />);
 
     expect(address).toBe('wazuh.acme.example');
-    expect(onCleared).not.toHaveBeenCalled();
+    expect(onSelected).not.toHaveBeenCalled();
   });
 
   it('keeps an address entered before the names loaded', () => {
@@ -127,6 +153,6 @@ describe('useClearPrefilledAddressOutsideCertificate', () => {
       />,
     );
     expect(address).toBe('typed.example');
-    expect(onCleared).not.toHaveBeenCalled();
+    expect(onSelected).not.toHaveBeenCalled();
   });
 });

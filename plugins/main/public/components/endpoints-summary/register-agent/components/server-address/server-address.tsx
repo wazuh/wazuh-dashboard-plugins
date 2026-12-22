@@ -10,7 +10,7 @@ import {
 import { i18n } from '@osd/i18n';
 import { FormattedMessage } from '@osd/i18n/react';
 import React, { Fragment, useState } from 'react';
-import { SERVER_ADDRESS_TEXTS } from '../../utils/register-agent-data';
+import { getServerEndpointInUse } from '../../utils/register-agent-data';
 import { EnhancedFieldConfiguration } from '../../../../common/form/types';
 import { InputForm } from '../../../../common/form';
 import AdvancedOptions from '../advanced-options/advanced-options';
@@ -45,7 +45,7 @@ const EndpointDefaultHint = ({ children }: { children: React.ReactNode }) => (
 );
 
 const popoverServerAddress = (
-  <span>
+  <EuiText size='s'>
     <FormattedMessage
       id='wazuh.endpointsSummary.serverAddress.learnAbout'
       defaultMessage='Learn about {documentationLink}'
@@ -67,7 +67,7 @@ const popoverServerAddress = (
         ),
       }}
     />
-  </span>
+  </EuiText>
 );
 
 const ServerAddressInput = (props: ServerAddressInputProps) => {
@@ -81,84 +81,16 @@ const ServerAddressInput = (props: ServerAddressInputProps) => {
   const closeServerAddress = () => setIsPopoverServerAddress(false);
   return (
     <Fragment>
-      <EuiFlexGroup gutterSize='s' wrap>
-        {SERVER_ADDRESS_TEXTS.map((data, index) => (
-          <EuiFlexItem key={index}>
-            <EuiText className='stepSubtitleServerAddress'>
-              {data.subtitle}
-            </EuiText>
-          </EuiFlexItem>
-        ))}
-      </EuiFlexGroup>
-      <EuiFlexGroup wrap>
-        <EuiFlexItem grow={true}>
-          <InputForm
-            {...serverAddress}
-            label={
-              <>
-                <EuiFlexGroup
-                  alignItems='center'
-                  direction='row'
-                  responsive={false}
-                  gutterSize='s'
-                >
-                  <EuiFlexItem grow={false}>
-                    <span className='registerAgentLabels'>
-                      {i18n.translate(
-                        'wazuh.endpointsSummary.serverAddress.addressLabel',
-                        { defaultMessage: 'Server address' },
-                      )}
-                    </span>
-                  </EuiFlexItem>
-                  <EuiFlexItem grow={false}>
-                    <EuiPopover
-                      button={
-                        <EuiButtonEmpty
-                          iconType='questionInCircle'
-                          iconSide='left'
-                          onClick={onButtonServerAddress}
-                          style={{
-                            flexDirection: 'row',
-                            fontStyle: 'normal',
-                            fontWeight: 700,
-                          }}
-                        ></EuiButtonEmpty>
-                      }
-                      isOpen={isPopoverServerAddress}
-                      closePopover={closeServerAddress}
-                      anchorPosition='rightCenter'
-                    >
-                      {popoverServerAddress}
-                    </EuiPopover>
-                  </EuiFlexItem>
-                </EuiFlexGroup>
-              </>
-            }
-            footer={
-              <>
-                <AddressOutsideCertificateWarning
-                  address={serverAddress.value}
-                  certificateNames={certificateNames}
-                />
-                <AddressCoveredByWildcardNotice
-                  address={serverAddress.value}
-                  certificateNames={certificateNames}
-                />
-              </>
-            }
-            fullWidth={false}
-            placeholder={i18n.translate(
-              'wazuh.endpointsSummary.serverAddress.addressPlaceholder',
-              { defaultMessage: 'IP address or FQDN' },
-            )}
-          />
-        </EuiFlexItem>
-      </EuiFlexGroup>
-      <EuiSpacer size='m' />
       {/* The port and the path prefix are optional and rarely changed, so they
-      are folded away and the step is just the address until the operator asks
-      for them. */}
-      <AdvancedOptions fields={[serverPort, serverPath]}>
+      are kept in a flyout and the step is just the address. */}
+      <AdvancedOptions
+        stepTitle={i18n.translate(
+          'wazuh.endpointsSummary.serverAddress.advancedOptionsStep',
+          { defaultMessage: 'Server address' },
+        )}
+        fields={[serverPort, serverPath]}
+        inUse={getServerEndpointInUse(serverPort.value, serverPath.value)}
+      >
         <EuiFlexGroup wrap>
           <EuiFlexItem grow={true} className='registerAgentFormColumn'>
             <InputForm
@@ -236,6 +168,71 @@ const ServerAddressInput = (props: ServerAddressInputProps) => {
           </EuiFlexItem>
         </EuiFlexGroup>
       </AdvancedOptions>
+      <EuiSpacer size='s' />
+      <EuiFlexGroup wrap>
+        <EuiFlexItem grow={true}>
+          <InputForm
+            {...serverAddress}
+            label={
+              <>
+                <EuiFlexGroup
+                  alignItems='center'
+                  direction='row'
+                  responsive={false}
+                  gutterSize='s'
+                >
+                  <EuiFlexItem grow={false}>
+                    <span className='registerAgentLabels'>
+                      {i18n.translate(
+                        'wazuh.endpointsSummary.serverAddress.addressLabel',
+                        { defaultMessage: 'Server address' },
+                      )}
+                    </span>
+                  </EuiFlexItem>
+                  <EuiFlexItem grow={false}>
+                    <EuiPopover
+                      button={
+                        <EuiButtonEmpty
+                          iconType='questionInCircle'
+                          iconSide='left'
+                          onClick={onButtonServerAddress}
+                          style={{
+                            flexDirection: 'row',
+                            fontStyle: 'normal',
+                            fontWeight: 700,
+                          }}
+                        ></EuiButtonEmpty>
+                      }
+                      isOpen={isPopoverServerAddress}
+                      closePopover={closeServerAddress}
+                      anchorPosition='rightCenter'
+                    >
+                      {popoverServerAddress}
+                    </EuiPopover>
+                  </EuiFlexItem>
+                </EuiFlexGroup>
+              </>
+            }
+            footer={
+              <>
+                <AddressOutsideCertificateWarning
+                  address={serverAddress.value}
+                  certificateNames={certificateNames}
+                />
+                <AddressCoveredByWildcardNotice
+                  address={serverAddress.value}
+                  certificateNames={certificateNames}
+                />
+              </>
+            }
+            fullWidth={false}
+            placeholder={i18n.translate(
+              'wazuh.endpointsSummary.serverAddress.addressPlaceholder',
+              { defaultMessage: 'IP address or FQDN' },
+            )}
+          />
+        </EuiFlexItem>
+      </EuiFlexGroup>
       <EuiSpacer size='s' />
       <EuiFlexGroup wrap>
         <EuiFlexItem grow={false}>

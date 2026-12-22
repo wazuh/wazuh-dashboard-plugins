@@ -1,19 +1,23 @@
 import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/extend-expect';
+import { Provider } from 'react-redux';
+import { combineReducers, createStore, Reducer } from 'redux';
+import { AppRootState } from '../../../redux/types';
+import appConfigReducer from '../../../redux/reducers/appConfigReducers';
+import { updateAppConfig } from '../../../redux/actions/appConfigActions';
 import { RememberServerEndpointSwitch } from './remember-server-endpoint-switch';
 
 const mockSet = jest.fn();
-const mockDispatch = jest.fn();
+const mockRemove = jest.fn();
 const mockHandleError = jest.fn();
 /* The settings forced through `uiSettings.overrides`. */
 let mockOverridden: string[] = [];
 
-jest.mock('react-redux', () => ({ useDispatch: () => mockDispatch }));
-
 jest.mock('../../../kibana-services', () => ({
   getUiSettings: () => ({
     set: mockSet,
+    remove: mockRemove,
     isOverridden: (key: string) => mockOverridden.includes(key),
   }),
 }));
@@ -29,12 +33,24 @@ jest.mock(
 
 interface FieldState {
   value: string;
-  initialValue?: string;
   error?: string;
 }
 
-const field = ({ value, initialValue = '', error }: FieldState) =>
-  ({ value, initialValue, error } as never);
+const field = ({ value, error }: FieldState) => ({ value, error } as never);
+
+let store: ReturnType<typeof createStore>;
+
+const savedConfig = () =>
+  (store.getState() as unknown as AppRootState).appConfig.data;
+
+const saveConfig = (address: string, port = '', path = '') =>
+  store.dispatch(
+    updateAppConfig({
+      'enrollment.dns': address,
+      'enrollment.port': port,
+      'enrollment.path': path,
+    }) as never,
+  );
 
 const renderSwitch = (
   address: FieldState,
@@ -42,15 +58,18 @@ const renderSwitch = (
   path: FieldState = { value: '' },
 ) => {
   const ui = (a: FieldState, p: FieldState, f: FieldState) => (
-    <RememberServerEndpointSwitch
-      address={field(a)}
-      port={field(p)}
-      path={field(f)}
-    />
+    <Provider store={store}>
+      <RememberServerEndpointSwitch
+        address={field(a)}
+        port={field(p)}
+        path={field(f)}
+      />
+    </Provider>
   );
   const view = render(ui(address, port, path));
 
   return {
+    unmount: view.unmount,
     rerender: (a: FieldState, p: FieldState = port, f: FieldState = path) =>
       view.rerender(ui(a, p, f)),
   };
@@ -66,14 +85,19 @@ const toggle = () =>
 beforeEach(() => {
   mockSet.mockReset();
   mockSet.mockResolvedValue(true);
-  mockDispatch.mockReset();
+  mockRemove.mockReset();
+  mockRemove.mockResolvedValue(true);
+  store = createStore(
+    combineReducers({ appConfig: appConfigReducer as Reducer }),
+  );
   mockHandleError.mockReset();
   mockOverridden = [];
 });
 
 describe('RememberServerEndpointSwitch', () => {
   it('is on while the endpoint is the one saved already', () => {
-    renderSwitch({ value: 'a.example', initialValue: 'a.example' });
+    saveConfig('a.example');
+    renderSwitch({ value: 'a.example' });
     expect(toggle()).toBeChecked();
   });
 
@@ -94,25 +118,84 @@ describe('RememberServerEndpointSwitch', () => {
 
     fireEvent.click(toggle());
 
-    await waitFor(() => expect(mockDispatch).toHaveBeenCalled());
-    expect(mockDispatch).toHaveBeenCalledWith({
-      type: 'UPDATE_APP_CONFIG_DATA',
-      payload: {
+    await waitFor(() =>
+      expect(savedConfig()).toEqual({
         'enrollment.dns': 'a.example',
         'enrollment.port': '1517',
         'enrollment.path': '',
-      },
-    });
+      }),
+    );
+  });
+
+  it('forgets the three settings when it is turned off', async () => {
+    saveConfig('a.example', '443', '/wz/');
+    const endpoint = [
+      { value: 'a.example' },
+      { value: '443' },
+      { value: '/wz/' },
+    ] as const;
+    const { unmount } = renderSwitch(...endpoint);
+
+    fireEvent.click(toggle());
+
+    await waitFor(() =>
+      expect(savedConfig()).toEqual({
+        'enrollment.dns': '',
+        'enrollment.port': '',
+        'enrollment.path': '',
+      }),
+    );
+    expect(mockRemove.mock.calls.flat()).toEqual([
+      'enrollment.dns',
+      'enrollment.port',
+      'enrollment.path',
+    ]);
+    expect(mockSet).not.toHaveBeenCalled();
+    expect(toggle()).not.toBeChecked();
+
+    /* The step that holds the switch is closed and opened again. */
+    unmount();
+    renderSwitch(...endpoint);
+    expect(toggle()).not.toBeChecked();
+  });
+
+  it('stays on when the endpoint could not be forgotten', async () => {
+    mockRemove.mockRejectedValue(new Error('forbidden'));
+    saveConfig('a.example');
+    renderSwitch({ value: 'a.example' });
+
+    fireEvent.click(toggle());
+
+    await waitFor(() => expect(mockHandleError).toHaveBeenCalled());
+    await waitFor(() => expect(toggle()).toBeChecked());
+    expect(savedConfig()['enrollment.dns']).toBe('a.example');
+  });
+
+  it('is still on after the step is closed and opened again', async () => {
+    const { unmount } = renderSwitch({ value: 'a.example' });
+    fireEvent.click(toggle());
+    await waitFor(() =>
+      expect(savedConfig()['enrollment.dns']).toBe('a.example'),
+    );
+
+    unmount();
+    renderSwitch({ value: 'a.example' });
+
+    expect(toggle()).toBeChecked();
   });
 
   it('goes off when any of the three is edited after saving', async () => {
     const { rerender } = renderSwitch({ value: 'a.example' });
     fireEvent.click(toggle());
-    await waitFor(() => expect(toggle()).toBeChecked());
+    await waitFor(() =>
+      expect(savedConfig()['enrollment.dns']).toBe('a.example'),
+    );
 
     rerender({ value: 'a.example' }, { value: '443' });
 
     await waitFor(() => expect(toggle()).not.toBeChecked());
+    /* Editing does not forget what was saved. */
+    expect(mockRemove).not.toHaveBeenCalled();
   });
 
   it('reports a failed save and leaves the switch off', async () => {
@@ -122,7 +205,7 @@ describe('RememberServerEndpointSwitch', () => {
     fireEvent.click(toggle());
 
     await waitFor(() => expect(mockHandleError).toHaveBeenCalled());
-    expect(mockDispatch).not.toHaveBeenCalled();
+    expect(savedConfig()).toEqual({});
     await waitFor(() => expect(toggle()).not.toBeChecked());
   });
 
@@ -134,7 +217,7 @@ describe('RememberServerEndpointSwitch', () => {
 
     await waitFor(() => expect(mockSet).toHaveBeenCalledTimes(3));
     await waitFor(() => expect(toggle()).not.toBeChecked());
-    expect(mockDispatch).not.toHaveBeenCalled();
+    expect(savedConfig()).toEqual({});
   });
 
   it('stays on and disabled when a setting is forced in the configuration file', () => {
