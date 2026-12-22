@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  act,
   render,
   screen,
   fireEvent,
@@ -34,7 +35,8 @@ jest.mock('../../../../../kibana-services', () => {
   return {
     ...(jest.requireActual('../../../../../kibana-services') as object),
     getUiSettings: jest.fn().mockReturnValue({
-      get: (key: string) => uiSettings[key] ?? false,
+      get: (key: string, defaultValue: unknown = false) =>
+        uiSettings[key] ?? defaultValue,
       isOverridden: () => false,
     }),
     getToasts: () => ({ addSuccess: mockAddSuccess }),
@@ -99,8 +101,8 @@ const withUiSettings = (
   overridden: string[] = [],
 ) =>
   getUiSettingsMock.mockReturnValue({
-    get: (key: string) =>
-      key in values ? values[key] : defaultUiSettings.get(key),
+    get: (key: string, defaultValue?: unknown) =>
+      key in values ? values[key] : defaultUiSettings.get(key, defaultValue),
     isOverridden: (key: string) => overridden.includes(key),
   });
 const listTokens = getEnrollmentTokens as jest.Mock;
@@ -157,9 +159,9 @@ const buildFormFields = (
 });
 
 /* Queried by role: the step description mentions "advanced options" too, so a
-text query would match the paragraph as well as the link. */
+text query would match the paragraph as well as the button. */
 const advancedOptionsToggle = () =>
-  screen.getByRole('button', { name: /advanced options/ });
+  screen.getByRole('button', { name: /^Advanced options$/ });
 
 const generateTab = () =>
   screen.getByRole('tab', { name: 'Generate a new token' });
@@ -195,9 +197,9 @@ const Harness = ({
   );
 };
 
-/* The mint inputs live behind the advanced options link, so a test that is
-about one of them has to open the section first. `collapsed` keeps it shut for
-the tests that are about the folded state itself. */
+/* The mint inputs live in the advanced options flyout, so a test that is
+about one of them has to open it first. `collapsed` keeps it shut for the tests
+that are about the closed state itself. */
 interface RenderOptions {
   formFields?: Partial<UseFormReturn['fields']>;
   enrollmentToken?: EnrollmentToken | null;
@@ -215,7 +217,10 @@ const renderInput = (props: RenderOptions = {}) => {
       canCreateEnrollmentToken={props.canCreateEnrollmentToken}
     />,
   );
-  if (!props.collapsed && screen.queryByText('View advanced options')) {
+  if (
+    !props.collapsed &&
+    screen.queryByRole('button', { name: /^Advanced options$/ })
+  ) {
     fireEvent.click(advancedOptionsToggle());
   }
   return { ...utils, onEnrollmentTokenChange };
@@ -432,6 +437,62 @@ describe('EnrollmentTokenInput token source tabs', () => {
     );
     expect(screen.getByText(/Token successfully generated/)).toBeVisible();
   });
+
+  /* Cancel in the server address flyout puts the endpoint back, and the token
+  minted for it with it. */
+  it('does not hand over a token minted for an endpoint edited meanwhile', async () => {
+    let resolveMint: (token: typeof MINTED) => void = () => {};
+    createToken.mockReturnValue(
+      new Promise(resolve => {
+        resolveMint = resolve;
+      }),
+    );
+    const onTokenChange = jest.fn();
+    const harness = (port: string) => (
+      <Harness
+        formFields={buildFormFields({ serverPort: field(port) })}
+        initialToken={null}
+        onTokenChange={onTokenChange}
+      />
+    );
+    const { rerender } = render(harness(''));
+    fireEvent.click(generateButton());
+    rerender(harness('8443'));
+    await act(() => Promise.resolve(resolveMint(MINTED)));
+    expect(onTokenChange).not.toHaveBeenCalled();
+
+    rerender(harness(''));
+    expect(onTokenChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ source: 'generated', token: 'abc' }),
+    );
+  });
+
+  it('sets the token aside while the endpoint differs from the one it was minted for', async () => {
+    createToken.mockResolvedValue(MINTED);
+    const onTokenChange = jest.fn();
+    const harness = (port: string) => (
+      <Harness
+        formFields={buildFormFields({ serverPort: field(port) })}
+        initialToken={null}
+        onTokenChange={onTokenChange}
+      />
+    );
+    const { rerender } = render(harness(''));
+    fireEvent.click(generateButton());
+    await waitFor(() =>
+      expect(onTokenChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({ source: 'generated', inUse: [] }),
+      ),
+    );
+
+    rerender(harness('8443'));
+    expect(onTokenChange).toHaveBeenLastCalledWith(null);
+
+    rerender(harness(''));
+    expect(onTokenChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ source: 'generated', token: 'abc' }),
+    );
+  });
 });
 
 describe('EnrollmentTokenInput advanced options', () => {
@@ -446,7 +507,7 @@ describe('EnrollmentTokenInput advanced options', () => {
     expect(generateButton()).toBeEnabled();
   });
 
-  it('reveals them when the link is clicked', () => {
+  it('reveals them when the button is clicked', () => {
     renderInput({ collapsed: true });
     fireEvent.click(advancedOptionsToggle());
     expect(lifetimeInput()).toBeInTheDocument();
@@ -454,26 +515,66 @@ describe('EnrollmentTokenInput advanced options', () => {
     expect(descriptionInput()).toBeInTheDocument();
   });
 
-  /* A value already in one of them is in effect, so it must not sit behind a
-  link the operator has no reason to click. */
-  it('starts open when a field already carries a value', () => {
+  /* A value in effect reaches the token though its input is hidden, so the
+  step lists it. */
+  it('lists the values in use while the flyout is closed', () => {
     renderInput({
       collapsed: true,
       formFields: { enrollmentTokenTtl: field('12h') },
     });
-    expect(lifetimeInput()).toBeInTheDocument();
+    expect(screen.getByText('Customized')).toBeInTheDocument();
+    expect(screen.getByText('Lifetime: 12h')).toBeInTheDocument();
   });
 
-  /* An error that cannot be seen cannot be corrected, and the deployment
-  commands stay blocked until it is. */
-  it('starts open when a field is in error', () => {
+  /* The deployment commands stay blocked until the error is fixed. */
+  it('flags the step when a field is in error', () => {
     renderInput({
       collapsed: true,
       formFields: {
         enrollmentTokenTtl: field('banana', 'Use a number of seconds, or 30d.'),
       },
     });
-    expect(lifetimeInput()).toBeInTheDocument();
+    expect(screen.getByText('Has errors')).toBeInTheDocument();
+  });
+
+  /* The token is minted with them only when it is generated again. */
+  it('warns in the flyout that a generated token keeps its options', () => {
+    renderInput({ enrollmentToken: { ...MINTED, source: 'generated' } });
+    expect(
+      screen.getByText(
+        'A token was already generated. Changes here apply only to the next token you generate.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  /* It can be long, and it does not change what the token does. */
+  it('leaves the description out of the values in use', async () => {
+    createToken.mockResolvedValue(MINTED);
+    const { onEnrollmentTokenChange } = renderInput({
+      collapsed: true,
+      formFields: { enrollmentTokenDescription: field('Laptops') },
+    });
+    expect(screen.getByText('Customized')).toBeInTheDocument();
+    expect(screen.queryByText(/Laptops/)).not.toBeInTheDocument();
+
+    fireEvent.click(generateButton());
+    await waitFor(() =>
+      expect(onEnrollmentTokenChange).toHaveBeenCalledWith(
+        expect.objectContaining({ source: 'generated', inUse: [] }),
+      ),
+    );
+  });
+
+  it('puts the switches back on Cancel', () => {
+    renderInput();
+    fireEvent.click(embedCaSwitch());
+    expect(embedCaSwitch()).not.toBeChecked();
+    expect(screen.getByText('Without embedded CA')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
+    expect(screen.queryByText('Without embedded CA')).not.toBeInTheDocument();
+    fireEvent.click(advancedOptionsToggle());
+    expect(embedCaSwitch()).toBeChecked();
   });
 
   /* The manager refuses the request anyway, so it is not sent. */
@@ -499,13 +600,13 @@ describe('EnrollmentTokenInput token flags', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('offers both off, which is what the manager defaults to', () => {
+  it('offers the CA embedded and the credential kept', () => {
     renderInput();
-    expect(embedCaSwitch()).not.toBeChecked();
+    expect(embedCaSwitch()).toBeChecked();
     expect(noCredentialSwitch()).not.toBeChecked();
   });
 
-  it('mints with both flags off when neither switch was touched', async () => {
+  it('mints with the CA when neither switch was touched', async () => {
     createToken.mockResolvedValue(MINTED);
     renderInput();
 
@@ -513,38 +614,43 @@ describe('EnrollmentTokenInput token flags', () => {
 
     await waitFor(() => expect(createToken).toHaveBeenCalled());
     expect(createToken).toHaveBeenCalledWith(
-      expect.objectContaining({ embedCa: false, noCredential: false }),
+      expect.objectContaining({ embedCa: true, noCredential: false }),
     );
   });
 
   it.each([
-    ['Carry the CA certificate in the token', 'embedCa'],
-    ['Mint the token without a credential', 'noCredential'],
-  ])('sends %s with the mint request', async (label, flag) => {
-    createToken.mockResolvedValue(MINTED);
-    renderInput();
+    ['Carry the CA certificate in the token', 'embedCa', false],
+    ['Mint the token without a credential', 'noCredential', true],
+  ])(
+    'sends a change of %s with the mint request',
+    async (label, flag, value) => {
+      createToken.mockResolvedValue(MINTED);
+      renderInput();
 
-    fireEvent.click(switchFor(label));
-    expect(switchFor(label)).toBeChecked();
-    fireEvent.click(generateButton());
+      fireEvent.click(switchFor(label));
+      expect(switchFor(label)).toHaveAttribute('aria-checked', String(value));
+      fireEvent.click(generateButton());
 
-    await waitFor(() => expect(createToken).toHaveBeenCalled());
-    expect(createToken).toHaveBeenCalledWith(
-      expect.objectContaining({ [flag]: true }),
-    );
-  });
+      await waitFor(() => expect(createToken).toHaveBeenCalled());
+      expect(createToken).toHaveBeenCalledWith(
+        expect.objectContaining({ [flag]: value }),
+      );
+    },
+  );
 });
 
 /* The settings decide where the Embed CA switch starts, and forcing the setting
 in the configuration file is how every token is made to carry the CA. */
 describe('EnrollmentTokenInput Embed CA setting', () => {
-  /* A switch the settings start on is in effect, so it is not left folded
-  away where the operator has no reason to look. */
-  it('opens the advanced options with the switch on when the setting is on', () => {
-    withUiSettings({ 'enrollment.embed_ca': true });
+  /* A switch the settings start off is in effect, so the step lists it. */
+  it('starts the switch off and lists it when the setting is off', () => {
+    withUiSettings({ 'enrollment.embed_ca': false });
     renderInput({ collapsed: true });
+    expect(screen.getByText('Without embedded CA')).toBeInTheDocument();
+    expect(screen.queryByText('Customized')).not.toBeInTheDocument();
 
-    expect(embedCaSwitch()).toBeChecked();
+    fireEvent.click(advancedOptionsToggle());
+    expect(embedCaSwitch()).not.toBeChecked();
     expect(embedCaSwitch()).not.toBeDisabled();
   });
 
@@ -730,6 +836,27 @@ describe('EnrollmentTokenInput', () => {
 describe('EnrollmentTokenInput unused tokens', () => {
   const future = new Date(Date.now() + 86400000).toISOString();
   const activeUnused = (id: string) => ({ id, uses: 0, expires: future });
+
+  /* The commands carry the port and the path prefix only inside the token. */
+  it('mints the token for the whole endpoint', async () => {
+    createToken.mockResolvedValue(MINTED);
+    renderInput({
+      formFields: {
+        serverPort: field('8443'),
+        serverPath: field('/custom/'),
+      },
+    });
+    fireEvent.click(generateButton());
+
+    await waitFor(() => expect(createToken).toHaveBeenCalled());
+    expect(createToken).toHaveBeenCalledWith(
+      expect.objectContaining({
+        address: 'manager.example.com',
+        port: '8443',
+        prefix: '/custom/',
+      }),
+    );
+  });
 
   it('mints with a 1 day lifetime when none was entered', async () => {
     createToken.mockResolvedValue(MINTED);

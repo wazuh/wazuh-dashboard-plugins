@@ -20,18 +20,18 @@ beforeEach(() => {
 });
 
 describe('getEmbedCaSetting', () => {
-  it('starts the switch off when the setting is not set', () => {
-    expect(getEmbedCaSetting()).toEqual({ value: false, isOverridden: false });
+  it('starts the switch on when the setting is not set', () => {
+    expect(getEmbedCaSetting()).toEqual({ value: true, isOverridden: false });
   });
 
   it('asks for a fallback, so an unregistered setting does not throw', () => {
     getEmbedCaSetting();
-    expect(mockGet).toHaveBeenCalledWith('enrollment.embed_ca', false);
+    expect(mockGet).toHaveBeenCalledWith('enrollment.embed_ca', true);
   });
 
-  it('starts the switch on when the setting is on', () => {
-    mockSettings = { 'enrollment.embed_ca': true };
-    expect(getEmbedCaSetting()).toEqual({ value: true, isOverridden: false });
+  it('starts the switch off when the setting is off', () => {
+    mockSettings = { 'enrollment.embed_ca': false };
+    expect(getEmbedCaSetting()).toEqual({ value: false, isOverridden: false });
   });
 
   /* Only a boolean `true` turns it on, so a stray string is not read as one. */

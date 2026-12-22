@@ -7,7 +7,7 @@ import {
 } from './use-remember-server-endpoint';
 
 /* Saves the address, the port and the path prefix as the endpoint the forms
-are prefilled with. */
+are prefilled with, and forgets them when it is turned off. */
 export const RememberServerEndpointSwitch = (fields: ServerEndpointFields) => {
   const { isRemembered, isDisabled, isOverridden, onToggle } =
     useRememberServerEndpoint(fields);

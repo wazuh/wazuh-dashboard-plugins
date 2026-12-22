@@ -498,7 +498,7 @@ export const PLUGIN_SETTINGS: Record<string, TPluginSetting> = {
     source: EConfigurationProviders.PLUGIN_UI_SETTINGS,
     category: SettingCategory.SERVER_MANAGEMENT,
     type: EpluginSettingType.switch,
-    defaultValue: false,
+    defaultValue: true,
     validate: SettingsValidator.isBoolean,
   },
   hosts: {

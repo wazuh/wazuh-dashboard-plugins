@@ -24,12 +24,12 @@ export interface EmbedCaSetting {
 
 /* Read from the UI settings rather than the app config in the store: the
 override state only exists there, and the value saved from Advanced settings
-reaches it without a reload. The fallback keeps the forms working against a
+reaches it without a reload. The fallback, the default of the setting, keeps the forms working against a
 platform where the setting is not registered. */
 export const getEmbedCaSetting = (): EmbedCaSetting => {
   const uiSettings = getUiSettings();
   return {
-    value: uiSettings.get<boolean>(EMBED_CA_SETTING, false) === true,
+    value: uiSettings.get<boolean>(EMBED_CA_SETTING, true) === true,
     isOverridden: uiSettings.isOverridden(EMBED_CA_SETTING),
   };
 };

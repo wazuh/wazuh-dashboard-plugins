@@ -17,6 +17,10 @@ describe('getUiSettingsDefinitions', () => {
     expect(uiSettings[key].category).toEqual([category]);
   });
 
+  it('embeds the CA in the enrollment tokens by default', () => {
+    expect(uiSettings['enrollment.embed_ca'].value).toBe(true);
+  });
+
   it('registers only the settings above', () => {
     expect(Object.keys(uiSettings).sort()).toEqual(
       [

@@ -62,7 +62,7 @@ import { TruncatedValuePopover } from './truncated-value-popover';
 import { AddressComboBox } from './address-combo-box';
 import {
   AddressOutsideCertificateWarning,
-  useClearPrefilledAddressOutsideCertificate,
+  useDefaultCertificateAddress,
 } from './address-outside-certificate-warning';
 import { AddressCoveredByWildcardNotice } from './address-covered-by-wildcard-notice';
 import { getEmbedCaSetting } from '../utils/embed-ca-setting';
@@ -167,12 +167,8 @@ const CreateEnrollmentTokenFlyoutContent = ({
   const { fields, errors, changed, doChanges } = useForm(initialFields);
   const { guardAction } = useUnsavedChangesGuard();
 
-  /* The cleared prefill is the starting point, not an unsaved change. */
-  useClearPrefilledAddressOutsideCertificate(
-    fields.address,
-    certificateNames,
-    doChanges,
-  );
+  /* The selected address is the starting point, not an unsaved change. */
+  useDefaultCertificateAddress(fields.address, certificateNames, doChanges);
 
   /* A field or a switch moved away from the value it was offered with is work
   that closing the flyout would throw away. Once the token

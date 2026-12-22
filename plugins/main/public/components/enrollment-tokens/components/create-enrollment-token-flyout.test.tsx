@@ -137,29 +137,29 @@ beforeEach(() => {
 });
 
 describe('CreateEnrollmentTokenFlyout', () => {
-  it('offers both flags off, which is what the manager defaults to', () => {
+  it('offers the CA embedded and the credential kept', () => {
     renderFlyout();
-    expect(embedCaSwitch()).not.toBeChecked();
+    expect(embedCaSwitch()).toBeChecked();
     expect(noCredentialSwitch()).not.toBeChecked();
   });
 
-  it('mints without either flag while both switches are off', async () => {
+  it('mints with the CA when neither switch was touched', async () => {
     renderFlyout();
     const request = await mint();
     expect(request).toEqual(
-      expect.objectContaining({ embedCa: false, noCredential: false }),
+      expect.objectContaining({ embedCa: true, noCredential: false }),
     );
   });
 
-  /* The CA travels inside the token instead of being fetched from the manager,
-  so the flag has to reach the mint request. */
-  it('asks for the CA to be embedded once the switch is on', async () => {
+  /* Without it, the agent fetches the CA from the manager and checks it against
+  the pin. */
+  it('leaves the CA out once the switch is off', async () => {
     renderFlyout();
     fireEvent.click(embedCaSwitch());
-    expect(embedCaSwitch()).toBeChecked();
+    expect(embedCaSwitch()).not.toBeChecked();
 
     const request = await mint();
-    expect(request).toEqual(expect.objectContaining({ embedCa: true }));
+    expect(request).toEqual(expect.objectContaining({ embedCa: false }));
   });
 
   /* The minted token is read the way the details flyout reads one, so both
@@ -182,7 +182,7 @@ describe('CreateEnrollmentTokenFlyout', () => {
 
     const request = await mint();
     expect(request).toEqual(
-      expect.objectContaining({ embedCa: true, noCredential: false }),
+      expect.objectContaining({ embedCa: false, noCredential: false }),
     );
   });
 
@@ -311,15 +311,15 @@ describe('CreateEnrollmentTokenFlyout', () => {
       screen.getByText('Create').closest('button') as HTMLElement;
 
     /* After a migration the setting often carries a name the certificate
-    lacks: the form opens empty rather than with a warning. */
-    it('does not prefill an address outside the certificate', async () => {
+    lacks: the form offers one it has rather than a warning. */
+    it('replaces a prefilled address outside the certificate', async () => {
       mockAppConfig = { 'enrollment.dns': 'wazuh.acme.example' };
       getNames.mockResolvedValue(['manager.example.com', '10.0.0.5']);
       const onClose = renderFlyout();
 
-      await waitFor(() => expect(addressValue()).toBe(''));
+      await waitFor(() => expect(addressValue()).toBe('manager.example.com'));
       expect(warning()).toBeNull();
-      expect(createButton()).toBeDisabled();
+      expect(createButton()).not.toBeDisabled();
 
       closeFlyout();
       expect(confirmationIsOpen()).toBe(false);
@@ -546,10 +546,20 @@ describe('CreateEnrollmentTokenFlyout', () => {
 
       fireEvent.focus(addressInput());
 
-      expect(
-        await screen.findByText('manager.example.com'),
-      ).toBeInTheDocument();
-      expect(screen.getByText('10.0.0.5')).toBeInTheDocument();
+      expect(await screen.findByText('10.0.0.5')).toBeInTheDocument();
+      expect(screen.getAllByText('manager.example.com').length).toBeGreaterThan(
+        0,
+      );
+    });
+
+    it('selects one that is not local, without counting it as a change', async () => {
+      getNames.mockResolvedValue(['127.0.0.1', 'manager.example.com']);
+      const onClose = renderFlyout();
+      await waitFor(() => expect(addressValue()).toBe('manager.example.com'));
+
+      closeFlyout();
+      expect(confirmationIsOpen()).toBe(false);
+      expect(onClose).toHaveBeenCalledWith(false);
     });
 
     it('mints with the suggestion the user picks', async () => {

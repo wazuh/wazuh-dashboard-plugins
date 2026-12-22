@@ -3,8 +3,8 @@ import { UseFormReturn } from '../../../../common/form/types';
 import {
   EuiFlexGroup,
   EuiFlexItem,
-  EuiText,
   EuiPopover,
+  EuiText,
   EuiButtonEmpty,
   EuiCallOut,
   EuiLink,
@@ -13,7 +13,6 @@ import {
 import { i18n } from '@osd/i18n';
 import { FormattedMessage } from '@osd/i18n/react';
 import { InputForm } from '../../../../common/form';
-import { OPTIONAL_PARAMETERS_TEXT } from '../../utils/register-agent-data';
 import { webDocumentationLink } from '../../../../../../common/services/web_documentation';
 import { PLUGIN_VERSION_SHORT } from '../../../../../../common/constants';
 import '../group-input/group-input.scss';
@@ -32,7 +31,7 @@ const OptionalsInputs = (props: OptionalsInputsProps) => {
     PLUGIN_VERSION_SHORT,
   );
   const popoverAgentName = (
-    <span>
+    <EuiText size='s'>
       <FormattedMessage
         id='wazuh.endpointsSummary.optionalsInputs.agentNameLearnAbout'
         defaultMessage='Learn about {documentationLink}'
@@ -51,7 +50,7 @@ const OptionalsInputs = (props: OptionalsInputsProps) => {
           ),
         }}
       />
-    </span>
+    </EuiText>
   );
 
   const warningForAgentName = i18n.translate(
@@ -74,13 +73,6 @@ const OptionalsInputs = (props: OptionalsInputsProps) => {
 
   return (
     <Fragment>
-      <EuiFlexGroup gutterSize='s' wrap>
-        {OPTIONAL_PARAMETERS_TEXT.map((data, index) => (
-          <EuiFlexItem key={index}>
-            <EuiText className='stepSubtitle'>{data.subtitle}</EuiText>
-          </EuiFlexItem>
-        ))}
-      </EuiFlexGroup>
       {/* Enrollment authenticates one way, so TLS is the only thing that
       proves the endpoint is talking to the real manager. The switch carries its
       own label, so no form row label is passed here. */}
@@ -145,21 +137,24 @@ const OptionalsInputs = (props: OptionalsInputsProps) => {
           { defaultMessage: 'Agent name' },
         )}
       />
-      <EuiCallOut
-        color='warning'
-        title={
-          <span>
-            {warningForAgentName}
-            <EuiLink
-              target='_blank'
-              href={agentNameDocLink}
-              rel='noopener noreferrer'
-            />
-          </span>
-        }
-        iconType='iInCircle'
-        className='warningForAgentName'
-      />
+      {/* Only a name that was typed is held to it. */}
+      {formFields.agentName.value ? (
+        <EuiCallOut
+          color='warning'
+          title={
+            <span>
+              {warningForAgentName}
+              <EuiLink
+                target='_blank'
+                href={agentNameDocLink}
+                rel='noopener noreferrer'
+              />
+            </span>
+          }
+          iconType='iInCircle'
+          className='warningForAgentName'
+        />
+      ) : null}
       <InputForm {...formFields.agentGroups}></InputForm>
     </Fragment>
   );

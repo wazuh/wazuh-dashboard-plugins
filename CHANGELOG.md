@@ -7,8 +7,9 @@
 
 ### Changed
 
-| Issue | Comment |
-| ----- | ------- |
+| Issue                                                                 | Comment                                                                                                                                                                                                                                                                                                                                             |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [#9866](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9866) | Simplified the agent enrollment wizard: one step is open at a time, and each step's advanced options are in a flyout. Enrollment tokens embed the CA by default (`enrollment.embed_ca`), and the server address starts with one from the manager certificate. Turning off **Remember address, port, and path prefix** now forgets the saved values. |
 
 ### Removed
 

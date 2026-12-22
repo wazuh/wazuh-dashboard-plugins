@@ -16,7 +16,7 @@ jest.mock('../../../../../../kibana-services', () => ({
     },
   }),
   getCookies: jest.fn().mockReturnValue({
-    set: (name, value, options) => {
+    set: () => {
       return true;
     },
     get: () => {
@@ -27,26 +27,40 @@ jest.mock('../../../../../../kibana-services', () => ({
     },
   }),
   getUiSettings: jest.fn().mockReturnValue({
-    get: name => {
+    get: () => {
       return true;
     },
   }),
 }));
 
 describe('OsCard', () => {
-  test('renders three cards with different titles', () => {
-    render(<OsCard />);
+  test('lists one row per operating system', () => {
+    render(<OsCard onChange={jest.fn()} />);
 
-    const cardTitles = screen.getAllByTestId('card-title');
-    expect(cardTitles).toHaveLength(3);
+    expect(
+      screen.getAllByTestId('card-title').map(title => title.textContent),
+    ).toEqual(['Linux', 'Windows', 'macOS']);
+  });
 
-    expect(cardTitles[0]).toHaveTextContent('LINUX');
-    expect(cardTitles[1]).toHaveTextContent('WINDOWS');
-    expect(cardTitles[2]).toHaveTextContent('macOS');
+  test('marks the selected package and reports a new one', () => {
+    const onChange = jest.fn();
+    render(<OsCard onChange={onChange} value='DEB aarch64' />);
+
+    expect(screen.getByRole('button', { name: 'DEB aarch64' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Intel' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Intel' }));
+    expect(onChange).toHaveBeenCalledWith({ target: { value: 'Intel' } });
   });
 
   test('links the supported operating systems instead of other packages', () => {
-    render(<OsCard />);
+    render(<OsCard onChange={jest.fn()} />);
 
     expect(
       screen.queryByText(/For additional systems and architectures/),
