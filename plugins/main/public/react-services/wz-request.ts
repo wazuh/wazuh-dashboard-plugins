@@ -392,7 +392,7 @@ export class WzRequest {
               const title = i18n.translate(
                 'wazuh.core.request.apiNotAvailableTitle',
                 {
-                  defaultMessage: 'API with ID [{apiId}] is not available.',
+                  defaultMessage: 'The server API [{apiId}] is not available.',
                   values: { apiId: currentApi.id },
                 },
               );
@@ -400,7 +400,7 @@ export class WzRequest {
                 'wazuh.core.request.apiNotAvailableText',
                 {
                   defaultMessage:
-                    'This could indicate a problem reaching the configured Manager API. Cause: {cause}',
+                    'This could indicate a problem reaching the server API. Cause: {cause}',
                   values: { cause: error.message },
                 },
               );
