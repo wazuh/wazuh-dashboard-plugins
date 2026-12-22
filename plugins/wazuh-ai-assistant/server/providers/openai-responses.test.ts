@@ -9,6 +9,7 @@ import { OpenAiCompatibleAdapter } from './openai-compatible';
 import {
   buildResponsesBody,
   readResponsesStream,
+  RESPONSES_PHASE_EXTRA,
   RESPONSES_REASONING_EXTRA,
   usesOpenAiResponses,
 } from './openai-responses';
@@ -403,6 +404,60 @@ test('readResponsesStream: a stream cut after text is reported as truncated', as
     { type: 'delta', content: 'There are' },
     { type: 'error', message: PROVIDER_STREAM_TRUNCATED_MESSAGE },
   ]);
+});
+
+test('readResponsesStream: a stream cut after a function call runs no tool', async () => {
+  // Everything up to the call's `output_item.done`, then the connection closes.
+  const events = await readAll(responsesSse(TOOL_ROUND.slice(0, 8)));
+  assert.deepEqual(events, [{ type: 'reasoning_started' }, { type: 'done' }]);
+});
+
+test("readResponsesStream: keeps the phase of the round's preamble with the tool call", async () => {
+  const events = await readAll(
+    responsesSse([
+      {
+        type: 'response.output_item.done',
+        item: {
+          type: 'message',
+          role: 'assistant',
+          phase: 'commentary',
+          content: [],
+        },
+      },
+      TOOL_ROUND[7],
+      COMPLETED(),
+    ]),
+  );
+  const call = events.find(event => event.type === 'tool_call');
+  assert.deepEqual(
+    call && call.type === 'tool_call' && call.messageVendorExtras,
+    {
+      [RESPONSES_PHASE_EXTRA]: 'commentary',
+    },
+  );
+});
+
+test('buildResponsesBody: replays the phase the model gave, and none when it gave none', () => {
+  const toolRound = (vendorExtras?: Record<string, unknown>): ChatMessage => ({
+    role: 'assistant',
+    content: 'Let me check.',
+    toolCalls: [{ id: 'call_1', name: 'get_agents', arguments: {} }],
+    ...(vendorExtras ? { vendorExtras } : {}),
+  });
+  const preamble = (message: ChatMessage) =>
+    (buildResponsesBody('m', [message], undefined, true).input as unknown[])[0];
+  assert.deepEqual(
+    preamble(toolRound({ [RESPONSES_PHASE_EXTRA]: 'commentary' })),
+    {
+      role: 'assistant',
+      phase: 'commentary',
+      content: 'Let me check.',
+    },
+  );
+  assert.deepEqual(preamble(toolRound()), {
+    role: 'assistant',
+    content: 'Let me check.',
+  });
 });
 
 test('readResponsesStream: a stream cut before any text ends with done', async () => {

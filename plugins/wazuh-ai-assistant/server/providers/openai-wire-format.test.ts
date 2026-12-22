@@ -3,9 +3,17 @@ import { ProviderConfig, ToolSpec } from '../../common/types';
 import { OpenAiCompatibleAdapter } from './openai-compatible';
 import {
   initialWireFormat,
+  isChatOnlyModelRejection,
   isResponsesRequiredRejection,
 } from './openai-wire-format';
 import { ProviderStreamEvent } from './types';
+
+// The OpenAI API tests use api.openai.com, which the URL guard would resolve through DNS. The guard
+// itself is covered by url-guard.test.ts.
+jest.mock('./url-guard', () => ({
+  ...jest.requireActual('./url-guard'),
+  assertProviderUrlAllowed: jest.fn(() => Promise.resolve()),
+}));
 
 // A gateway in front of OpenAI's reasoning models (LiteLLM, Azure OpenAI...). A literal loopback IP
 // keeps the URL guard off the network. Each test uses its own model id: the learned format is
@@ -323,4 +331,81 @@ test('gateway: a working /chat/completions endpoint is sent one unchanged reques
   );
   assert.equal('reasoning_effort' in sent[0].body, false);
   assert.deepEqual(toolCallIds(events), ['call_2']);
+});
+
+// --- models /responses does not serve, on the OpenAI API ------------------------------------------
+
+// Recorded from the OpenAI API on 2026-12-22.
+const CHAT_ONLY_REJECTION = {
+  error: {
+    code: 'model_not_found',
+    message:
+      "The requested model 'gpt-5-search-api' is not supported with the Responses API.",
+    param: 'model',
+    type: 'invalid_request_error',
+  },
+};
+
+test('isChatOnlyModelRejection: matches the OpenAI rejection, not an unknown model', () => {
+  assert.equal(
+    isChatOnlyModelRejection(400, JSON.stringify(CHAT_ONLY_REJECTION)),
+    true,
+  );
+  assert.equal(
+    isChatOnlyModelRejection(
+      400,
+      JSON.stringify({
+        error: {
+          code: 'model_not_found',
+          message: 'The model `gpt-9` does not exist.',
+        },
+      }),
+    ),
+    false,
+  );
+});
+
+test('OpenAI: a model /responses does not serve moves to /chat/completions, and stays there', async () => {
+  const config = {
+    ...GATEWAY,
+    baseUrl: 'https://api.openai.com/v1',
+    model: 'gpt-5-search-api-test',
+  };
+  assert.equal(initialWireFormat(config), 'responses');
+  let events: ProviderStreamEvent[] = [];
+  const sent = await withGateway(
+    [json(400, CHAT_ONLY_REJECTION), CHAT_TOOL_CALL()],
+    async () => {
+      events = await ask(config);
+    },
+  );
+  assert.deepEqual(
+    sent.map(request => request.path),
+    ['/v1/responses', '/v1/chat/completions'],
+  );
+  assert.ok(Array.isArray(sent[1].body.messages));
+  assert.deepEqual(toolCallIds(events), ['call_2']);
+  assert.equal(initialWireFormat(config), 'chat');
+});
+
+test('OpenAI: another /responses 400 is reported, without trying /chat/completions', async () => {
+  const config = {
+    ...GATEWAY,
+    baseUrl: 'https://api.openai.com/v1',
+    model: 'gpt-6-bad-input',
+  };
+  let events: ProviderStreamEvent[] = [];
+  const sent = await withGateway(
+    [
+      json(400, {
+        error: { message: 'Invalid schema for function get_agents' },
+      }),
+    ],
+    async () => {
+      events = await ask(config);
+    },
+  );
+  assert.equal(sent.length, 1);
+  assert.ok(events.some(event => event.type === 'error'));
+  assert.equal(initialWireFormat(config), 'responses');
 });

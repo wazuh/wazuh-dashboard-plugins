@@ -46,6 +46,17 @@ const OPENAI_API_HOST = 'api.openai.com';
  */
 export const RESPONSES_REASONING_EXTRA = 'openaiResponsesReasoning';
 
+/**
+ * Key of `ChatMessage.vendorExtras` holding the `phase` the model gave its text in a tool round:
+ * `commentary` for a preamble before a tool call, `final_answer` for the answer. OpenAI asks to
+ * send it back unchanged when assistant history is replayed by hand, as here with `store: false`:
+ * "Missing or dropped `phase` can cause preambles to be treated as final answers" (reasoning
+ * guide, phase parameter). Only a phase the provider itself sent is replayed, so an endpoint or
+ * model that does not use the field never receives it. Same lifetime as
+ * `RESPONSES_REASONING_EXTRA`: the current turn's tool loop only.
+ */
+export const RESPONSES_PHASE_EXTRA = 'openaiResponsesPhase';
+
 /** True when the configured base URL is OpenAI's own API, which this adapter talks to through
  * `/responses` instead of `/chat/completions`. An unparseable URL is left to the Chat Completions
  * path, whose URL guard reports it. */
@@ -92,10 +103,17 @@ function toResponsesInput(
   }
   if (message.role === 'assistant' && message.toolCalls?.length) {
     const reasoning = message.vendorExtras?.[RESPONSES_REASONING_EXTRA];
+    const phase = message.vendorExtras?.[RESPONSES_PHASE_EXTRA];
     return [
       ...(Array.isArray(reasoning) ? reasoning.filter(isReasoningItem) : []),
       ...(message.content
-        ? [{ role: 'assistant', content: message.content }]
+        ? [
+            {
+              role: 'assistant',
+              ...(typeof phase === 'string' ? { phase } : {}),
+              content: message.content,
+            },
+          ]
         : []),
       ...message.toolCalls.map(call => ({
         type: 'function_call',
@@ -170,6 +188,7 @@ interface OutputItem {
   name?: string;
   arguments?: string;
   encrypted_content?: string;
+  phase?: string;
 }
 
 /** The subset of a `/responses` stream event this adapter reads. */
@@ -190,7 +209,12 @@ interface ResponsesStreamEvent {
 function toToolCallEvents(
   calls: OutputItem[],
   reasoning: ReasoningItem[],
+  phase: string | undefined,
 ): StreamEvent[] {
+  const roundExtras: Record<string, unknown> = {
+    ...(reasoning.length ? { [RESPONSES_REASONING_EXTRA]: reasoning } : {}),
+    ...(phase ? { [RESPONSES_PHASE_EXTRA]: phase } : {}),
+  };
   const events: StreamEvent[] = [];
   for (const call of calls) {
     const name = call.name ?? '';
@@ -222,8 +246,8 @@ function toToolCallEvents(
     events.push({
       type: 'tool_call',
       toolCall,
-      ...(events.length === 0 && reasoning.length
-        ? { messageVendorExtras: { [RESPONSES_REASONING_EXTRA]: reasoning } }
+      ...(events.length === 0 && Object.keys(roundExtras).length
+        ? { messageVendorExtras: roundExtras }
         : {}),
     });
   }
@@ -235,12 +259,13 @@ function toToolCallEvents(
  * arrive, `reasoning_started` once when the model starts reasoning before any text, the round's
  * tool calls once the response ends, then `done` with the token usage.
  *
- * Tool calls are emitted on `response.completed`/`response.incomplete`, not as each one streams,
- * so a response that fails afterwards never runs a tool. `response.incomplete` (output token limit,
- * content filter) ends the turn like Chat Completions' `finish_reason: 'length'`: the text already
- * shown is kept. A stream that closes without a terminal event after text was shown is reported
- * as truncated; one that closes before any text ends with `done`, so the chat route's no-text
- * recovery still runs.
+ * Tool calls are emitted only on `response.completed`/`response.incomplete`, not as each one
+ * streams, so a response that fails or is cut afterwards never runs a tool.
+ * `response.incomplete` (output token limit, content filter) ends the turn like Chat Completions'
+ * `finish_reason: 'length'`: the text already shown is kept. A stream that closes without a
+ * terminal event after text was shown is reported as truncated. One that closes before any text
+ * ends with `done` and no tool call, even if a call had already streamed, so the chat route's
+ * no-text recovery runs instead of a tool from an unfinished response.
  */
 export async function* readResponsesStream(
   body: ReadableStream<Uint8Array>,
@@ -250,11 +275,13 @@ export async function* readResponsesStream(
   const calls: OutputItem[] = [];
   const seenCallIds = new Set<string>();
   const reasoning: ReasoningItem[] = [];
+  // Phase of the round's last message item (see RESPONSES_PHASE_EXTRA).
+  let phase: string | undefined;
   let sawText = false;
   let reasoningSignalled = false;
 
   function* finish(usage: StreamUsage | undefined): Generator<StreamEvent> {
-    const toolEvents = toToolCallEvents(calls, reasoning);
+    const toolEvents = toToolCallEvents(calls, reasoning, phase);
     yield* toolEvents;
     if (toolEvents.some(event => event.type === 'error')) {
       return;
@@ -297,6 +324,10 @@ export async function* readResponsesStream(
             if (!callId || !seenCallIds.has(callId)) {
               seenCallIds.add(callId);
               calls.push(item);
+            }
+          } else if (item?.type === 'message') {
+            if (typeof item.phase === 'string') {
+              phase = item.phase;
             }
           } else if (
             item?.type === 'reasoning' &&
@@ -344,7 +375,8 @@ export async function* readResponsesStream(
       yield { type: 'error', message: PROVIDER_STREAM_TRUNCATED_MESSAGE };
       return;
     }
-    yield* finish(undefined);
+    // No terminal event: any call that streamed belongs to an unfinished response, so none runs.
+    yield { type: 'done' };
   } catch (error) {
     if (signal.aborted) {
       return;
