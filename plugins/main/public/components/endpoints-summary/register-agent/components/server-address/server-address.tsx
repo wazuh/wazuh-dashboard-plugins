@@ -45,7 +45,7 @@ const EndpointDefaultHint = ({ children }: { children: React.ReactNode }) => (
 );
 
 const popoverServerAddress = (
-  <span>
+  <EuiText size='s'>
     <FormattedMessage
       id='wazuh.endpointsSummary.serverAddress.learnAbout'
       defaultMessage='Learn about {documentationLink}'
@@ -67,7 +67,7 @@ const popoverServerAddress = (
         ),
       }}
     />
-  </span>
+  </EuiText>
 );
 
 const ServerAddressInput = (props: ServerAddressInputProps) => {

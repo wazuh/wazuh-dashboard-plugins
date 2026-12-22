@@ -244,7 +244,8 @@ token carries the whole endpoint. The port and the path prefix are optional:
 left empty, the agent applies its own defaults, `1517` and `/wazuh-manager/`.
 The path prefix must match the manager's `<remote><https><global_prefix>`, or
 every request the agent sends answers `404`. **Remember address, port, and path prefix** stores
-all three, so the next visit is prefilled with the whole endpoint.
+all three, so the next visit is prefilled with the whole endpoint. Turning it off forgets them, for
+every user of the dashboard.
 
 The address is prefilled from `enrollment.dns` only when it is in the manager's certificate (an
 exact or wildcard name). When it is empty or, as often after a migration, outside the certificate,

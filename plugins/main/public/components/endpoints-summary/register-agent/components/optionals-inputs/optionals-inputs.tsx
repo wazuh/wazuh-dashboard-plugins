@@ -4,6 +4,7 @@ import {
   EuiFlexGroup,
   EuiFlexItem,
   EuiPopover,
+  EuiText,
   EuiButtonEmpty,
   EuiCallOut,
   EuiLink,
@@ -30,7 +31,7 @@ const OptionalsInputs = (props: OptionalsInputsProps) => {
     PLUGIN_VERSION_SHORT,
   );
   const popoverAgentName = (
-    <span>
+    <EuiText size='s'>
       <FormattedMessage
         id='wazuh.endpointsSummary.optionalsInputs.agentNameLearnAbout'
         defaultMessage='Learn about {documentationLink}'
@@ -49,7 +50,7 @@ const OptionalsInputs = (props: OptionalsInputsProps) => {
           ),
         }}
       />
-    </span>
+    </EuiText>
   );
 
   const warningForAgentName = i18n.translate(

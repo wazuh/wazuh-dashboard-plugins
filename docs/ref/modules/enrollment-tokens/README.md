@@ -99,7 +99,8 @@ outside the certificate shows a warning once it is committed (blur, Enter or pic
 with a link to the troubleshooting page. **Create** stays enabled: the manager decides.
 The **Remember address, port, and path prefix** switch saves the three values as those settings, the
 same way the switch of **Deploy new agent** does, so the next visit to either view is prefilled with
-them.
+them. Turning it off empties the three settings, for every user of the dashboard, and leaves the form
+as it is. Editing one of the fields also moves the switch to off, but keeps what was saved.
 
 The **Embed CA** switch starts where the `enrollment.embed_ca` setting puts it, on by default, here
 and in **Deploy new agent**, and it can still be changed for a single token. To make every token carry

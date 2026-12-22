@@ -5,6 +5,7 @@ import {
   EuiFlexGroup,
   EuiFlexItem,
   EuiPopover,
+  EuiText,
   EuiButtonEmpty,
   EuiLink,
 } from '@elastic/eui';
@@ -29,7 +30,7 @@ interface GroupInputProps {
 }
 
 const popoverAgentGroup = (
-  <span>
+  <EuiText size='s'>
     <FormattedMessage
       id='wazuh.endpointsSummary.groupInput.learnAbout'
       defaultMessage='Learn about {documentationLink}'
@@ -51,7 +52,7 @@ const popoverAgentGroup = (
         ),
       }}
     />
-  </span>
+  </EuiText>
 );
 
 const GroupInput = ({
