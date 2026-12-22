@@ -535,6 +535,7 @@ const EnrollmentTokenInput = ({
             fields={TOKEN_REQUEST_FIELDS.map(name => formFields[name])}
             inUse={tokenOptionsInUse}
             state={{
+              isCustomized: embedCa !== embedCaSetting.value || noCredential,
               save: () => {
                 const [savedEmbedCa, savedNoCredential] = [
                   embedCa,

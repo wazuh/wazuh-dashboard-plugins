@@ -69,11 +69,31 @@ describe('AdvancedOptions', () => {
     expect(screen.getByText('Server address')).toBeInTheDocument();
   });
 
-  /* A hidden value still reaches the command, so the step says so. */
+  /* A hidden value is still in effect, so the step says so. */
   it('lists the values in use and flags the step as customized', () => {
-    renderSection({ inUse: ['Port: 8443'] });
+    renderSection({
+      fields: [field({ value: '8443' })],
+      inUse: ['Port: 8443'],
+    });
     expect(screen.getByText('Customized')).toBeInTheDocument();
     expect(screen.getByText('Port: 8443')).toBeInTheDocument();
+  });
+
+  /* Reset to defaults goes back to the settings, so they are not an edit. */
+  it('lists a value that comes from the settings without the flag', () => {
+    renderSection({
+      fields: [field({ value: '8443', initialValue: '8443' })],
+      inUse: ['Port: 8443'],
+    });
+    expect(screen.getByText('Port: 8443')).toBeInTheDocument();
+    expect(screen.queryByText('Customized')).not.toBeInTheDocument();
+  });
+
+  it('flags the step when a value outside the form fields was changed', () => {
+    renderSection({
+      state: { isCustomized: true, save: () => () => {}, reset: jest.fn() },
+    });
+    expect(screen.getByText('Customized')).toBeInTheDocument();
   });
 
   /* The commands stay blocked until the invalid value is fixed. */
@@ -101,14 +121,22 @@ describe('AdvancedOptions', () => {
     const restoreState = jest.fn();
     const { rerenderWith } = renderSection({
       fields: [port],
-      state: { save: () => restoreState, reset: jest.fn() },
+      state: {
+        isCustomized: false,
+        save: () => restoreState,
+        reset: jest.fn(),
+      },
     });
     fireEvent.click(openButton());
 
     const editedPort = field({ value: '8443' });
     rerenderWith({
       fields: [editedPort],
-      state: { save: () => restoreState, reset: jest.fn() },
+      state: {
+        isCustomized: false,
+        save: () => restoreState,
+        reset: jest.fn(),
+      },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.getByText('Discard the changes?')).toBeInTheDocument();
@@ -150,7 +178,7 @@ describe('AdvancedOptions', () => {
     const resetState = jest.fn();
     renderSection({
       fields: [port, lockedPath],
-      state: { save: () => () => {}, reset: resetState },
+      state: { isCustomized: false, save: () => () => {}, reset: resetState },
     });
     fireEvent.click(openButton());
     fireEvent.click(screen.getByRole('button', { name: 'Reset to defaults' }));

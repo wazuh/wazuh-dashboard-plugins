@@ -624,6 +624,7 @@ describe('EnrollmentTokenInput Embed CA setting', () => {
     withUiSettings({ 'enrollment.embed_ca': true });
     renderInput({ collapsed: true });
     expect(screen.getByText('Embed CA')).toBeInTheDocument();
+    expect(screen.queryByText('Customized')).not.toBeInTheDocument();
 
     fireEvent.click(advancedOptionsToggle());
     expect(embedCaSwitch()).toBeChecked();
@@ -812,6 +813,27 @@ describe('EnrollmentTokenInput', () => {
 describe('EnrollmentTokenInput unused tokens', () => {
   const future = new Date(Date.now() + 86400000).toISOString();
   const activeUnused = (id: string) => ({ id, uses: 0, expires: future });
+
+  /* The commands carry the port and the path prefix only inside the token. */
+  it('mints the token for the whole endpoint', async () => {
+    createToken.mockResolvedValue(MINTED);
+    renderInput({
+      formFields: {
+        serverPort: field('8443'),
+        serverPath: field('/custom/'),
+      },
+    });
+    fireEvent.click(generateButton());
+
+    await waitFor(() => expect(createToken).toHaveBeenCalled());
+    expect(createToken).toHaveBeenCalledWith(
+      expect.objectContaining({
+        address: 'manager.example.com',
+        port: '8443',
+        prefix: '/custom/',
+      }),
+    );
+  });
 
   it('mints with a 1 day lifetime when none was entered', async () => {
     createToken.mockResolvedValue(MINTED);

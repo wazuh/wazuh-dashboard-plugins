@@ -4,6 +4,7 @@ import '@testing-library/jest-dom/extend-expect';
 import { Steps } from './steps';
 import { UseFormReturn } from '../../../../common/form/types';
 import { EnrollmentToken } from '../../interfaces/types';
+import { version } from '../../../../../../package.json';
 
 jest.mock('../../../../../kibana-services', () => ({
   ...(jest.requireActual('../../../../../kibana-services') as object),
@@ -101,22 +102,43 @@ const renderSteps = ({
     />,
   );
 
+const openTokenStep = (container: HTMLElement) =>
+  [1, 2].forEach(number =>
+    fireEvent.click(
+      container.querySelector(
+        `[data-test-subj="registerAgentStep${number}"] [data-test-subj="registerAgentContinueButton"]`,
+      ) as HTMLButtonElement,
+    ),
+  );
+
 describe('Steps', () => {
-  it('hides the commands and names both ways to get a token when the user cannot mint one', () => {
-    const { container } = renderSteps({
-      canCreateEnrollmentToken: false,
-      enrollmentToken: null,
-    });
+  /* The commands step cannot be opened without a token, so the reason has to be
+  in the token step. */
+  it('explains in the token step which permission is missing', () => {
+    const permissionCallout = (container: HTMLElement) =>
+      container.querySelector(
+        '[data-test-subj="registerAgentTokenPermissionMissing"]',
+      );
+    const props = { canCreateEnrollmentToken: false, enrollmentToken: null };
+    const { container, unmount } = renderSteps(props);
+    openTokenStep(container);
 
     expect(commandOutputs(container)).toHaveLength(0);
-    for (const testSubj of [
-      'registerAgentInstallCommandHidden',
-      'registerAgentStartCommandHidden',
-    ]) {
-      const callout = container.querySelector(`[data-test-subj="${testSubj}"]`);
-      expect(callout).toHaveTextContent('enrollment_token:create');
-      expect(callout).toHaveTextContent('Use an existing token');
-    }
+    expect(permissionCallout(container)).toBeVisible();
+    expect(permissionCallout(container)).toHaveTextContent(
+      'enrollment_token:create',
+    );
+    expect(permissionCallout(container)).toHaveTextContent(
+      'Use an existing token',
+    );
+    unmount();
+
+    const withToken = renderSteps({
+      ...props,
+      enrollmentToken: { source: 'existing', token: 'eyJ2ZXIiOjEs' },
+    });
+    openTokenStep(withToken.container);
+    expect(permissionCallout(withToken.container)).not.toBeInTheDocument();
   });
 
   it('hides the commands until a token is generated', () => {
@@ -127,7 +149,9 @@ describe('Steps', () => {
 
     expect(commandOutputs(container)).toHaveLength(0);
     expect(
-      screen.queryByText(/Deployment commands hidden/),
+      container.querySelector(
+        '[data-test-subj="registerAgentTokenPermissionMissing"]',
+      ),
     ).not.toBeInTheDocument();
   });
 
@@ -145,9 +169,86 @@ describe('Steps', () => {
     expect(installCommand.textContent).not.toMatch(
       /WAZUH_MANAGER_ENDPOINT|WAZUH_REGISTRATION_PASSWORD/,
     );
-    expect(
-      screen.queryByText(/Deployment commands hidden/),
-    ).not.toBeInTheDocument();
+  });
+
+  /* The layout does not change how the commands are built. The expected ones
+  were taken from the single page wizard, with the same values. */
+  describe('commands of the same inputs', () => {
+    const PACKAGES = [
+      {
+        name: 'RPM amd64',
+        separator: ' ',
+        install: (variables: string) =>
+          `sudo rpm --import https://packages.wazuh.com/key/GPG-KEY-WAZUH && curl -o wazuh-agent-${version}.x86_64.rpm https://packages.wazuh.com/production/5.x/yum/wazuh-agent-${version}.x86_64.rpm && sh -c 'rpm -K --define "_pkgverify_level all" "$1" && case "$(LC_ALL=C rpm --version)" in *" 4."[0-9].*|*" 4.1"[0-3].*|*" 4.14."[01]|*" 4.14."[01].*) LC_ALL=C rpm -Kv "$1" | grep -q "Signature, key ID [0-9a-f]*: OK";; esac' _ wazuh-agent-${version}.x86_64.rpm && sudo ${variables} rpm -ihv --define '_pkgverify_level all' wazuh-agent-${version}.x86_64.rpm`,
+        start:
+          'sudo systemctl daemon-reload\nsudo systemctl enable wazuh-agent\nsudo systemctl start wazuh-agent',
+      },
+      {
+        name: 'MSI 32/64 bits',
+        separator: ' ',
+        install: (variables: string) =>
+          `Invoke-WebRequest -Uri https://packages.wazuh.com/production/5.x/windows/wazuh-agent-${version}.msi -OutFile $env:tmp\\wazuh-agent-${version}.msi; msiexec.exe /i $env:tmp\\wazuh-agent-${version}.msi /q ${variables} | Out-Null; if ($LASTEXITCODE -ne 0) { Write-Error "The installation failed with exit code $LASTEXITCODE." }`,
+        start: 'NET START Wazuh',
+      },
+      {
+        name: 'Apple silicon',
+        separator: ' && ',
+        install: (variables: string) =>
+          `curl -so wazuh-agent-${version}.arm64.pkg https://packages.wazuh.com/production/5.x/macos/wazuh-agent-${version}.arm64.pkg && echo "${variables}" > /tmp/wazuh_envs && sudo installer -pkg ./wazuh-agent-${version}.arm64.pkg -target /`,
+        start:
+          'sudo launchctl load /Library/LaunchDaemons/com.wazuh.agent.plist',
+      },
+    ];
+    const agentName = field('web-01');
+    const agentGroups = field([
+      { label: 'default', id: 'default' },
+      { label: 'web', id: 'web' },
+    ]);
+    const sslVerification = field(false);
+    /* The port and the path prefix reach the agent inside the token. */
+    const endpoint = {
+      serverPort: field('8443'),
+      serverPath: field('/custom/'),
+    };
+    const INPUTS: [string, Record<string, unknown>, string[]][] = [
+      ['the defaults', {}, []],
+      ['a port', { serverPort: endpoint.serverPort }, []],
+      ['a path prefix', { serverPath: endpoint.serverPath }, []],
+      ['an agent name', { agentName }, ["WAZUH_AGENT_NAME='web-01'"]],
+      ['groups', { agentGroups }, ["WAZUH_AGENT_GROUP='default,web'"]],
+      [
+        'certificate verification off',
+        { sslVerification },
+        ["WAZUH_SSL_VERIFICATION='none'"],
+      ],
+      [
+        'every option',
+        { ...endpoint, agentName, agentGroups, sslVerification },
+        [
+          "WAZUH_AGENT_GROUP='default,web'",
+          "WAZUH_AGENT_NAME='web-01'",
+          "WAZUH_SSL_VERIFICATION='none'",
+        ],
+      ],
+    ];
+
+    describe.each(PACKAGES)('$name', ({ name, separator, install, start }) => {
+      it.each(INPUTS)('with %s', (_title, fields, variables) => {
+        const { container } = renderSteps({
+          canCreateEnrollmentToken: true,
+          enrollmentToken: { source: 'existing', token: 'TOKEN' },
+          fields: { operatingSystemSelection: field(name), ...fields },
+        });
+        expect(
+          [...commandOutputs(container)].map(({ textContent }) => textContent),
+        ).toEqual([
+          install(
+            ["WAZUH_ENROLLMENT_TOKEN='TOKEN'", ...variables].join(separator),
+          ),
+          start,
+        ]);
+      });
+    });
   });
 
   describe('one step open at a time', () => {
@@ -191,8 +292,8 @@ describe('Steps', () => {
       expect(continueFrom(container, 3)).toBeDisabled();
     });
 
-    /* The commands are built with the defaults of optional settings, so the
-    token step leads straight to them. */
+    /* The first time through, the optional settings are not skipped, even though
+    the commands can be built with their defaults. */
     it('goes through the optional settings on to the commands', () => {
       const { container } = renderSteps({
         canCreateEnrollmentToken: true,

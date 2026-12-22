@@ -235,8 +235,8 @@ export const Steps = ({
   /* The 5.0 installer registers an agent only with an enrollment token, so the
   command steps are blocked until one is generated or pasted. */
   const enrollmentTokenIsMissing = !enrollmentToken;
-  /* An operator who cannot mint has only the stored token path, so the commands
-  are replaced by a message that names both ways to get a token. */
+  /* An operator who cannot mint has only the stored token path, so the token
+  step says which permission is missing and both ways to get a token. */
   const enrollmentTokenUnavailable =
     !canCreateEnrollmentToken && enrollmentTokenIsMissing;
   const initialParsedFormValues = {
@@ -438,21 +438,7 @@ export const Steps = ({
               },
             ),
       )}
-      {enrollmentTokenUnavailable ? (
-        <EuiCallOut
-          color='warning'
-          title={i18n.translate(
-            'wazuh.endpointsSummary.registerAgentSteps.installCommandHiddenTitle',
-            {
-              defaultMessage: 'Deployment commands hidden',
-            },
-          )}
-          iconType='iInCircle'
-          data-test-subj='registerAgentInstallCommandHidden'
-        >
-          {enrollmentTokenRequiredDescription}
-        </EuiCallOut>
-      ) : commandsAreBlocked ? (
+      {commandsAreBlocked ? (
         commandsWarnings
       ) : (
         <>
@@ -501,21 +487,7 @@ export const Steps = ({
           },
         ),
       )}
-      {enrollmentTokenUnavailable ? (
-        <EuiCallOut
-          color='warning'
-          title={i18n.translate(
-            'wazuh.endpointsSummary.registerAgentSteps.startCommandHiddenTitle',
-            {
-              defaultMessage: 'Start command hidden',
-            },
-          )}
-          iconType='iInCircle'
-          data-test-subj='registerAgentStartCommandHidden'
-        >
-          {enrollmentTokenRequiredDescription}
-        </EuiCallOut>
-      ) : commandsAreBlocked ? (
+      {commandsAreBlocked ? (
         commandsWarnings
       ) : (
         <CommandOutput
@@ -739,13 +711,32 @@ export const Steps = ({
       certificateNames={certificateNames}
     />,
     /* Shown even without the permission to mint: a stored token needs none. */
-    <EnrollmentTokenInput
-      key='enrollmentToken'
-      formFields={fields}
-      enrollmentToken={enrollmentToken}
-      onEnrollmentTokenChange={onEnrollmentTokenChange}
-      canCreateEnrollmentToken={canCreateEnrollmentToken}
-    />,
+    <React.Fragment key='enrollmentToken'>
+      {enrollmentTokenUnavailable ? (
+        <>
+          <EuiCallOut
+            color='warning'
+            title={i18n.translate(
+              'wazuh.endpointsSummary.registerAgentSteps.tokenPermissionMissingTitle',
+              {
+                defaultMessage: 'You cannot generate an enrollment token',
+              },
+            )}
+            iconType='iInCircle'
+            data-test-subj='registerAgentTokenPermissionMissing'
+          >
+            {enrollmentTokenRequiredDescription}
+          </EuiCallOut>
+          <EuiSpacer size='m' />
+        </>
+      ) : null}
+      <EnrollmentTokenInput
+        formFields={fields}
+        enrollmentToken={enrollmentToken}
+        onEnrollmentTokenChange={onEnrollmentTokenChange}
+        canCreateEnrollmentToken={canCreateEnrollmentToken}
+      />
+    </React.Fragment>,
     <OptionalsInputs key='optionalSettings' formFields={fields} />,
     <React.Fragment key='commands'>{commandsContent}</React.Fragment>,
   ];

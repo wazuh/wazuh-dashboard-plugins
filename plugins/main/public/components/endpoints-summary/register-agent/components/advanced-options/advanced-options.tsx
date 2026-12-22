@@ -27,13 +27,14 @@ interface AdvancedOptionsProps {
   it was opened, and Reset to defaults the values the page started with. */
   fields: FormField[];
   /* What the options set right now, one entry per value in effect, such as
-  `Port: 8443`. Anything listed marks the step as customized, because the
-  command includes it even though its input is hidden. */
+  `Port: 8443`. A value that comes from the settings is listed too, because it
+  is in effect even though its input is hidden. */
   inUse: string[];
   /* Values the flyout edits outside the form fields, such as a switch held in
   the step's own state. `save` is called on open and returns what restores them
-  on cancel. */
+  on cancel. `isCustomized` tells whether they differ from their defaults. */
   state?: {
+    isCustomized: boolean;
     save: () => () => void;
     reset: () => void;
   };
@@ -55,9 +56,9 @@ const setFieldValue = (field: FormField, value: unknown) =>
  * deployments need.
  *
  * The values set in the flyout stay in effect after it is closed, so the step
- * lists them and flags itself as customized, or as having errors when one of
- * them is invalid, since the deployment commands stay blocked until it is
- * fixed.
+ * lists them. It flags itself as customized when a value is not the one the
+ * page started with, or as having errors when one of them is invalid, since the
+ * deployment commands stay blocked until it is fixed.
  */
 const AdvancedOptions = ({
   stepTitle,
@@ -77,6 +78,9 @@ const AdvancedOptions = ({
   const currentFields = useRef(fields);
   currentFields.current = fields;
   const hasError = fields.some(field => Boolean(field?.error));
+  const isCustomized =
+    Boolean(state?.isCustomized) ||
+    fields.some(field => field?.value !== field?.initialValue);
   const titleId = 'registerAgentAdvancedOptionsTitle';
 
   const open = () => {
@@ -150,7 +154,7 @@ const AdvancedOptions = ({
           <EuiBadge color='hollow'>{value}</EuiBadge>
         </EuiFlexItem>
       ))}
-      {hasError || inUse.length ? (
+      {hasError || isCustomized ? (
         <EuiFlexItem grow={false}>
           {hasError ? (
             <EuiBadge color='danger'>
