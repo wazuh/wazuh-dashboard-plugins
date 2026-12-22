@@ -34,8 +34,10 @@ OpenAI's reasoning models, such as the GPT-6 family, reject function tools on `/
 (HTTP 400 naming `reasoning_effort` and pointing to `/responses`), so the assistant could not
 query data with them. The **OpenAI-compatible** type handles this without any setting:
 
-- A base URL on OpenAI's own API (`api.openai.com`) is called through `/responses`, for every
-  model.
+- A base URL on OpenAI's own API (`api.openai.com`) is called through `/responses`. A model that
+  `/responses` does not serve (it answers "not supported with the Responses API", as for
+  `gpt-5-search-api`) is sent to `/chat/completions` instead, and that is remembered like the
+  fallback below.
 - Any other endpoint, such as a gateway (LiteLLM, Azure OpenAI...) serving those models, is called
   through `/chat/completions` as before. When it returns that rejection, the request is sent again
   to the same base URL's `/responses`. If the endpoint has no `/responses` (HTTP 404, 405 or 501),
@@ -44,8 +46,9 @@ query data with them. The **OpenAI-compatible** type handles this without any se
   restarts, so only the first request pays for the rejected attempt.
 
 `/responses` requests are sent with `store: false`, so the provider keeps no copy of the
-conversation. The model's encrypted reasoning is sent back with each tool result within one answer
-and is not saved with the conversation.
+conversation. The model's encrypted reasoning, and the `phase` it gave the text before a tool call
+(`commentary`), are sent back with each tool result within one answer, as OpenAI asks for history
+replayed by the caller. Neither is saved with the conversation.
 
 A model with weak function-calling support is handled, not worked around. When a provider rejects
 the model's own malformed tool call (the OpenAI-compatible `tool_use_failed` shape),
