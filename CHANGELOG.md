@@ -327,6 +327,22 @@ All notable changes to the Wazuh app project will be documented in this file.
 
 - Remove unused `node_build` field in package manifest of `wazuh` plugin [#7245](https://github.com/wazuh/wazuh-dashboard-plugins/pull/7245)
 
+## Wazuh v4.10.6 - OpenSearch Dashboards 2.19.7 - Revision 02
+
+### Added
+
+- Support for Wazuh 4.10.6
+
+### Changed
+
+- Bumped Node.js to 22.23.4 [#1757](https://github.com/wazuh/wazuh-dashboard/issues/1757)
+
+### Fixed
+
+- Fixed override of Server API authorization header [#9143](https://github.com/wazuh/wazuh-dashboard-plugins/pull/9143)
+- Fixed an error screen shown before the login page when the session expired [#9621](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9621)
+- Fixed the validation of visualization images in module reports [#9728](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9728)
+
 ## Wazuh v4.10.5 - OpenSearch Dashboards 2.19.6 - Revision 01
 
 ### Added
