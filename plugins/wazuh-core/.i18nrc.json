@@ -1,6 +1,6 @@
 {
   "prefix": "wazuhCore",
   "paths": { "wazuhCore": "." },
-  "translations": [],
+  "translations": ["translations/pl-PL.json"],
   "exclude": ["test"]
 }

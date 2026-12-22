@@ -1,5 +1,5 @@
 {
   "prefix": "wazuhAiAssistant",
   "paths": { "wazuhAiAssistant": "." },
-  "translations": []
+  "translations": ["translations/pl-PL.json"]
 }
