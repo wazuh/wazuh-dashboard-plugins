@@ -22,6 +22,7 @@
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [#9842](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9842) | Fixed the Edit user flyout reporting success when the server API refused a change, aligned the Create user and Edit user password rule with the server API, and reported failed policy removals in the role flyout |
 | [#9804](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9804) | Fixed the title of the PDF from Generate report, now the name of the app instead of "Dashboard reports"                                                                                                            |
+| [#9848](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9848) | Fixed the report saved in Reporting by Generate report ignoring the search bar query of the module dashboards                                                                                                      |
 | [#9859](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9859) | Fixed the AI Assistant queries failing with HTTP 400 on OpenAI reasoning models such as the GPT-6 family                                                                                                           |
 
 ## Prior versions
