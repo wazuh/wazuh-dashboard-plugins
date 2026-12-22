@@ -5,10 +5,6 @@ import {
 } from './os-commands-definitions';
 import { IOptionalParameters } from '../register-commands/types';
 import { PLUGIN_MAJOR_VERSION } from '../../../../../../common/constants';
-import { execSync } from 'child_process';
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
-import { tmpdir } from 'os';
-import { join } from 'path';
 
 let mockPreRelease = false;
 jest.mock('../../../../../kibana-services', () => ({
@@ -104,10 +100,9 @@ describe('Linux install commands - GPG key', () => {
         expect(command.startsWith(`sudo rpm --import ${keyUrl} && curl`)).toBe(
           true,
         );
-        // rpm -ihv runs only after the signature is present and verified.
-        // The check runs in sh; rpm -ihv runs only after it and enforces the signature too.
+        // yum installs the package only when its signature verifies with that key.
         expect(command).toMatch(
-          /&& sh -c '[^']+' _ package && sudo rpm -ihv --define '_pkgverify_level all' package$/,
+          /&& sudo yum install -y --disablerepo='\*' --setopt=localpkg_gpgcheck=1 \.\/package$/,
         );
       }
       const aptSource = preRelease
@@ -116,88 +111,20 @@ describe('Linux install commands - GPG key', () => {
       for (const command of [debAmd, debArm]) {
         expect(
           command.startsWith(
-            `sudo wget -qO /usr/share/keyrings/wazuh.asc ${keyUrl} && sudo chmod 644 /usr/share/keyrings/wazuh.asc && wget https://example.com/package && `,
+            `sudo wget -qO /usr/share/keyrings/wazuh.asc ${keyUrl} && sudo chmod 644 /usr/share/keyrings/wazuh.asc && `,
           ),
         ).toBe(true);
         expect(command).toContain(
-          `echo "deb [signed-by=/usr/share/keyrings/wazuh.asc] ${aptSource} main"`,
+          `echo "deb [signed-by=/usr/share/keyrings/wazuh.asc] ${aptSource} main" | sudo tee /etc/apt/sources.list.d/wazuh.list`,
         );
-        // dpkg runs only after the package matches the SHA-256 of the verified index.
+        // apt installs the version of the server, then the repository is disabled.
         expect(command).toMatch(
-          /&& sudo apt-get update -qq -c \$d\/apt\.conf && .* \| sha256sum -c --quiet && sudo rm -rf \$d && sudo dpkg -i \.\/package$/,
+          /&& sudo apt-get install -y wazuh-agent=5\.0\.0-1 && sudo sed -i "s\/\^deb \/#deb \/" \/etc\/apt\/sources\.list\.d\/wazuh\.list && sudo apt-get update$/,
         );
+        expect(command).not.toContain('https://example.com/package');
       }
     },
   );
-
-  /* Runs the generated check against a stub rpm: rpm 4.14.2+ decides by the exit code of
-  rpm -K; older rpm also needs a verified signature line from rpm -Kv. */
-  describe('RPM signature check', () => {
-    const signed = '    Header V3 RSA/SHA256 Signature, key ID 29111145: OK';
-    const unknownKey =
-      '    Header V4 RSA/SHA512 Signature, key ID 3449b19f: NOKEY';
-    const unsigned =
-      '    Header SHA1 digest: OK (dd76c32050f3da3d8d1ccad65de4fee71be603a4)';
-    let stubDir: string;
-
-    beforeAll(() => {
-      stubDir = mkdtempSync(join(tmpdir(), 'rpm-stub-'));
-      const stub = join(stubDir, 'rpm');
-      writeFileSync(
-        stub,
-        [
-          '#!/bin/sh',
-          'case "$1" in',
-          '  --version) echo "RPM version $STUB_VERSION" ;;',
-          '  -Kv) printf "%s\\n" "$STUB_KV" ;;',
-          '  -K) exit "$STUB_K_EXIT" ;;',
-          'esac',
-        ].join('\n'),
-      );
-      chmodSync(stub, 0o755);
-    });
-
-    afterAll(() => rmSync(stubDir, { recursive: true, force: true }));
-
-    const runCheck = (version: string, kExit: number, kv: string) => {
-      const [, rpmAmd] = getCommands();
-      const check = rpmAmd.match(/sh -c '[^']+' _ package/)![0];
-      try {
-        execSync(check, {
-          shell: '/bin/sh',
-          env: {
-            PATH: `${stubDir}:/usr/bin:/bin`,
-            STUB_VERSION: version,
-            STUB_K_EXIT: String(kExit),
-            STUB_KV: kv,
-          },
-        });
-        return true;
-      } catch {
-        return false;
-      }
-    };
-
-    it.each([
-      ['6.1.0', 0, '', true],
-      ['6.1.0', 1, '', false],
-      ['4.16.1.3', 0, '', true],
-      ['4.16.1.3', 1, signed, false],
-      ['4.14.2', 0, '', true],
-      ['4.14.1', 0, signed, true],
-      ['4.14.1', 0, unsigned, false],
-      ['4.11.3', 0, signed, true],
-      ['4.11.3', 0, unsigned, false],
-      ['4.11.3', 0, unknownKey, false],
-      ['4.11.3', 1, signed, false],
-      ['4.9.1', 0, unsigned, false],
-    ])(
-      'rpm %s, rpm -K exit %p, rpm -Kv %p: passes %p',
-      (version, kExit, kv, passes) => {
-        expect(runCheck(version, kExit, kv)).toBe(passes);
-      },
-    );
-  });
 });
 
 describe('local package signing key', () => {

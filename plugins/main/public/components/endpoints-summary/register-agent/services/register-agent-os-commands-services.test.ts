@@ -39,15 +39,17 @@ beforeEach(() => {
   };
 });
 
-const debImportKey =
-  'sudo wget -qO /usr/share/keyrings/wazuh.asc https://test.com/GPG-KEY && sudo chmod 644 /usr/share/keyrings/wazuh.asc';
-// The package is installed only when it matches the SHA-256 of the index apt verified.
-const debVerify = (pkg: string) =>
-  `d=$(mktemp -d) && chmod 755 $d && echo "deb [signed-by=/usr/share/keyrings/wazuh.asc] https://test.com/apt stable main" > $d/wazuh.list && echo "Dir::Etc::SourceList \\"$d/wazuh.list\\"; Dir::Etc::SourceParts \\"$d/lists\\"; Dir::State::Lists \\"$d/lists\\"; Dir::Cache \\"$d\\";" > $d/apt.conf && sudo mkdir -m 755 $d/lists $d/lists/partial && sudo apt-get update -qq -c $d/apt.conf && echo "$(sudo apt-cache -c $d/apt.conf show wazuh-agent | awk -v f=/${pkg} '/^Filename:/{x=substr($2,length($2)-length(f)+1)==f} /^$/{x=0} x&&/^SHA256:/{print $2}')  ${pkg}" | sha256sum -c --quiet && sudo rm -rf $d`;
+// apt verifies the signed index of the repository, then the repository is disabled.
+const debRepository =
+  'sudo wget -qO /usr/share/keyrings/wazuh.asc https://test.com/GPG-KEY && sudo chmod 644 /usr/share/keyrings/wazuh.asc && echo "deb [signed-by=/usr/share/keyrings/wazuh.asc] https://test.com/apt stable main" | sudo tee /etc/apt/sources.list.d/wazuh.list && sudo apt-get update';
+const debDisableRepository =
+  'sudo sed -i "s/^deb /#deb /" /etc/apt/sources.list.d/wazuh.list && sudo apt-get update';
+const debInstall = (version: string, variables: string) =>
+  `${debRepository} && sudo ${variables}apt-get install -y wazuh-agent=${version}-1 && ${debDisableRepository}`;
 const rpmImportKey = 'sudo rpm --import https://test.com/GPG-KEY';
-// The package is installed only when its signature is present and verified.
-const rpmVerify = (pkg: string) =>
-  `sh -c 'rpm -K --define "_pkgverify_level all" "$1" && case "$(LC_ALL=C rpm --version)" in *" 4."[0-9].*|*" 4.1"[0-3].*|*" 4.14."[01]|*" 4.14."[01].*) LC_ALL=C rpm -Kv "$1" | grep -q "Signature, key ID [0-9a-f]*: OK";; esac' _ ${pkg}`;
+// yum installs the package only when its signature is verified with the imported key.
+const rpmInstall = (pkg: string, variables: string) =>
+  `sudo ${variables}yum install -y --disablerepo='*' --setopt=localpkg_gpgcheck=1 ./${pkg}`;
 
 describe('getAllOptionals', () => {
   it('should return empty string if optionals is falsy', () => {
@@ -83,114 +85,67 @@ describe('getDEBAMD64InstallCommand', () => {
     };
     const result = getDEBAMD64InstallCommand(props);
     expect(result).toBe(
-      `${debImportKey} && wget https://example.com/package.deb && ${debVerify(
-        'wazuh-agent_4.0.0-beta2_amd64.deb',
-      )} && sudo token group1 agent1 dpkg -i ./wazuh-agent_4.0.0-beta2_amd64.deb`,
+      `${debRepository} && sudo token group1 agent1 apt-get install -y wazuh-agent=4.0.0-1 && ${debDisableRepository}`,
+    );
+  });
+
+  // The package comes from the repository, so the command downloads no file.
+  it('installs the version of the server from the repository', () => {
+    test.packageName = `wazuh-agent_${test.wazuhVersion}-beta2_amd64.deb`;
+    const result = getDEBAMD64InstallCommand(test);
+    expect(result).not.toContain(test.urlPackage);
+    expect(result).not.toContain('dpkg');
+    expect(result).toContain('apt-get install -y wazuh-agent=4.8.0-1 ');
+  });
+});
+
+describe.each([
+  ['getDEBAMD64InstallCommand', getDEBAMD64InstallCommand, 'amd64'],
+  ['getDEBARM64InstallCommand', getDEBARM64InstallCommand, 'arm64'],
+])('%s', (_, getCommand, architecture) => {
+  it('should return the correct command', () => {
+    test.packageName = `wazuh-agent_${test.wazuhVersion}-beta2_${architecture}.deb`;
+    const { enrollmentToken, agentGroups, agentName, sslVerification } =
+      test.optionals;
+    expect(getCommand(test)).toEqual(
+      debInstall(
+        test.wazuhVersion,
+        `${enrollmentToken} ${agentGroups} ${agentName} ${sslVerification} `,
+      ),
+    );
+    delete test.optionals.agentName;
+    delete test.optionals.sslVerification;
+
+    expect(getCommand(test)).toEqual(
+      debInstall(test.wazuhVersion, `${enrollmentToken} ${agentGroups} `),
     );
   });
 });
 
-describe('getDEBAMD64InstallCommand', () => {
+describe.each([
+  ['getRPMAMD64InstallCommand', getRPMAMD64InstallCommand, 'x86_64'],
+  ['getRPMARM64InstallCommand', getRPMARM64InstallCommand, 'aarch64'],
+])('%s', (_, getCommand, architecture) => {
   it('should return the correct command', () => {
-    test.packageName = `wazuh-agent_${test.wazuhVersion}-beta2_amd64.deb`;
-    let expected = `${debImportKey} && wget ${test.urlPackage} && ${debVerify(
-      test.packageName,
-    )} && sudo ${test.optionals.enrollmentToken} ${
-      test.optionals.agentGroups
-    } ${test.optionals.agentName} ${test.optionals.sslVerification} dpkg -i ./${
-      test.packageName
-    }`;
-    const withAllOptionals = getDEBAMD64InstallCommand(test);
-    expect(withAllOptionals).toEqual(expected);
+    test.packageName = `wazuh-agent-${test.wazuhVersion}-beta2.${architecture}.rpm`;
+    const { enrollmentToken, agentGroups, agentName, sslVerification } =
+      test.optionals;
+    const download = `${rpmImportKey} && curl -o ${test.packageName} ${test.urlPackage}`;
+    expect(getCommand(test)).toEqual(
+      `${download} && ${rpmInstall(
+        test.packageName,
+        `${enrollmentToken} ${agentGroups} ${agentName} ${sslVerification} `,
+      )}`,
+    );
     delete test.optionals.agentName;
     delete test.optionals.sslVerification;
 
-    expected = `${debImportKey} && wget ${test.urlPackage} && ${debVerify(
-      test.packageName,
-    )} && sudo ${test.optionals.enrollmentToken} ${
-      test.optionals.agentGroups
-    } dpkg -i ./${test.packageName}`;
-    const withTokenAndAgentGroupsOptions = getDEBAMD64InstallCommand(test);
-    expect(withTokenAndAgentGroupsOptions).toEqual(expected);
-  });
-});
-
-describe('getDEBARM64InstallCommand', () => {
-  it('should return the correct command', () => {
-    test.packageName = `wazuh-agent_${test.wazuhVersion}-beta2_arm64.deb`;
-    let expected = `${debImportKey} && wget ${test.urlPackage} && ${debVerify(
-      test.packageName,
-    )} && sudo ${test.optionals.enrollmentToken} ${
-      test.optionals.agentGroups
-    } ${test.optionals.agentName} ${test.optionals.sslVerification} dpkg -i ./${
-      test.packageName
-    }`;
-    const withAllOptionals = getDEBARM64InstallCommand(test);
-    expect(withAllOptionals).toEqual(expected);
-    delete test.optionals.agentName;
-    delete test.optionals.sslVerification;
-
-    expected = `${debImportKey} && wget ${test.urlPackage} && ${debVerify(
-      test.packageName,
-    )} && sudo ${test.optionals.enrollmentToken} ${
-      test.optionals.agentGroups
-    } dpkg -i ./${test.packageName}`;
-    const withTokenAndAgentGroupsOptions = getDEBARM64InstallCommand(test);
-    expect(withTokenAndAgentGroupsOptions).toEqual(expected);
-  });
-});
-
-describe('getRPMAMD64InstallCommand', () => {
-  it('should return the correct command', () => {
-    test.packageName = `wazuh-agent-${test.wazuhVersion}-beta2.x86_64.rpm`;
-    let expected = `${rpmImportKey} && curl -o ${test.packageName} ${
-      test.urlPackage
-    } && ${rpmVerify(test.packageName)} && sudo ${
-      test.optionals.enrollmentToken
-    } ${test.optionals.agentGroups} ${test.optionals.agentName} ${
-      test.optionals.sslVerification
-    } rpm -ihv --define '_pkgverify_level all' ${test.packageName}`;
-    const withAllOptionals = getRPMAMD64InstallCommand(test);
-    expect(withAllOptionals).toEqual(expected);
-    delete test.optionals.agentName;
-    delete test.optionals.sslVerification;
-
-    expected = `${rpmImportKey} && curl -o ${test.packageName} ${
-      test.urlPackage
-    } && ${rpmVerify(test.packageName)} && sudo ${
-      test.optionals.enrollmentToken
-    } ${test.optionals.agentGroups} rpm -ihv --define '_pkgverify_level all' ${
-      test.packageName
-    }`;
-    const withTokenAndAgentGroupsOptions = getRPMAMD64InstallCommand(test);
-    expect(withTokenAndAgentGroupsOptions).toEqual(expected);
-  });
-});
-
-describe('getRPMARM64InstallCommand', () => {
-  it('should return the correct command', () => {
-    test.packageName = `wazuh-agent-${test.wazuhVersion}-beta2.aarch64.rpm`;
-    let expected = `${rpmImportKey} && curl -o ${test.packageName} ${
-      test.urlPackage
-    } && ${rpmVerify(test.packageName)} && sudo ${
-      test.optionals.enrollmentToken
-    } ${test.optionals.agentGroups} ${test.optionals.agentName} ${
-      test.optionals.sslVerification
-    } rpm -ihv --define '_pkgverify_level all' ${test.packageName}`;
-    const withAllOptionals = getRPMARM64InstallCommand(test);
-    expect(withAllOptionals).toEqual(expected);
-    delete test.optionals.agentName;
-    delete test.optionals.sslVerification;
-
-    expected = `${rpmImportKey} && curl -o ${test.packageName} ${
-      test.urlPackage
-    } && ${rpmVerify(test.packageName)} && sudo ${
-      test.optionals.enrollmentToken
-    } ${test.optionals.agentGroups} rpm -ihv --define '_pkgverify_level all' ${
-      test.packageName
-    }`;
-    const withTokenAndAgentGroupsOptions = getRPMARM64InstallCommand(test);
-    expect(withTokenAndAgentGroupsOptions).toEqual(expected);
+    expect(getCommand(test)).toEqual(
+      `${download} && ${rpmInstall(
+        test.packageName,
+        `${enrollmentToken} ${agentGroups} `,
+      )}`,
+    );
   });
 });
 
@@ -315,13 +270,10 @@ describe('SSL verification states', () => {
       gpgKeyUrl: 'https://test.com/GPG-KEY',
       aptSource: 'https://test.com/apt stable',
       packageName: 'wazuh-agent_5.0.0_amd64.deb',
+      wazuhVersion: '5.0.0',
     });
     expect(result).toEqual(
-      `${debImportKey} && wget https://example.com/package.deb && ${debVerify(
-        'wazuh-agent_5.0.0_amd64.deb',
-      )} && sudo ${enrollmentToken} ${
-        expectedTail[state]
-      }dpkg -i ./wazuh-agent_5.0.0_amd64.deb`,
+      debInstall('5.0.0', `${enrollmentToken} ${expectedTail[state]}`),
     );
   });
 
@@ -332,13 +284,10 @@ describe('SSL verification states', () => {
       gpgKeyUrl: 'https://test.com/GPG-KEY',
       aptSource: 'https://test.com/apt stable',
       packageName: 'wazuh-agent_5.0.0_arm64.deb',
+      wazuhVersion: '5.0.0',
     });
     expect(result).toEqual(
-      `${debImportKey} && wget https://example.com/package.deb && ${debVerify(
-        'wazuh-agent_5.0.0_arm64.deb',
-      )} && sudo ${enrollmentToken} ${
-        expectedTail[state]
-      }dpkg -i ./wazuh-agent_5.0.0_arm64.deb`,
+      debInstall('5.0.0', `${enrollmentToken} ${expectedTail[state]}`),
     );
   });
 
@@ -350,11 +299,10 @@ describe('SSL verification states', () => {
       packageName: 'wazuh-agent-5.0.0.x86_64.rpm',
     });
     expect(result).toEqual(
-      `${rpmImportKey} && curl -o wazuh-agent-5.0.0.x86_64.rpm https://example.com/package.rpm && ${rpmVerify(
+      `${rpmImportKey} && curl -o wazuh-agent-5.0.0.x86_64.rpm https://example.com/package.rpm && ${rpmInstall(
         'wazuh-agent-5.0.0.x86_64.rpm',
-      )} && sudo ${enrollmentToken} ${
-        expectedTail[state]
-      }rpm -ihv --define '_pkgverify_level all' wazuh-agent-5.0.0.x86_64.rpm`,
+        `${enrollmentToken} ${expectedTail[state]}`,
+      )}`,
     );
   });
 
@@ -366,11 +314,10 @@ describe('SSL verification states', () => {
       packageName: 'wazuh-agent-5.0.0.aarch64.rpm',
     });
     expect(result).toEqual(
-      `${rpmImportKey} && curl -o wazuh-agent-5.0.0.aarch64.rpm https://example.com/package.rpm && ${rpmVerify(
+      `${rpmImportKey} && curl -o wazuh-agent-5.0.0.aarch64.rpm https://example.com/package.rpm && ${rpmInstall(
         'wazuh-agent-5.0.0.aarch64.rpm',
-      )} && sudo ${enrollmentToken} ${
-        expectedTail[state]
-      }rpm -ihv --define '_pkgverify_level all' wazuh-agent-5.0.0.aarch64.rpm`,
+        `${enrollmentToken} ${expectedTail[state]}`,
+      )}`,
     );
   });
 
@@ -422,23 +369,26 @@ describe('local package install commands', () => {
     );
   });
 
-  it('ends the DEB download command with the local install command', () => {
-    test.packageName = 'wazuh-agent_5.0.0_amd64.deb';
-    expect(
-      getDEBAMD64InstallCommand(test).endsWith(
-        ` && ${getDEBLocalInstallCommand(test)}`,
-      ),
-    ).toBe(true);
-  });
-
   // The key file is copied with the package; the package is installed only if verified.
   it('installs an RPM package from the current folder', () => {
     test.packageName = 'wazuh-agent-5.0.0.x86_64.rpm';
     expect(getRPMLocalInstallCommand(test)).toBe(
-      `sudo rpm --import ./GPG-KEY-WAZUH && ${rpmVerify(
-        './wazuh-agent-5.0.0.x86_64.rpm',
-      )} && sudo WAZUH_ENROLLMENT_TOKEN='token' WAZUH_AGENT_NAME='test' rpm -ihv --define '_pkgverify_level all' ./wazuh-agent-5.0.0.x86_64.rpm`,
+      `sudo rpm --import ./GPG-KEY-WAZUH && ${rpmInstall(
+        'wazuh-agent-5.0.0.x86_64.rpm',
+        "WAZUH_ENROLLMENT_TOKEN='token' WAZUH_AGENT_NAME='test' ",
+      )}`,
     );
+  });
+
+  it('ends the RPM download command with the same install as the local one', () => {
+    test.packageName = 'wazuh-agent-5.0.0.x86_64.rpm';
+    const localInstall = getRPMLocalInstallCommand(test).replace(
+      'sudo rpm --import ./GPG-KEY-WAZUH && ',
+      '',
+    );
+    expect(
+      getRPMAMD64InstallCommand(test).endsWith(` && ${localInstall}`),
+    ).toBe(true);
   });
 
   it('installs an MSI package from the current folder', () => {

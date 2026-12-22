@@ -7,8 +7,9 @@
 
 ### Changed
 
-| Issue | Comment |
-| ----- | ------- |
+| Issue                                                                 | Comment                                                                                                                                                                                         |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [#9901](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9901) | Simplified the Linux install commands of Deploy new agent: the DEB command installs from the package repository and then disables it, and the RPM command lets yum verify the package signature |
 
 ### Removed
 

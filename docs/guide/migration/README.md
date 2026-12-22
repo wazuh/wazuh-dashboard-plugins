@@ -170,9 +170,13 @@ See [External integrations](../../ref/external-integrations.md) to reconfigure t
 A 5.x agent registers with an enrollment token only: the 4.x registration variables, such as `WAZUH_MANAGER_ENDPOINT` or `WAZUH_REGISTRATION_PASSWORD`, are ignored by the 5.x installer. Obtain the command from the **Deploy new agent** wizard, or replace `<enrollment-token>` below with a token minted on the manager. See [Agent deploy one-liner](../../ref/agent-deploy-one-liner.md#enrollment-token).
 
 ```bash
-curl -so wazuh-agent-5.0.0-1.deb \
-  https://packages.wazuh.com/production/5.x/apt/pool/main/w/wazuh-agent/wazuh-agent_5.0.0-1_amd64.deb \
-  && sudo WAZUH_ENROLLMENT_TOKEN='<enrollment-token>' dpkg -i ./wazuh-agent-5.0.0-1.deb
+sudo wget -qO /usr/share/keyrings/wazuh.asc https://packages.wazuh.com/key/GPG-KEY-WAZUH \
+  && sudo chmod 644 /usr/share/keyrings/wazuh.asc \
+  && echo "deb [signed-by=/usr/share/keyrings/wazuh.asc] https://packages.wazuh.com/production/5.x/apt stable main" | sudo tee /etc/apt/sources.list.d/wazuh.list \
+  && sudo apt-get update \
+  && sudo WAZUH_ENROLLMENT_TOKEN='<enrollment-token>' apt-get install -y wazuh-agent=5.0.0-1 \
+  && sudo sed -i "s/^deb /#deb /" /etc/apt/sources.list.d/wazuh.list \
+  && sudo apt-get update
 
 sudo systemctl daemon-reload
 sudo systemctl enable wazuh-agent

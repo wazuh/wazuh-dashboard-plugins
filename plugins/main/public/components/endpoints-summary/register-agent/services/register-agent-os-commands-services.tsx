@@ -64,10 +64,7 @@ type tDEBInstallCommand = tLinuxInstallCommand & {
 };
 
 const DEB_KEYRING = '/usr/share/keyrings/wazuh.asc';
-
-// dpkg checks no signature: apt verifies the signed index; the package must match its SHA-256.
-const getDEBVerifyCommand = (packageName: string, aptSource: string) =>
-  `d=$(mktemp -d) && chmod 755 $d && echo "deb [signed-by=${DEB_KEYRING}] ${aptSource} main" > $d/wazuh.list && echo "Dir::Etc::SourceList \\"$d/wazuh.list\\"; Dir::Etc::SourceParts \\"$d/lists\\"; Dir::State::Lists \\"$d/lists\\"; Dir::Cache \\"$d\\";" > $d/apt.conf && sudo mkdir -m 755 $d/lists $d/lists/partial && sudo apt-get update -qq -c $d/apt.conf && echo "$(sudo apt-cache -c $d/apt.conf show wazuh-agent | awk -v f=/${packageName} '/^Filename:/{x=substr($2,length($2)-length(f)+1)==f} /^$/{x=0} x&&/^SHA256:/{print $2}')  ${packageName}" | sha256sum -c --quiet && sudo rm -rf $d`;
+const DEB_SOURCE_LIST = '/etc/apt/sources.list.d/wazuh.list';
 
 /* Installs a package already on the endpoint, from the current folder: hosts
 without Internet access cannot reach the repository the other commands use. */
@@ -80,12 +77,15 @@ export const getDEBLocalInstallCommand = (
   }dpkg -i ./${packageName}`;
 };
 
+/* dpkg checks no signature and apt does not check a local package, so the package
+comes from the repository, whose signed index apt verifies. The repository is then
+disabled, as the documentation does, so an upgrade of the system does not take the
+agent past the manager version. */
 const getDEBInstallCommand = (props: tDEBInstallCommand) => {
-  const { urlPackage, packageName, gpgKeyUrl, aptSource } = props;
-  return `sudo wget -qO ${DEB_KEYRING} ${gpgKeyUrl} && sudo chmod 644 ${DEB_KEYRING} && wget ${urlPackage} && ${getDEBVerifyCommand(
-    packageName,
-    aptSource,
-  )} && ${getDEBLocalInstallCommand(props)}`;
+  const { optionals, wazuhVersion, gpgKeyUrl, aptSource } = props;
+  return `sudo wget -qO ${DEB_KEYRING} ${gpgKeyUrl} && sudo chmod 644 ${DEB_KEYRING} && echo "deb [signed-by=${DEB_KEYRING}] ${aptSource} main" | sudo tee ${DEB_SOURCE_LIST} && sudo apt-get update && sudo ${
+    optionals && getAllOptionals(optionals)
+  }apt-get install -y wazuh-agent=${wazuhVersion}-1 && sudo sed -i "s/^deb /#deb /" ${DEB_SOURCE_LIST} && sudo apt-get update`;
 };
 
 export const getDEBAMD64InstallCommand = (props: tDEBInstallCommand) =>
@@ -96,10 +96,17 @@ export const getDEBARM64InstallCommand = (props: tDEBInstallCommand) =>
 
 /******* RPM *******/
 
-/* rpm 4.14.2+ refuses unsigned packages with _pkgverify_level; older rpm ignores it, so
-there the grep must find a verified signature. Runs in sh, so any login shell can paste it. */
-const getRPMVerifyCommand = (packagePath: string) =>
-  `sh -c 'rpm -K --define "_pkgverify_level all" "$1" && case "$(LC_ALL=C rpm --version)" in *" 4."[0-9].*|*" 4.1"[0-3].*|*" 4.14."[01]|*" 4.14."[01].*) LC_ALL=C rpm -Kv "$1" | grep -q "Signature, key ID [0-9a-f]*: OK";; esac' _ ${packagePath}`;
+/* yum checks the signature of the local package against the imported key, on every
+rpm version; it runs dnf on RHEL 8+, Amazon Linux 2023 and Fedora. Disabling the
+repositories keeps it from reading the system ones, as rpm -ihv does, so endpoints
+that cannot reach them still install. */
+const getRPMYumInstallCommand = (
+  optionals: tOSEntryProps<tOptionalParameters>['optionals'],
+  packagePath: string,
+) =>
+  `sudo ${
+    optionals && getAllOptionals(optionals)
+  }yum install -y --disablerepo='*' --setopt=localpkg_gpgcheck=1 ${packagePath}`;
 
 /* Name of the key file copied next to the package, as its URL serves it. */
 export const RPM_LOCAL_KEY_FILE = 'GPG-KEY-WAZUH';
@@ -108,20 +115,18 @@ export const getRPMLocalInstallCommand = (
   props: tOSEntryLocalInstallCommand<tOptionalParameters>,
 ) => {
   const { optionals, packageName } = props;
-  return `sudo rpm --import ./${RPM_LOCAL_KEY_FILE} && ${getRPMVerifyCommand(
+  return `sudo rpm --import ./${RPM_LOCAL_KEY_FILE} && ${getRPMYumInstallCommand(
+    optionals,
     `./${packageName}`,
-  )} && sudo ${
-    optionals && getAllOptionals(optionals)
-  }rpm -ihv --define '_pkgverify_level all' ./${packageName}`;
+  )}`;
 };
 
 const getRPMInstallCommand = (props: tLinuxInstallCommand) => {
   const { optionals, urlPackage, packageName, gpgKeyUrl } = props;
-  return `sudo rpm --import ${gpgKeyUrl} && curl -o ${packageName} ${urlPackage} && ${getRPMVerifyCommand(
-    packageName,
-  )} && sudo ${
-    optionals && getAllOptionals(optionals)
-  }rpm -ihv --define '_pkgverify_level all' ${packageName}`;
+  return `sudo rpm --import ${gpgKeyUrl} && curl -o ${packageName} ${urlPackage} && ${getRPMYumInstallCommand(
+    optionals,
+    `./${packageName}`,
+  )}`;
 };
 
 export const getRPMAMD64InstallCommand = (props: tLinuxInstallCommand) =>
