@@ -12,6 +12,7 @@
 
 import React, { Component, Fragment } from 'react';
 import { EuiFlexGroup, EuiFlexItem, EuiTabs, EuiTab } from '@elastic/eui';
+import { i18n } from '@osd/i18n';
 import '../../common/modules/module.scss';
 import { toTitleCase } from '../util/change-case';
 import clsx from 'clsx';
@@ -34,12 +35,23 @@ export class MainModuleAgent extends Component {
 
   renderTitle() {
     const { section } = this.props;
+    const title =
+      section === AgentTabs.STATS
+        ? i18n.translate('wazuh.endpointsSummary.agentHeader.statsTab', {
+            defaultMessage: 'Stats',
+          })
+        : section === AgentTabs.CONFIGURATION
+          ? i18n.translate(
+              'wazuh.endpointsSummary.agentHeader.configurationTab',
+              { defaultMessage: 'Configuration' },
+            )
+          : toTitleCase(section);
     return (
       <EuiFlexGroup style={{ marginInline: 8 }} className='hide-for-sharing'>
         <EuiFlexItem style={{ marginInline: 0 }}>
           <EuiTabs data-test-subj='agent-tabs'>
             <EuiTab data-test-subj={`agent-tab-${section}`} isSelected={true}>
-              {toTitleCase(section)}
+              {title}
             </EuiTab>
           </EuiTabs>
         </EuiFlexItem>

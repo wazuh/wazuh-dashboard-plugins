@@ -824,8 +824,13 @@ export class WazuhPlugin implements Plugin<WazuhPluginSetup, WazuhPluginStart> {
       }),
     );
 
+    const globalConfig = await this.initializerContext.config.legacy.globalConfig$
+      .pipe(first())
+      .toPromise();
     registerHealthCheckTask(
-      initializationTaskCreatorSavedObjectsForDashboardsAndVisualizations(),
+      initializationTaskCreatorSavedObjectsForDashboardsAndVisualizations(
+        globalConfig?.i18n?.locale,
+      ),
     );
 
     // Without an order: it runs after the tasks that create the visualizations and the index

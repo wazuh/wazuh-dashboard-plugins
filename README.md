@@ -108,6 +108,15 @@ version 2 of the License, or (at your option) any later version.
 
 - Copyright &copy; Wazuh, Inc.
 
+### Polskie tłumaczenie
+
+Polska wersja jest oparta na Wazuh 5.0.0. Zbuduj Dashboard i wtyczkę z gałęzi
+`pl-PL-v5.0.0` w obu forkach: [Dashboard](https://github.com/mchuc/wazuh-dashboard/tree/pl-PL-v5.0.0)
+i [wtyczki](https://github.com/mchuc/wazuh-dashboard-plugins/tree/pl-PL-v5.0.0).
+W pliku `opensearch_dashboards.yml` ustaw `i18n.locale: "pl-PL"`.
+
+Tłumaczenie: Marcin Chuć · [ORCID 0000-0002-8430-9763](https://orcid.org/0000-0002-8430-9763)
+
 [dashboard]: https://github.com/wazuh/wazuh-dashboard
 [web]: https://wazuh.com
 [docs]: https://documentation.wazuh.com
