@@ -22,7 +22,8 @@ export const SECURITY_ANALYTICS_ROUTES = {
 /**
  * Content documents live in a `space.name` (`standard` = pre-packaged, `custom`
  * = user-defined) and carry a `document.enabled` flag. Counts sum both spaces
- * and include only enabled entities.
+ * and include only enabled entities; rules, decoders and KVDBs also need an
+ * enabled integration that lists them.
  */
 const CONTENT_SPACES = ['standard', 'custom'];
 const ENABLED_ONLY = { term: { 'document.enabled': true } };
@@ -91,12 +92,78 @@ export async function fetchSecurityAnalyticsSearchCount({
   );
 }
 
+/** Ids of the content listed by the enabled integrations of both spaces. */
+interface IntegrationChildren {
+  decoders: string[];
+  rules: string[];
+  kvdbs: string[];
+}
+
+type ChildType = keyof IntegrationChildren;
+
+const CHILD_TYPES: ChildType[] = ['decoders', 'rules', 'kvdbs'];
+
+// Above any integration limit the content manager allows.
+const MAX_INTEGRATIONS = 10000;
+
+async function fetchEnabledIntegrationChildren(): Promise<IntegrationChildren> {
+  type IntegrationHit = {
+    _source?: { document?: Partial<Record<ChildType, string[]>> };
+  };
+  const envelope = (await getHttp().post(
+    SECURITY_ANALYTICS_ROUTES.integrationsSearch,
+    {
+      body: JSON.stringify({
+        size: MAX_INTEGRATIONS,
+        _source: CHILD_TYPES.map(type => `document.${type}`),
+        query: SPACES_AND_ENABLED,
+      }),
+    },
+  )) as SecurityAnalyticsResponse<{ hits?: { hits?: IntegrationHit[] } }>;
+  if (!envelope?.ok) {
+    throwIfCapabilityAbsent(envelope?.error);
+  }
+  const hits = envelope.response?.hits?.hits ?? [];
+  const children = {} as IntegrationChildren;
+  for (const type of CHILD_TYPES) {
+    children[type] = [
+      ...new Set(hits.flatMap(hit => hit._source?.document?.[type] ?? [])),
+    ];
+  }
+  return children;
+}
+
+let pendingChildren: Promise<IntegrationChildren> | null = null;
+
+/** Shares one integrations request between the counts that load together. */
+function getEnabledIntegrationChildren(): Promise<IntegrationChildren> {
+  if (!pendingChildren) {
+    pendingChildren = fetchEnabledIntegrationChildren().finally(() => {
+      pendingChildren = null;
+    });
+  }
+  return pendingChildren;
+}
+
+/** Narrows a query to the given content ids. */
+function withIds(query: Record<string, unknown>, ids: string[]) {
+  return { bool: { filter: [query, { terms: { 'document.id': ids } }] } };
+}
+
+/**
+ * Enabled rules of enabled integrations: a disabled integration has no running
+ * detector, so its rules never match.
+ */
 export async function fetchRulesCount(): Promise<number> {
+  const { rules } = await getEnabledIntegrationChildren();
+  if (!rules.length) {
+    return 0;
+  }
   const [standard, custom] = await Promise.all(
     [true, false].map(prePackaged =>
       fetchSecurityAnalyticsSearchCount({
         route: SECURITY_ANALYTICS_ROUTES.rulesSearch,
-        body: { size: 0, query: ENABLED_ONLY },
+        body: { size: 0, query: withIds(ENABLED_ONLY, rules) },
         query: { prePackaged },
       }),
     ),
@@ -104,21 +171,25 @@ export async function fetchRulesCount(): Promise<number> {
   return standard + custom;
 }
 
+/**
+ * Enabled decoders of enabled integrations: the engine skips a disabled
+ * integration and everything it lists.
+ */
 export async function fetchDecodersCount(): Promise<number> {
+  const { decoders } = await getEnabledIntegrationChildren();
+  if (!decoders.length) {
+    return 0;
+  }
   return fetchSecurityAnalyticsSearchCount({
     route: SECURITY_ANALYTICS_ROUTES.decodersSearch,
-    body: { size: 0, query: SPACES_AND_ENABLED },
+    body: { size: 0, query: withIds(SPACES_AND_ENABLED, decoders) },
   });
 }
 
-/**
- * The integrations route treats the whole body (minus `size`/`_source`) as the
- * ES query, so the filter goes at the top level, not under `query`.
- */
 export async function fetchIntegrationsCount(): Promise<number> {
   return fetchSecurityAnalyticsSearchCount({
     route: SECURITY_ANALYTICS_ROUTES.integrationsSearch,
-    body: { size: 0, ...SPACES_AND_ENABLED },
+    body: { size: 0, query: SPACES_AND_ENABLED },
   });
 }
 
@@ -129,10 +200,15 @@ export async function fetchDetectorsCount(): Promise<number> {
   });
 }
 
+/** Enabled KVDBs of enabled integrations, for the same reason as decoders. */
 export async function fetchKvdbsCount(): Promise<number> {
+  const { kvdbs } = await getEnabledIntegrationChildren();
+  if (!kvdbs.length) {
+    return 0;
+  }
   return fetchSecurityAnalyticsSearchCount({
     route: SECURITY_ANALYTICS_ROUTES.kvdbsSearch,
-    body: { size: 0, query: SPACES_AND_ENABLED },
+    body: { size: 0, query: withIds(SPACES_AND_ENABLED, kvdbs) },
   });
 }
 

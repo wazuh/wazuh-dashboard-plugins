@@ -16,7 +16,11 @@
 // Import commands.js using ES2015 syntax:
 
 import { LOGIN_TYPE, OVERVIEW_URL } from '../integration/utils/login-constants';
-import { navigate, validateURLIncludes, getSelector } from '../integration/utils/driver';
+import {
+  navigate,
+  validateURLIncludes,
+  getSelector,
+} from '../integration/utils/driver';
 const loginMethod = Cypress.env('type');
 import './commands';
 require('cypress-xpath');
@@ -33,8 +37,8 @@ before(() => {
 
   cy.log(
     `Parameter loginMethod is: ${loginMethod} and url from loginMethod is: ${Cypress.config(
-      'baseUrl'
-    )}`
+      'baseUrl',
+    )}`,
   );
 
   // if (Cypress.env('type') == 'odfe') {
@@ -47,7 +51,9 @@ before(() => {
   navigate('app/wazuh');
   // }
 
-  login ? login() : cy.log(`Error! loginMethod: "${loginMethod}" is not recognized`);
+  login
+    ? login()
+    : cy.log(`Error! loginMethod: "${loginMethod}" is not recognized`);
 
   cy.get(userLoginCard, { timeout: 18000 }).should('be.visible');
 
@@ -61,7 +67,7 @@ before(() => {
 
   cy.get(homeOverviewLoaded, { timeout: 18000 }).should('be.visible');
 
-  cy.getCookies().then((cookies) => {
+  cy.getCookies().then(cookies => {
     cy.log(`Save cookies in cookies.json: ${JSON.stringify(cookies)}`);
     cy.writeFile('cookies.json', '[]');
     cy.writeFile('cookies.json', JSON.stringify(cookies));
@@ -69,8 +75,8 @@ before(() => {
 });
 
 beforeEach(() => {
-  cy.readFile('cookies.json').then((cookies) => {
-    cookies.forEach((cookie) => {
+  cy.readFile('cookies.json').then(cookies => {
+    cookies.forEach(cookie => {
       cy.setCookie(cookie.name, cookie.value);
     });
   });

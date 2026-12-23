@@ -34,6 +34,13 @@ interface MessageListProps {
    * while a turn is generating.
    */
   onRetryTurn?: (messageId: string) => void;
+  /** Passed as is to the bubbles whose provider is in `editableProviderIds`; each binds its own
+   * `providerId`, so a streaming turn does not re-render the others. */
+  onEditProvider?: (providerId: string) => void;
+  /** Ids of the providers `onEditProvider` can open (empty while the settings are locked). */
+  editableProviderIds?: ReadonlySet<string>;
+  /** See `describeProviderFailure`. */
+  settingsLocked?: boolean | null;
   /**
    * Real measured height (px) of the scrolling transcript pane — "page size
    * steps 5 → 10 above 900px of transcript height". Threaded straight through to every
@@ -75,6 +82,8 @@ interface MessageListProps {
  *    a keystroke re-render regardless of how/whether chat-page.tsx ever starts measuring it.
  *  - `onTableRowsPerPageChange`: chat-page holds it via `useCallback` with a stable dependency list,
  *    so it is the same function instance across a keystroke re-render, not just "equal".
+ *  - `onEditProvider`/`editableProviderIds`/`settingsLocked`: a `useCallback`, a `useMemo` and a
+ *    boolean or `null`, none of which change on a keystroke.
  * Default (shallow) React.memo comparison is therefore sufficient; no custom comparator needed.
  */
 export const MessageList = React.memo<MessageListProps>(function MessageList({
@@ -83,6 +92,9 @@ export const MessageList = React.memo<MessageListProps>(function MessageList({
   resolveSecurityAnalyticsUrl,
   onRetryLastTurn,
   onRetryTurn,
+  onEditProvider,
+  editableProviderIds,
+  settingsLocked,
   transcriptHeightPx,
   onTableRowsPerPageChange,
 }) {
@@ -132,6 +144,13 @@ export const MessageList = React.memo<MessageListProps>(function MessageList({
               retryLabel={
                 index === messages.length - 1 ? undefined : askAgainLabel
               }
+              onEditProvider={
+                message.providerId &&
+                editableProviderIds?.has(message.providerId)
+                  ? onEditProvider
+                  : undefined
+              }
+              settingsLocked={settingsLocked}
               transcriptHeightPx={transcriptHeightPx}
               onTableRowsPerPageChange={onTableRowsPerPageChange}
             />

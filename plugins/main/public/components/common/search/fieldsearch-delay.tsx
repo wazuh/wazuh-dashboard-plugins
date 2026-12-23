@@ -16,29 +16,38 @@ import { UI_ERROR_SEVERITIES } from '../../../react-services/error-orchestrator/
 import { getErrorOrchestrator } from '../../../react-services/common-services';
 
 type WzFieldSearchProps = {
-  delay?: number
-  onSearch: (searchTerm: string) => void
-  onChange?: (searchTerm: string) => void
-  onError?: (error: any) => void
-  [name: string]: any
-}
+  delay?: number;
+  onSearch: (searchTerm: string) => void;
+  onChange?: (searchTerm: string) => void;
+  onError?: (error: any) => void;
+  /** What the box holds when it mounts. */
+  initialValue?: string;
+  [name: string]: any;
+};
 
-export const WzFieldSearchDelay = ({ delay = 400, onChange, onSearch, onError, ...rest } : WzFieldSearchProps) => {
-  const [searchTerm, setSearchTerm] = useState('');
+export const WzFieldSearchDelay = ({
+  delay = 400,
+  onChange,
+  onSearch,
+  onError,
+  initialValue = '',
+  ...rest
+}: WzFieldSearchProps) => {
+  const [searchTerm, setSearchTerm] = useState(initialValue);
   const [loading, setLoading] = useState(false);
   const timerDelay = useRef();
-  
+
   useEffect(() => {
     return () => timerDelay.current && clearTimeout(timerDelay.current);
-  },[]);
+  }, []);
 
   const onChangeInput = e => {
     const searchValue: string = e.target.value;
     onChange && onChange(searchValue);
-    if(timerDelay.current){
+    if (timerDelay.current) {
       clearTimeout(timerDelay.current);
-    };
-    
+    }
+
     setSearchTerm(searchValue);
 
     timerDelay.current = setTimeout(() => {
@@ -46,14 +55,14 @@ export const WzFieldSearchDelay = ({ delay = 400, onChange, onSearch, onError, .
     }, delay);
   };
 
-  const onSearchInput = async (searchValue) => {
-    try{
-      if(timerDelay.current){
+  const onSearchInput = async searchValue => {
+    try {
+      if (timerDelay.current) {
         clearTimeout(timerDelay.current);
-      };
+      }
       setLoading(true);
       await onSearch(searchValue);
-    }catch(error){
+    } catch (error) {
       onError && onError(error);
       const options = {
         context: `${WzFieldSearchDelay.name}.onSearchInput`,
@@ -68,7 +77,15 @@ export const WzFieldSearchDelay = ({ delay = 400, onChange, onSearch, onError, .
       getErrorOrchestrator().handleError(options);
     }
     setLoading(false);
-  }
+  };
 
-  return <EuiFieldSearch {...rest} value={searchTerm} isLoading={loading} onChange={onChangeInput} onSearch={onSearchInput}/>
-}
+  return (
+    <EuiFieldSearch
+      {...rest}
+      value={searchTerm}
+      isLoading={loading}
+      onChange={onChangeInput}
+      onSearch={onSearchInput}
+    />
+  );
+};

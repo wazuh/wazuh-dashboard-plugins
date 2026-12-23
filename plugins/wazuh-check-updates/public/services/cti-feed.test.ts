@@ -70,13 +70,12 @@ describe('cti-feed services', () => {
           }),
         },
       );
-      // The integrations route takes the filter at the top level.
       expect(mockPost).toHaveBeenCalledWith(
         '/_plugins/_security_analytics/integrations/_search',
         {
           body: JSON.stringify({
             size: 0,
-            term: { 'space.name': 'standard' },
+            query: { term: { 'space.name': 'standard' } },
           }),
         },
       );

@@ -1,5 +1,6 @@
 import { IRouter, RequestHandlerContext } from 'opensearch-dashboards/server';
 import { schema } from '@osd/config-schema';
+import { isAxiosError } from 'axios';
 import { getWazuhCheckUpdatesServices } from '../../plugin-services';
 import {
   CtiConfigurationError,
@@ -22,6 +23,8 @@ import {
   ctiRegistrationAccessError,
   getCtiRegistrationAccess,
 } from './registration-access';
+import { indexerErrorResponse, isIndexerError } from './registration-errors';
+import { CTI_REGISTRATION_ERROR_SOURCE } from '../../../common/cti-registration-error';
 
 function isSuccessfulUpstreamDevicePoll(
   body: Record<string, unknown>,
@@ -109,10 +112,12 @@ export const getCtiTokenRoute = (router: IRouter) => {
     {
       path: routes.token,
       validate: {
+        /* eslint-disable camelcase -- OAuth fields keep their API names */
         body: schema.object({
           grant_type: schema.maybe(schema.string()),
           device_code: schema.maybe(schema.string()),
         }),
+        /* eslint-enable camelcase */
       },
     },
     async (context, request, response) => {
@@ -122,10 +127,10 @@ export const getCtiTokenRoute = (router: IRouter) => {
           return ctiRegistrationAccessError(response, access);
         }
 
-        const { grant_type, device_code } = request.body;
+        const { grant_type: grantType, device_code: deviceCode } = request.body;
 
-        const hasPoll = Boolean(grant_type && device_code);
-        if ((grant_type && !device_code) || (!grant_type && device_code)) {
+        const hasPoll = Boolean(grantType && deviceCode);
+        if ((grantType && !deviceCode) || (!grantType && deviceCode)) {
           return response.badRequest({
             body: {
               message:
@@ -133,7 +138,7 @@ export const getCtiTokenRoute = (router: IRouter) => {
             },
           });
         }
-        if (hasPoll && grant_type !== CTI_OAUTH_DEVICE_GRANT_TYPE) {
+        if (hasPoll && grantType !== CTI_OAUTH_DEVICE_GRANT_TYPE) {
           return response.badRequest({
             body: { message: 'Unsupported grant_type for CTI device flow.' },
           });
@@ -145,8 +150,7 @@ export const getCtiTokenRoute = (router: IRouter) => {
           const outcome = await exchangeDeviceCodeOnce(
             context,
             clientId,
-            // eslint-disable-next-line camelcase -- OAuth field name
-            device_code as string,
+            deviceCode as string,
           );
           if (outcome.kind === 'subscriptionFailed') {
             return response.customError({
@@ -180,6 +184,11 @@ export const getCtiTokenRoute = (router: IRouter) => {
           },
         });
       } catch (error) {
+        // Reading the environment identifier asks the indexer
+        if (isIndexerError(error)) {
+          return indexerErrorResponse(response);
+        }
+
         const finalError =
           error instanceof Error
             ? error
@@ -205,7 +214,14 @@ export const getCtiTokenRoute = (router: IRouter) => {
 
         return response.customError({
           statusCode,
-          body: finalError,
+          body: isAxiosError(error)
+            ? {
+                message: finalError.message,
+                attributes: {
+                  source: CTI_REGISTRATION_ERROR_SOURCE.ctiConsole,
+                },
+              }
+            : finalError,
         });
       }
     },

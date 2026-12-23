@@ -149,10 +149,6 @@ this fixed list of workflows:
 .github/workflows/5_testunit_jest.yml
 .github/workflows/5_builderpackage_plugins.yml
 .github/workflows/5_builderprecompiled_base-dev-environment.yml
-.github/workflows/6_builderpackage_plugins.yml
-.github/workflows/6_builderprecompiled_base-dev-environment.yml
-.github/workflows/6_builderprecompiled_playground.yml
-.github/workflows/6_testunit_jest.yml
 .github/workflows/dev-environment.yml
 .github/workflows/manual-build.yml
 .github/workflows/playground.yml
