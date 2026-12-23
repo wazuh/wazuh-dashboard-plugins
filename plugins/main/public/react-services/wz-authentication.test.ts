@@ -1,4 +1,6 @@
 import { WzAuthentication } from './wz-authentication';
+import { WzRequest } from './wz-request';
+import { AppState } from './app-state';
 
 describe('Wazuh Authentication', () => {
   describe('User has agent permissions', () => {
@@ -123,5 +125,24 @@ describe('Wazuh Authentication', () => {
         expect(result).toBeTruthy();
       });
     });
+  });
+
+  it('Should not retry the login request, as the retry requests the login again', async () => {
+    jest
+      .spyOn(AppState, 'getCurrentAPI')
+      .mockReturnValue(JSON.stringify({ id: 'default' }));
+    const genericReq = jest
+      .spyOn(WzRequest, 'genericReq')
+      .mockResolvedValue({ data: { token: 'token' } });
+
+    await WzAuthentication['login'](true);
+
+    expect(genericReq).toHaveBeenCalledWith(
+      'POST',
+      '/api/login',
+      { idHost: 'default', force: true },
+      { shouldRetry: false },
+    );
+    jest.restoreAllMocks();
   });
 });
