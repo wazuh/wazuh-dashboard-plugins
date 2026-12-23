@@ -1,8 +1,9 @@
 import { WzAuthentication } from './wz-authentication';
+import { WzRequest } from './wz-request';
+import { AppState } from './app-state';
 
 describe('Wazuh Authentication', () => {
   describe('User has agent permissions', () => {
-
     describe('Given a user without agent:read permission', () => {
       it('Should return true', () => {
         const policies = {};
@@ -17,7 +18,7 @@ describe('Wazuh Authentication', () => {
           'agent:read': {
             'agent:id:*': 'allow',
             'agent:group:*': 'allow',
-          }
+          },
         };
         const result = WzAuthentication.userHasAgentsPermissions(policies);
         expect(result).not.toBeTruthy();
@@ -29,7 +30,7 @@ describe('Wazuh Authentication', () => {
         const policies = {
           'agent:read': {
             'agent:id:*': 'allow',
-          }
+          },
         };
         const result = WzAuthentication.userHasAgentsPermissions(policies);
         expect(result).not.toBeTruthy();
@@ -41,7 +42,7 @@ describe('Wazuh Authentication', () => {
         const policies = {
           'agent:read': {
             'agent:id:*': 'allow',
-          }
+          },
         };
         const result = WzAuthentication.userHasAgentsPermissions(policies);
         expect(result).not.toBeTruthy();
@@ -54,7 +55,7 @@ describe('Wazuh Authentication', () => {
           'agent:read': {
             'agent:id:*': 'allow',
             'agent:id:001': 'allow',
-          }
+          },
         };
         const result = WzAuthentication.userHasAgentsPermissions(policies);
         expect(result).not.toBeTruthy();
@@ -67,7 +68,7 @@ describe('Wazuh Authentication', () => {
           'agent:read': {
             'agent:id:*': 'allow',
             'agent:group:default': 'allow',
-          }
+          },
         };
         const result = WzAuthentication.userHasAgentsPermissions(policies);
         expect(result).not.toBeTruthy();
@@ -80,7 +81,7 @@ describe('Wazuh Authentication', () => {
           'agent:read': {
             'agent:id:*': 'allow',
             'agent:id:001': 'deny',
-          }
+          },
         };
         const result = WzAuthentication.userHasAgentsPermissions(policies);
         expect(result).toBeTruthy();
@@ -93,7 +94,7 @@ describe('Wazuh Authentication', () => {
           'agent:read': {
             'agent:groups:*': 'allow',
             'agent:group:default': 'deny',
-          }
+          },
         };
         const result = WzAuthentication.userHasAgentsPermissions(policies);
         expect(result).toBeTruthy();
@@ -105,7 +106,7 @@ describe('Wazuh Authentication', () => {
         const policies = {
           'agent:read': {
             'agent:id:001': 'allow',
-          }
+          },
         };
         const result = WzAuthentication.userHasAgentsPermissions(policies);
         expect(result).toBeTruthy();
@@ -117,11 +118,30 @@ describe('Wazuh Authentication', () => {
         const policies = {
           'agent:read': {
             'agent:groups:default': 'allow',
-          }
+          },
         };
         const result = WzAuthentication.userHasAgentsPermissions(policies);
         expect(result).toBeTruthy();
       });
     });
+  });
+
+  it('Should not retry the login request, as the retry requests the login again', async () => {
+    jest
+      .spyOn(AppState, 'getCurrentAPI')
+      .mockReturnValue(JSON.stringify({ id: 'default' }));
+    const genericReq = jest
+      .spyOn(WzRequest, 'genericReq')
+      .mockResolvedValue({ data: { token: 'token' } });
+
+    await WzAuthentication['login'](true);
+
+    expect(genericReq).toHaveBeenCalledWith(
+      'POST',
+      '/api/login',
+      { idHost: 'default', force: true },
+      { shouldRetry: false },
+    );
+    jest.restoreAllMocks();
   });
 });

@@ -83,3 +83,33 @@ describe('WazuhApiCtrl.makeRequest from Dev Tools', () => {
     });
   });
 });
+
+describe('WazuhApiCtrl.makeRequest without a Server API response', () => {
+  it('logs and returns the error of the request', async () => {
+    const message = 'connect ECONNREFUSED 127.0.0.1:55000';
+    const request = jest.fn(() =>
+      Promise.reject(
+        Object.assign(new Error(message), {
+          isAxiosError: true,
+          code: 'ECONNREFUSED',
+        }),
+      ),
+    );
+    const context = createContext(request);
+    const response = createResponse();
+
+    await new WazuhApiCtrl().makeRequest(
+      context,
+      'GET',
+      '/manager/status',
+      {},
+      'default',
+      response,
+    );
+
+    expect(context.wazuh.logger.error).toHaveBeenCalledWith(message);
+    const { statusCode, body } = response.custom.mock.calls[0][0];
+    expect(statusCode).toBe(500);
+    expect(body.message).toContain(message);
+  });
+});

@@ -47,10 +47,16 @@ export class WzAuthentication {
         idHost = JSON.parse(AppState.getCurrentAPI()).id;
       }
 
-      const response = await WzRequest.genericReq('POST', '/api/login', {
-        idHost,
-        force,
-      });
+      const response = await WzRequest.genericReq(
+        'POST',
+        '/api/login',
+        {
+          idHost,
+          force,
+        },
+        // The retry on a 401 requests the login again, so it would loop
+        { shouldRetry: false },
+      );
 
       const token = ((response || {}).data || {}).token;
       return token as string;
