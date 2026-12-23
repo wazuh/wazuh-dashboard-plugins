@@ -284,6 +284,8 @@
     "wazuhCheckUpdates.ctiFeed.subscription.plans.feedsLink": "tutaj",
     "wazuhCheckUpdates.ctiFeed.subscription.clearModal.warningChanges": "Wszelkie zmiany rejestracji lub planu należy wykonać w konsoli Wazuh: {consoleLink}.",
     "wazuhCheckUpdates.ctiFeed.subscription.clearModal.consoleLink": "Otwórz konsolę Wazuh",
-    "wazuhCheckUpdates.ctiRegistration.pendingHelp.deploymentExistsMessage": "\"Wdrożenie już istnieje\""
+    "wazuhCheckUpdates.ctiRegistration.pendingHelp.deploymentExistsMessage": "\"Wdrożenie już istnieje\"",
+    "wazuhCheckUpdates.ctiRegistration.serverError": "Nie udało się rozpocząć rejestracji. Indekser może być przeciążony lub niedostępny. Sprawdź jego stan i spróbuj ponownie.",
+    "wazuhCheckUpdates.ctiRegistration.indexerError": "Nie udało się rozpocząć rejestracji, ponieważ indekser nie odpowiedział. Sprawdź jego stan i spróbuj ponownie."
   }
 }
