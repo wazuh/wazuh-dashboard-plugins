@@ -45,7 +45,7 @@ const debRepository =
 const debDisableRepository =
   'sudo sed -i "s/^deb /#deb /" /etc/apt/sources.list.d/wazuh.list && sudo apt-get update';
 const debInstall = (version: string, variables: string) =>
-  `${debRepository} && sudo ${variables}apt-get install -y wazuh-agent=${version}-1 && ${debDisableRepository}`;
+  `${debRepository} && sudo ${variables}apt-get install --reinstall -y wazuh-agent=${version}-1 && ${debDisableRepository}`;
 const rpmImportKey = 'sudo rpm --import https://test.com/GPG-KEY';
 // yum installs the package only when its signature is verified with the imported key.
 const rpmInstall = (pkg: string, variables: string) =>
@@ -85,7 +85,7 @@ describe('getDEBAMD64InstallCommand', () => {
     };
     const result = getDEBAMD64InstallCommand(props);
     expect(result).toBe(
-      `${debRepository} && sudo token group1 agent1 apt-get install -y wazuh-agent=4.0.0-1 && ${debDisableRepository}`,
+      `${debRepository} && sudo token group1 agent1 apt-get install --reinstall -y wazuh-agent=4.0.0-1 && ${debDisableRepository}`,
     );
   });
 
@@ -95,7 +95,9 @@ describe('getDEBAMD64InstallCommand', () => {
     const result = getDEBAMD64InstallCommand(test);
     expect(result).not.toContain(test.urlPackage);
     expect(result).not.toContain('dpkg');
-    expect(result).toContain('apt-get install -y wazuh-agent=4.8.0-1 ');
+    expect(result).toContain(
+      'apt-get install --reinstall -y wazuh-agent=4.8.0-1 ',
+    );
   });
 });
 

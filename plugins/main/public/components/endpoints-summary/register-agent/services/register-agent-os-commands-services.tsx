@@ -78,14 +78,16 @@ export const getDEBLocalInstallCommand = (
 };
 
 /* dpkg checks no signature and apt does not check a local package, so the package
-comes from the repository, whose signed index apt verifies. The repository is then
+comes from the repository, whose signed index apt verifies. --reinstall runs the
+package scripts again when that version is already installed, so a new enrollment
+token is applied; on a first install it changes nothing. The repository is then
 disabled, as the documentation does, so an upgrade of the system does not take the
 agent past the manager version. */
 const getDEBInstallCommand = (props: tDEBInstallCommand) => {
   const { optionals, wazuhVersion, gpgKeyUrl, aptSource } = props;
   return `sudo wget -qO ${DEB_KEYRING} ${gpgKeyUrl} && sudo chmod 644 ${DEB_KEYRING} && echo "deb [signed-by=${DEB_KEYRING}] ${aptSource} main" | sudo tee ${DEB_SOURCE_LIST} && sudo apt-get update && sudo ${
     optionals && getAllOptionals(optionals)
-  }apt-get install -y wazuh-agent=${wazuhVersion}-1 && sudo sed -i "s/^deb /#deb /" ${DEB_SOURCE_LIST} && sudo apt-get update`;
+  }apt-get install --reinstall -y wazuh-agent=${wazuhVersion}-1 && sudo sed -i "s/^deb /#deb /" ${DEB_SOURCE_LIST} && sudo apt-get update`;
 };
 
 export const getDEBAMD64InstallCommand = (props: tDEBInstallCommand) =>

@@ -174,7 +174,7 @@ sudo wget -qO /usr/share/keyrings/wazuh.asc https://packages.wazuh.com/key/GPG-K
   && sudo chmod 644 /usr/share/keyrings/wazuh.asc \
   && echo "deb [signed-by=/usr/share/keyrings/wazuh.asc] https://packages.wazuh.com/production/5.x/apt stable main" | sudo tee /etc/apt/sources.list.d/wazuh.list \
   && sudo apt-get update \
-  && sudo WAZUH_ENROLLMENT_TOKEN='<enrollment-token>' apt-get install -y wazuh-agent=5.0.0-1 \
+  && sudo WAZUH_ENROLLMENT_TOKEN='<enrollment-token>' apt-get install --reinstall -y wazuh-agent=5.0.0-1 \
   && sudo sed -i "s/^deb /#deb /" /etc/apt/sources.list.d/wazuh.list \
   && sudo apt-get update
 

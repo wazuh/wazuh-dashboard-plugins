@@ -119,7 +119,7 @@ describe('Linux install commands - GPG key', () => {
         );
         // apt installs the version of the server, then the repository is disabled.
         expect(command).toMatch(
-          /&& sudo apt-get install -y wazuh-agent=5\.0\.0-1 && sudo sed -i "s\/\^deb \/#deb \/" \/etc\/apt\/sources\.list\.d\/wazuh\.list && sudo apt-get update$/,
+          /&& sudo apt-get install --reinstall -y wazuh-agent=5\.0\.0-1 && sudo sed -i "s\/\^deb \/#deb \/" \/etc\/apt\/sources\.list\.d\/wazuh\.list && sudo apt-get update$/,
         );
         expect(command).not.toContain('https://example.com/package');
       }
