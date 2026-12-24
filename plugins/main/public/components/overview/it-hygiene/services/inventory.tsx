@@ -12,6 +12,7 @@ import {
   IT_HYGIENE_SERVICES_AGENT_INVENTORY_ID,
 } from '../../../../../common/constants';
 import { InventoryDashboardTable } from '../../../common/dashboards';
+import { caseManagementDocumentDetailsTabs } from '../../../common/document-details/case-management';
 
 export const ITHygieneServicesInventory = withSystemInventoryServicesDataSource(
   () => {
@@ -31,6 +32,7 @@ export const ITHygieneServicesInventory = withSystemInventoryServicesDataSource(
           },
         ]}
         tableId='it-hygiene-inventory-services'
+        additionalDocumentDetailsTabs={caseManagementDocumentDetailsTabs}
         categoriesSampleData={[WAZUH_SAMPLE_INVENTORY_AGENT]}
       />
     );
