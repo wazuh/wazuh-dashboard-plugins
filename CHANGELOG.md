@@ -17,8 +17,9 @@
 
 ### Fixed
 
-| Issue | Comment |
-| ----- | ------- |
+| Issue                                                                 | Comment                                                                                                                                             |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [#9817](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9817) | Fixed saving the AI Assistant privacy settings requiring index management permissions, and partial conversation retention changes reporting success |
 
 ## Prior versions
 
