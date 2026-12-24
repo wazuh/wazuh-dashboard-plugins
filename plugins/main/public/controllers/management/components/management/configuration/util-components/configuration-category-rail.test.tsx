@@ -39,7 +39,7 @@ describe('WzConfigurationCategoryRail', () => {
 
   it.each`
     status       | color
-    ${'changed'} | ${'primary'}
+    ${'changed'} | ${'warning'}
     ${'invalid'} | ${'danger'}
   `('marks a category with $status settings in $color', ({ status, color }) => {
     const { container } = render(

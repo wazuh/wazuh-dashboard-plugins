@@ -242,8 +242,9 @@ class WzConfigurationOverview extends Component {
       : agentPlatform !== 'windows';
   }
   /**
-   * What the search matches, by the id of each setting. With the saved value
-   * too, a setting found by its value stays in view while it is edited.
+   * What the search matches, by the id of each setting: its name in the file
+   * and its value. With the saved value too, a setting found by its value stays
+   * in view while it is edited.
    */
   getValues() {
     const { manager } = this.props;
@@ -257,7 +258,10 @@ class WzConfigurationOverview extends Component {
           const { value, savedValue, defaultValue } = manager.getField(
             entry.managerPath,
           );
-          return [entry.id, [value, savedValue ?? defaultValue]];
+          return [
+            entry.id,
+            [entry.managerPath.join('.'), value, savedValue ?? defaultValue],
+          ];
         }),
     );
   }

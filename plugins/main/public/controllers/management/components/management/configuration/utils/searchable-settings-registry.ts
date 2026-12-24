@@ -66,9 +66,6 @@ export interface SearchableSettingField {
   /** Where the option is in the manager configuration file. What it accepts,
    * its default and its description come from the manager schema. */
   managerPath?: YamlPath;
-  /** Only for a manager option that says the opposite of its label: "Service
-   * status" is on when `auth.disabled` is false. */
-  isInverted?: boolean;
   /** lodash-get path into the agent report's `content`. */
   agentPath?: string;
   /** Only for cases a plain dot-path can't express (an array-or-object
@@ -927,7 +924,7 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
         i18n.translate(
           'wazuh.configuration.settingsRegistry.registrationServiceDisabledLabel',
           {
-            defaultMessage: 'Service status',
+            defaultMessage: 'Disable the registration service',
           },
         ),
       ],
@@ -1021,7 +1018,6 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
     goto: 'registration-service',
     appliesTo: 'manager' as const,
     managerPath: ['auth', ...field.split('.')],
-    ...(field === 'disabled' ? { isInverted: true } : {}),
   })),
   ...(
     [

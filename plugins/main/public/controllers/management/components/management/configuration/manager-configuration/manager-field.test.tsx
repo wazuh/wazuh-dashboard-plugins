@@ -8,7 +8,7 @@ import { getManagerOption } from '../utils/manager-schema';
 const onChange = jest.fn();
 const onReset = jest.fn();
 
-const renderField = (name: string, field: Partial<Field> = {}, props = {}) =>
+const renderField = (name: string, field: Partial<Field> = {}) =>
   render(
     <ManagerField
       label='Setting'
@@ -23,18 +23,53 @@ const renderField = (name: string, field: Partial<Field> = {}, props = {}) =>
       isDisabled={false}
       onChange={onChange}
       onReset={onReset}
-      {...props}
     />,
   );
 
 describe('ManagerField', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it('explains the setting with the description of the schema', () => {
-    const { container } = renderField('auth.port');
-    expect(
-      container.querySelector('[data-euiicon-type="iInCircle"]'),
-    ).toBeInTheDocument();
+  it('shows the name of the option in the file and its description', () => {
+    renderField('auth.port');
+    const { description } = getManagerOption(['auth', 'port']);
+
+    expect(screen.getByRole('heading', { name: 'Setting' })).toBeVisible();
+    expect(screen.getByText('auth.port')).toBeVisible();
+    expect(description).toBeTruthy();
+    expect(screen.getByText(description as string)).toBeVisible();
+  });
+
+  it.each(['auth.port', 'cluster.node_type', 'auth.purge'])(
+    'names the control of %s after the setting',
+    name => {
+      renderField(name);
+      expect(
+        screen.getByLabelText('Setting', { selector: 'input, select, button' }),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it('marks the setting as unsaved, or as invalid with its error', () => {
+    const { container, rerender } = renderField('auth.port', {
+      value: 1516,
+      isChanged: true,
+    });
+    const icon = (type: string) =>
+      document.querySelector(`[data-euiicon-type="${type}"]`);
+    expect(container.querySelector('.wzManagerField--changed')).toBeTruthy();
+    expect(icon('dot')).toBeInTheDocument();
+
+    rerender(<></>);
+    renderField('auth.port', {
+      value: 70000,
+      isChanged: true,
+      errors: { message: 'Out of range', items: [] },
+    });
+    expect(icon('dot')).not.toBeInTheDocument();
+    expect(icon('alert')).toBeInTheDocument();
+    expect(screen.getByRole('textbox')).toHaveAccessibleDescription(
+      expect.stringContaining('Out of range'),
+    );
   });
 
   it('says what applies when the setting is not in the file', () => {
@@ -59,9 +94,10 @@ describe('ManagerField', () => {
     expect(onChange.mock.calls).toEqual([[1516], [undefined]]);
   });
 
-  it('turns an inverted option on by writing false', () => {
-    renderField('auth.disabled', { value: true }, { isInverted: true });
-    expect(screen.getByRole('switch')).not.toBeChecked();
+  it('shows a switch with the value of the file', () => {
+    renderField('auth.disabled', { value: true });
+    expect(screen.getByRole('switch')).toBeChecked();
+    expect(screen.getByText('On')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('switch'));
 

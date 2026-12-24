@@ -1,16 +1,18 @@
 import React from 'react';
+import classNames from 'classnames';
 import { i18n } from '@osd/i18n';
 import {
   EuiButtonEmpty,
   EuiButtonIcon,
   EuiCheckboxGroup,
+  EuiDescribedFormGroup,
   EuiFieldText,
   EuiFormErrorText,
-  EuiFormHelpText,
+  EuiFormRow,
   EuiIconTip,
+  EuiLink,
   EuiSelect,
   EuiSwitch,
-  EuiToolTip,
 } from '@elastic/eui';
 import { toOptionValue } from '../utils/manager-schema';
 import type { YamlValue } from '../utils/yaml-document';
@@ -19,46 +21,47 @@ import type { ManagerField as Field } from './use-manager-configuration';
 interface ManagerFieldProps {
   label: string;
   field: Field;
-  /** The switch is on when the option is `false`. */
-  isInverted?: boolean;
   isDisabled: boolean;
   onChange: (value: YamlValue) => void;
   onReset: () => void;
 }
 
-const enabledLabel = () =>
-  i18n.translate('wazuh.configuration.managerField.enabled', {
-    defaultMessage: 'Enabled',
-  });
-
-const disabledLabel = () =>
-  i18n.translate('wazuh.configuration.managerField.disabled', {
-    defaultMessage: 'Disabled',
-  });
+const switchLabel = (isOn: boolean) =>
+  isOn
+    ? i18n.translate('wazuh.configuration.managerField.on', {
+        defaultMessage: 'On',
+      })
+    : i18n.translate('wazuh.configuration.managerField.off', {
+        defaultMessage: 'Off',
+      });
 
 /** The value as the control shows it. */
-const formatValue = (value: YamlValue, isInverted: boolean) => {
+const formatValue = (value: YamlValue) => {
   if (typeof value === 'boolean') {
-    return value === isInverted ? disabledLabel() : enabledLabel();
+    return switchLabel(value);
   }
   return Array.isArray(value) ? value.join(', ') : String(value ?? '');
 };
 
+interface FieldControlProps extends Omit<ManagerFieldProps, 'onReset'> {
+  id: string;
+  /** The help and the error, given by the form row. */
+  'aria-describedby'?: string;
+}
+
 const ListControl = ({
-  id,
   label,
   field,
   isDisabled,
   onChange,
-}: Pick<ManagerFieldProps, 'label' | 'field' | 'isDisabled' | 'onChange'> & {
-  id: string;
-}) => {
+  'aria-describedby': describedBy,
+}: Omit<FieldControlProps, 'id'>) => {
   const items = Array.isArray(field.value) ? field.value.map(String) : [];
   // Without items the option is not in the file, and its default applies.
   const update = (next: string[]) => onChange(next.length ? next : undefined);
 
   return (
-    <div role='group' aria-labelledby={`${id}-label`}>
+    <div role='group' aria-label={label} aria-describedby={describedBy}>
       {items.map((item, index) => {
         const error = field.errors?.items[index];
         const position = index + 1;
@@ -68,6 +71,7 @@ const ListControl = ({
             <div className='wzManagerField__itemInput'>
               <EuiFieldText
                 fullWidth
+                compressed
                 value={item}
                 disabled={isDisabled}
                 isInvalid={Boolean(error)}
@@ -123,10 +127,10 @@ const FieldControl = ({
   id,
   label,
   field,
-  isInverted = false,
   isDisabled,
   onChange,
-}: Omit<ManagerFieldProps, 'onReset'> & { id: string }) => {
+  'aria-describedby': describedBy,
+}: FieldControlProps) => {
   const { option, value, defaultValue, savedValue, errors } = field;
   const isInvalid = Boolean(errors);
   const effectiveValue = value ?? defaultValue;
@@ -134,20 +138,20 @@ const FieldControl = ({
   switch (option.control) {
     case 'switch': {
       // A value that is not a boolean is shown as off, with its error.
-      const isOn =
-        typeof effectiveValue === 'boolean' && effectiveValue !== isInverted;
+      const isOn = effectiveValue === true;
       return (
-        <div className='wzManagerField__switch'>
-          <EuiSwitch
-            id={id}
-            showLabel={false}
-            label={label}
-            checked={isOn}
-            disabled={isDisabled}
-            onChange={event => onChange(event.target.checked !== isInverted)}
-          />
-          <span aria-hidden>{isOn ? enabledLabel() : disabledLabel()}</span>
-        </div>
+        <EuiSwitch
+          id={id}
+          compressed
+          label={switchLabel(isOn)}
+          aria-label={label}
+          // By default its name is the visible label: "On".
+          aria-labelledby={undefined}
+          aria-describedby={describedBy}
+          checked={isOn}
+          disabled={isDisabled}
+          onChange={event => onChange(event.target.checked)}
+        />
       );
     }
     case 'select': {
@@ -156,6 +160,9 @@ const FieldControl = ({
         <EuiSelect
           id={id}
           fullWidth
+          compressed
+          aria-label={label}
+          aria-describedby={describedBy}
           disabled={isDisabled}
           isInvalid={isInvalid}
           hasNoInitialSelection={!isChoice}
@@ -173,8 +180,10 @@ const FieldControl = ({
       return (
         <EuiCheckboxGroup
           className='wzManagerField__checkboxes'
-          aria-labelledby={`${id}-label`}
+          compressed
           role='group'
+          aria-label={label}
+          aria-describedby={describedBy}
           disabled={isDisabled}
           options={option.choices.map(choice => ({
             id: `${id}-${choice}`,
@@ -198,11 +207,11 @@ const FieldControl = ({
     case 'list':
       return (
         <ListControl
-          id={id}
           label={label}
           field={field}
           isDisabled={isDisabled}
           onChange={onChange}
+          aria-describedby={describedBy}
         />
       );
     default:
@@ -210,12 +219,14 @@ const FieldControl = ({
         <EuiFieldText
           id={id}
           fullWidth
+          compressed
+          aria-label={label}
           inputMode={option.control === 'number' ? 'numeric' : undefined}
-          placeholder={formatValue(defaultValue, false)}
-          value={formatValue(value, false)}
+          placeholder={formatValue(defaultValue)}
+          value={formatValue(value)}
           disabled={isDisabled}
           isInvalid={isInvalid}
-          aria-describedby={`${id}-help`}
+          aria-describedby={describedBy}
           onChange={event =>
             onChange(toOptionValue(option, event.target.value, savedValue))
           }
@@ -225,14 +236,11 @@ const FieldControl = ({
 };
 
 /** What applies when the option is not in the file. */
-const getDefaultText = (
-  { value, defaultValue }: Field,
-  isInverted: boolean,
-) => {
+const getDefaultText = ({ value, defaultValue }: Field) => {
   if (value !== undefined) {
     return undefined;
   }
-  const defaultText = formatValue(defaultValue, isInverted);
+  const defaultText = formatValue(defaultValue);
   return defaultText
     ? i18n.translate('wazuh.configuration.managerField.default', {
         defaultMessage: 'Not set in the file. Default: {defaultText}',
@@ -243,8 +251,8 @@ const getDefaultText = (
       });
 };
 
-const getResetText = ({ savedValue }: Field, isInverted: boolean) => {
-  const savedText = formatValue(savedValue, isInverted);
+const getResetText = ({ savedValue }: Field) => {
+  const savedText = formatValue(savedValue);
   return savedText
     ? i18n.translate('wazuh.configuration.managerField.resetTo', {
         defaultMessage: 'Reset to the last saved value: {savedText}',
@@ -255,84 +263,92 @@ const getResetText = ({ savedValue }: Field, isInverted: boolean) => {
       });
 };
 
-/** One option of the manager configuration: label, control and what it does. */
+/** Tells the settings with changes apart, as the advanced settings do. */
+const ChangeIcon = ({ isInvalid }: { isInvalid: boolean }) => {
+  const text = isInvalid
+    ? i18n.translate('wazuh.configuration.managerField.invalid', {
+        defaultMessage: 'Invalid',
+      })
+    : i18n.translate('wazuh.configuration.managerField.unsaved', {
+        defaultMessage: 'Unsaved',
+      });
+  return (
+    <EuiIconTip
+      anchorClassName='wzManagerField__changeIcon'
+      type={isInvalid ? 'alert' : 'dot'}
+      color={isInvalid ? 'danger' : 'warning'}
+      aria-label={text}
+      content={text}
+    />
+  );
+};
+
+/**
+ * One option of the manager configuration, laid out as the advanced settings:
+ * what it is on one side, and its name in the file and control on the other.
+ */
 export const ManagerField = ({
   label,
   field,
-  isInverted = false,
   isDisabled,
   onChange,
   onReset,
 }: ManagerFieldProps) => {
   const { option, isChanged, errors } = field;
+  const isInvalid = Boolean(errors);
   const id = `manager-${option.name.replaceAll('.', '-')}`;
-  const hasOneControl = !['list', 'checkboxes'].includes(option.control);
-  const defaultText = getDefaultText(field, isInverted);
+  const helpText = [
+    getDefaultText(field),
+    isChanged && !isDisabled && (
+      <EuiLink
+        aria-label={i18n.translate(
+          'wazuh.configuration.managerField.resetLabel',
+          {
+            defaultMessage: 'Reset {label}',
+            values: { label },
+          },
+        )}
+        onClick={onReset}
+      >
+        {getResetText(field)}
+      </EuiLink>
+    ),
+  ].filter(Boolean);
 
   return (
-    <div
-      className={`wzManagerField${isChanged ? ' wzManagerField--changed' : ''}`}
+    <EuiDescribedFormGroup
+      fullWidth
+      className={classNames('wzManagerField', {
+        'wzManagerField--changed': isChanged,
+        'wzManagerField--invalid': isChanged && isInvalid,
+      })}
+      title={
+        <h3>
+          <span className='wzManagerField__title'>{label}</span>
+          {isChanged && <ChangeIcon isInvalid={isInvalid} />}
+        </h3>
+      }
+      description={option.description}
       data-test-subj={`managerField-${option.name}`}
     >
-      <div className='wzManagerField__label'>
-        {hasOneControl ? (
-          <label id={`${id}-label`} htmlFor={id}>
-            {label}
-          </label>
-        ) : (
-          <span id={`${id}-label`}>{label}</span>
-        )}
-      </div>
-      <div className='wzManagerField__control'>
+      <EuiFormRow
+        id={id}
+        fullWidth
+        label={option.name}
+        // The other controls have a label of their own.
+        hasChildLabel={['text', 'number', 'select'].includes(option.control)}
+        isInvalid={isInvalid}
+        error={errors?.message}
+        helpText={helpText}
+      >
         <FieldControl
           id={id}
           label={label}
           field={field}
-          isInverted={isInverted}
           isDisabled={isDisabled}
           onChange={onChange}
         />
-        <div id={`${id}-help`}>
-          {errors?.message && (
-            <EuiFormErrorText>{errors.message}</EuiFormErrorText>
-          )}
-          {defaultText && <EuiFormHelpText>{defaultText}</EuiFormHelpText>}
-        </div>
-      </div>
-      <div className='wzManagerField__actions'>
-        {option.description && (
-          <EuiIconTip
-            type='iInCircle'
-            color='primary'
-            size='m'
-            position='right'
-            title={option.name}
-            content={option.description}
-            aria-label={i18n.translate(
-              'wazuh.configuration.managerField.descriptionLabel',
-              {
-                defaultMessage: 'Description of {label}',
-                values: { label },
-              },
-            )}
-          />
-        )}
-        {isChanged && !isDisabled && (
-          <EuiToolTip content={getResetText(field, isInverted)}>
-            <EuiButtonIcon
-              iconType='editorUndo'
-              aria-label={i18n.translate(
-                'wazuh.configuration.managerField.resetLabel',
-                {
-                  defaultMessage: 'Reset {label}',
-                  values: { label },
-                },
-              )}
-              onClick={onReset}
-            />
-          </EuiToolTip>
-        )}
-      </div>
-    </div>
+      </EuiFormRow>
+    </EuiDescribedFormGroup>
   );
 };

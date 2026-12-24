@@ -67,7 +67,7 @@ const WzConfigurationCategoryRail = ({
                 {category.status && (
                   <EuiIcon
                     type='dot'
-                    color={category.status === 'invalid' ? 'danger' : 'primary'}
+                    color={category.status === 'invalid' ? 'danger' : 'warning'}
                     title={statusTitles[category.status]}
                     className='wzConfigurationRail__status'
                   />

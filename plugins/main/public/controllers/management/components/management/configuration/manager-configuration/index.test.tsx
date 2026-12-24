@@ -314,11 +314,11 @@ describe('ManagerConfiguration', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('writes the opposite value for an inverted option', async () => {
+  it('writes the value of a switch', async () => {
     await renderPage();
     openCategory(/Agents Registration Service/);
     const status = within(await fieldOf('auth.disabled')).getByRole('switch');
-    expect(status).toBeChecked();
+    expect(status).not.toBeChecked();
 
     fireEvent.click(status);
     openView('YAML editor');

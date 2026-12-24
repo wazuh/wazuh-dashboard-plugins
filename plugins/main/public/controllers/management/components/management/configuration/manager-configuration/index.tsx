@@ -181,7 +181,6 @@ const ManagerConfiguration = ({ nodesError }: ManagerConfigurationProps) => {
         key={entry.id}
         label={entry.label}
         field={getField(path)}
-        isInverted={entry.isInverted}
         isDisabled={
           isSaving ||
           !(path[0] === SECTION_WITH_SECRETS ? canUpdateSecrets : canUpdate)

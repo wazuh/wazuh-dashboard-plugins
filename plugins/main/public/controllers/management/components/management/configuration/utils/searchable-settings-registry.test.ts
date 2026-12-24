@@ -86,14 +86,6 @@ describe('searchableSettingsRegistry', () => {
     expect(new Set(names).size).toBe(names.length);
   });
 
-  it('inverts only the option that says the opposite of its label', () => {
-    expect(
-      searchableSettingsRegistry.flatMap(entry =>
-        entry.kind !== 'list' && entry.isInverted ? [entry.managerPath] : [],
-      ),
-    ).toEqual([['auth', 'disabled']]);
-  });
-
   it('resolves the agent-only Global Configuration fields from execd.logging', () => {
     const plain = findField('global-configuration-agent.execd.logging.plain');
     const json = findField('global-configuration-agent.execd.logging.json');

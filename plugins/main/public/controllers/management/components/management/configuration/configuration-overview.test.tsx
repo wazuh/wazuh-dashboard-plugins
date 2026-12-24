@@ -596,8 +596,8 @@ describe('WzConfigurationOverview', () => {
       expect(screen.queryByText('Cluster')).not.toBeInTheDocument();
     });
 
-    it.each(['2020', '1515'])(
-      'finds a manager setting by the value it has or had: %s',
+    it.each(['auth.port', '2020', '1515'])(
+      'finds a manager setting by its name in the file or the value it has or had: %s',
       async value => {
         renderManagerOverview(
           {},
