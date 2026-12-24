@@ -24,13 +24,7 @@ import {
   renderValueOrDefault,
 } from './utils';
 import { CommandsEmptyState } from '../util-components/commands-empty-state';
-
-/** How to source a field's raw value in the manager branch. Mirrors the two
- * shapes `withWzConfig`/`getCurrentConfig` already support, so the fetch
- * wrapper can dedupe/batch requests the same way across the whole registry. */
-export type ManagerFieldSource =
-  | { kind: 'regular'; component: string; configuration: string }
-  | { kind: 'fullEndpoint'; key: string };
+import type { YamlPath } from './yaml-document';
 
 /** One doc link shown in a section/subsection's help popover
  * (`WzHelpButtonPopover`), verbatim from the original per-section
@@ -69,14 +63,9 @@ export interface SearchableSettingField {
    * as Windows, e.g. registry-monitoring settings vs. Linux/macOS-only
    * who-data settings. Unset means it applies to every platform. */
   platform?: 'windows' | 'not-windows';
-  manager?: {
-    request: ManagerFieldSource;
-    /** lodash-get path, resolved against the request's merged result. */
-    path: string;
-    /** Only needed when the request's result isn't a plain object the path
-     * can walk directly (e.g. the wmodules array, keyed by wodle name). */
-    unwrap?: (raw: unknown) => unknown;
-  };
+  /** Where the option is in the manager configuration file. What it accepts,
+   * its default and its description come from the manager schema. */
+  managerPath?: YamlPath;
   /** lodash-get path into the agent report's `content`. */
   agentPath?: string;
   /** Only for cases a plain dot-path can't express (an array-or-object
@@ -203,45 +192,6 @@ const localfileBucket =
   (predicate: (item: Record<string, unknown>) => boolean) =>
   (content: Record<string, unknown>) =>
     toArray(get(content, 'logcollector.localfile')).filter(predicate);
-
-const wodleUnwrap = (wodleKey: string) => (raw: unknown) => {
-  const wmodules = (raw as { wmodules?: unknown })?.wmodules;
-  if (!Array.isArray(wmodules)) {
-    return undefined;
-  }
-  const entry = wmodules.find(
-    (item): item is Record<string, unknown> =>
-      Boolean(item) && typeof item === 'object' && wodleKey in item,
-  );
-  return entry?.[wodleKey];
-};
-
-/* Duplicated from indexer-configuration.js: that file doesn't export these
-(decision: no touching/exporting from the ~13 existing section components),
-so the small amount of duplication is accepted here rather than exporting
-section-local renderers. */
-const renderCertificateAuthorities = (value: unknown): string => {
-  if (!value || !Array.isArray(value)) {
-    return '-';
-  }
-  const cas = value.flatMap(item =>
-    typeof item === 'string' ? item : item?.ca ? item.ca : [],
-  );
-  return cas.length ? cas.join(', ') : '-';
-};
-
-const renderArrayValue = (value: unknown): string => {
-  if (!value) {
-    return '-';
-  }
-  if (Array.isArray(value)) {
-    return value.join(', ');
-  }
-  if (typeof value === 'string') {
-    return value;
-  }
-  return '-';
-};
 
 /** A subsection's header content: what the original section's
  * `WzConfigurationSettingsHeader` for that (category, tab, group) showed. */
@@ -955,8 +905,8 @@ export const configurationHeaders: Record<string, ConfigurationHeader> = {
  * command).
  *
  * Not covered, by design:
- * - `edit-configuration` (raw XML editor, an unrelated fetch/render path,
- *   reached via its own "Edit configuration" button rather than a category).
+ * - The manager options without an entry here: they are changed with the YAML
+ *   editor of `manager-configuration`, which has the whole file.
  * - Per-item search *inside* a list is not a thing -- a list's items are
  *   all shown directly and matched individually when searching, but there
  *   is no further drill-down.
@@ -965,40 +915,8 @@ export const configurationHeaders: Record<string, ConfigurationHeader> = {
  * Remote tab) have no agent equivalent and simply won't appear on an
  * agent's Configuration page -- an intentional scope boundary, not a bug.
  */
-/** The 4 `info` tooltips registration-service's `mainSettings` had. */
-const REGISTRATION_SERVICE_INFO: Partial<Record<string, string>> = {
-  'force.after_registration_time': i18n.translate(
-    'wazuh.configuration.settingsRegistry.registrationServiceForceAfterRegistrationTimeInfo',
-    {
-      defaultMessage:
-        'Agent replacement only occurs when the time elapsed since registration (in seconds) exceeds this value.',
-    },
-  ),
-  'force.key_mismatch': i18n.translate(
-    'wazuh.configuration.settingsRegistry.registrationServiceForceKeyMismatchInfo',
-    {
-      defaultMessage:
-        'Avoid re-registering agents that already have valid keys.',
-    },
-  ),
-  'force.disconnected_time.enabled': i18n.translate(
-    'wazuh.configuration.settingsRegistry.registrationServiceForceDisconnectedTimeEnabledInfo',
-    {
-      defaultMessage:
-        'Agent replacement only applies to agents disconnected for longer than the configured duration.',
-    },
-  ),
-  'force.disconnected_time.value': i18n.translate(
-    'wazuh.configuration.settingsRegistry.registrationServiceForceDisconnectedTimeValueInfo',
-    {
-      defaultMessage:
-        'Number of seconds an agent must be disconnected before it can be replaced.',
-    },
-  ),
-};
-
 export const searchableSettingsRegistry: SearchableSettingEntry[] = [
-  // --- Agents Registration Service (manager-only, regular request) ---
+  // --- Agents Registration Service (manager-only) ---
   ...(
     [
       [
@@ -1006,10 +924,9 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
         i18n.translate(
           'wazuh.configuration.settingsRegistry.registrationServiceDisabledLabel',
           {
-            defaultMessage: 'Service status',
+            defaultMessage: 'Disable the registration service',
           },
         ),
-        renderValueNoThenEnabled,
       ],
       [
         'port',
@@ -1028,7 +945,6 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
             defaultMessage: "Use client's source IP address",
           },
         ),
-        renderValueBooleanYesNo,
       ],
       [
         'use_password',
@@ -1038,7 +954,6 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
             defaultMessage: 'Use a password to register agents',
           },
         ),
-        renderValueBooleanYesNo,
       ],
       [
         'purge',
@@ -1046,16 +961,6 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
           'wazuh.configuration.settingsRegistry.registrationServicePurgeLabel',
           {
             defaultMessage: 'Purge agents list on removal',
-          },
-        ),
-        renderValueBooleanYesNo,
-      ],
-      [
-        'limit_maxagents',
-        i18n.translate(
-          'wazuh.configuration.settingsRegistry.registrationServiceLimitMaxagentsLabel',
-          {
-            defaultMessage: 'Limit registration to max agents',
           },
         ),
       ],
@@ -1067,14 +972,13 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
             defaultMessage: 'Force registration on existing IP',
           },
         ),
-        renderValueBooleanYesNo,
       ],
       [
         'force.after_registration_time',
         i18n.translate(
           'wazuh.configuration.settingsRegistry.registrationServiceForceAfterRegistrationTimeLabel',
           {
-            defaultMessage: 'Min seconds since registration',
+            defaultMessage: 'Minimum time since registration',
           },
         ),
       ],
@@ -1086,7 +990,6 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
             defaultMessage: 'Re-register only on key mismatch',
           },
         ),
-        renderValueBooleanYesNo,
       ],
       [
         'force.disconnected_time.enabled',
@@ -1096,37 +999,25 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
             defaultMessage: 'Replace only disconnected agents',
           },
         ),
-        renderValueBooleanYesNo,
       ],
       [
         'force.disconnected_time.value',
         i18n.translate(
           'wazuh.configuration.settingsRegistry.registrationServiceForceDisconnectedTimeValueLabel',
           {
-            defaultMessage: 'Seconds an agent is disconnected',
+            defaultMessage: 'Minimum time disconnected',
           },
         ),
       ],
     ] as const
-  ).map(([field, label, render]) => ({
+  ).map(([field, label]) => ({
     id: `registration-service.${field}`,
     label,
     category: 'Agents Registration Service',
     tab: 'Main settings',
     goto: 'registration-service',
     appliesTo: 'manager' as const,
-    manager: {
-      request: {
-        kind: 'regular' as const,
-        component: 'auth',
-        configuration: 'auth',
-      },
-      path: `auth.${field}`,
-    },
-    ...(render ? { render } : {}),
-    ...(REGISTRATION_SERVICE_INFO[field]
-      ? { info: REGISTRATION_SERVICE_INFO[field] }
-      : {}),
+    managerPath: ['auth', ...field.split('.')],
   })),
   ...(
     [
@@ -1138,7 +1029,6 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
             defaultMessage: 'Verify host when a CA certificate is specified',
           },
         ),
-        renderValueBooleanYesNo,
       ],
       [
         'ssl_agent_ca',
@@ -1146,25 +1036,6 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
           'wazuh.configuration.settingsRegistry.registrationServiceSslSslAgentCaLabel',
           {
             defaultMessage: 'Path to the CA certificate used to verify clients',
-          },
-        ),
-      ],
-      [
-        'ssl_auto_negotiate',
-        i18n.translate(
-          'wazuh.configuration.settingsRegistry.registrationServiceSslSslAutoNegotiateLabel',
-          {
-            defaultMessage: 'Auto-select the SSL negotiation method',
-          },
-        ),
-        renderValueBooleanYesNo,
-      ],
-      [
-        'ssl_manager_ca',
-        i18n.translate(
-          'wazuh.configuration.settingsRegistry.registrationServiceSslSslManagerCaLabel',
-          {
-            defaultMessage: 'CA certificate location',
           },
         ),
       ],
@@ -1196,25 +1067,17 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
         ),
       ],
     ] as const
-  ).map(([field, label, render]) => ({
+  ).map(([field, label]) => ({
     id: `registration-service.ssl.${field}`,
     label,
     category: 'Agents Registration Service',
     tab: 'SSL settings',
     goto: 'registration-service',
     appliesTo: 'manager' as const,
-    manager: {
-      request: {
-        kind: 'regular' as const,
-        component: 'auth',
-        configuration: 'auth',
-      },
-      path: `auth.${field}`,
-    },
-    ...(render ? { render } : {}),
+    managerPath: ['auth', ...field.split('.')],
   })),
 
-  // --- Cluster (manager-only, full-endpoint) ---
+  // --- Cluster (manager-only) ---
   ...(
     [
       [
@@ -1279,24 +1142,19 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
             defaultMessage: 'Hide cluster information in alerts',
           },
         ),
-        renderValueBooleanYesNo,
       ],
     ] as const
-  ).map(([field, label, render]) => ({
+  ).map(([field, label]) => ({
     id: `cluster.${field}`,
     label,
     category: 'Cluster',
     tab: 'Main settings',
     goto: 'cluster',
     appliesTo: 'manager' as const,
-    manager: {
-      request: { kind: 'fullEndpoint' as const, key: 'cluster' },
-      path: field,
-    },
-    ...(render ? { render } : {}),
+    managerPath: ['cluster', field],
   })),
 
-  // --- Indexer (manager-only, full-endpoint) ---
+  // --- Indexer (manager-only) ---
   {
     id: 'indexer.hosts',
     label: i18n.translate(
@@ -1309,10 +1167,7 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
     tab: 'Main settings',
     goto: 'indexer',
     appliesTo: 'manager',
-    manager: {
-      request: { kind: 'fullEndpoint', key: 'indexer' },
-      path: 'hosts',
-    },
+    managerPath: ['indexer', 'hosts'],
   },
   {
     id: 'indexer.ssl.certificate_authorities',
@@ -1326,11 +1181,7 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
     tab: 'SSL settings',
     goto: 'indexer',
     appliesTo: 'manager',
-    manager: {
-      request: { kind: 'fullEndpoint', key: 'indexer' },
-      path: 'ssl.certificate_authorities',
-    },
-    render: renderCertificateAuthorities,
+    managerPath: ['indexer', 'ssl', 'certificate_authorities'],
   },
   {
     id: 'indexer.ssl.certificate',
@@ -1344,11 +1195,7 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
     tab: 'SSL settings',
     goto: 'indexer',
     appliesTo: 'manager',
-    manager: {
-      request: { kind: 'fullEndpoint', key: 'indexer' },
-      path: 'ssl.certificate',
-    },
-    render: renderArrayValue,
+    managerPath: ['indexer', 'ssl', 'certificate'],
   },
   {
     id: 'indexer.ssl.key',
@@ -1362,14 +1209,10 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
     tab: 'SSL settings',
     goto: 'indexer',
     appliesTo: 'manager',
-    manager: {
-      request: { kind: 'fullEndpoint', key: 'indexer' },
-      path: 'ssl.key',
-    },
-    render: renderArrayValue,
+    managerPath: ['indexer', 'ssl', 'key'],
   },
 
-  // --- Global Configuration > Global tab (manager, full-endpoint) ---
+  // --- Global Configuration > Global tab (manager) ---
   {
     id: 'global-configuration.logging.log_format',
     label: i18n.translate(
@@ -1383,10 +1226,7 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
     group: 'logging',
     goto: 'global-configuration',
     appliesTo: 'manager',
-    manager: {
-      request: { kind: 'fullEndpoint', key: 'logging' },
-      path: 'log_format',
-    },
+    managerPath: ['logging', 'log_format'],
   },
   {
     id: 'global-configuration.global.agents_disconnection_time',
@@ -1402,14 +1242,10 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
     group: 'agents',
     goto: 'global-configuration',
     appliesTo: 'manager',
-    manager: {
-      request: { kind: 'fullEndpoint', key: 'global' },
-      path: 'agents_disconnection_time',
-    },
-    render: renderValueOrNoValue,
+    managerPath: ['global', 'agents_disconnection_time'],
   },
 
-  // --- Global Configuration > Remote tab (manager-only, regular request) ---
+  // --- Global Configuration > Remote tab (manager-only) ---
   ...(
     [
       [
@@ -1420,7 +1256,6 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
             defaultMessage: 'Port',
           },
         ),
-        renderValueOrNoValue,
       ],
       [
         'https.bind_addr',
@@ -1430,7 +1265,6 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
             defaultMessage: 'Bind address',
           },
         ),
-        renderValueOrNoValue,
       ],
       [
         'https.global_prefix',
@@ -1440,7 +1274,6 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
             defaultMessage: 'Global prefix',
           },
         ),
-        renderValueOrNoValue,
       ],
       [
         'https.certificate',
@@ -1450,7 +1283,6 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
             defaultMessage: 'Certificate',
           },
         ),
-        renderValueOrNoValue,
       ],
       [
         'https.key',
@@ -1460,7 +1292,6 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
             defaultMessage: 'Key',
           },
         ),
-        renderValueOrNoValue,
       ],
       [
         'legacy.enabled',
@@ -1470,7 +1301,6 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
             defaultMessage: 'Enabled',
           },
         ),
-        renderValueBooleanYesNo,
       ],
       [
         'legacy.port',
@@ -1480,7 +1310,6 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
             defaultMessage: 'Port',
           },
         ),
-        renderValueOrNoValue,
       ],
       [
         'legacy.protocol',
@@ -1490,7 +1319,6 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
             defaultMessage: 'Protocol',
           },
         ),
-        renderValueOrNoValue,
       ],
       [
         'legacy.ipv6',
@@ -1500,7 +1328,6 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
             defaultMessage: 'IPv6',
           },
         ),
-        renderValueBooleanYesNo,
       ],
       [
         'legacy.local_ip',
@@ -1510,7 +1337,6 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
             defaultMessage: 'Local IP address',
           },
         ),
-        renderValueOrNoValue,
       ],
       [
         'legacy.queue_size',
@@ -1520,7 +1346,6 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
             defaultMessage: 'Queue size',
           },
         ),
-        renderValueOrNoValue,
       ],
       [
         'legacy.rids_closing_time',
@@ -1530,7 +1355,6 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
             defaultMessage: 'RIDs closing time',
           },
         ),
-        renderValueOrNoValue,
       ],
       [
         'legacy.connection_overtake_time',
@@ -1540,7 +1364,6 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
             defaultMessage: 'Connection overtake time',
           },
         ),
-        renderValueOrNoValue,
       ],
       [
         'agents.allow_higher_versions',
@@ -1550,10 +1373,9 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
             defaultMessage: 'Allow higher versions',
           },
         ),
-        renderValueBooleanYesNo,
       ],
     ] as const
-  ).map(([field, label, render]) => ({
+  ).map(([field, label]) => ({
     id: `global-configuration.remote.${field}`,
     label,
     category: 'Global Configuration',
@@ -1563,18 +1385,7 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
     group: field.split('.')[0],
     goto: 'global-configuration',
     appliesTo: 'manager' as const,
-    manager: {
-      request: {
-        kind: 'regular' as const,
-        component: 'request',
-        configuration: 'remote',
-      },
-      // The service normalizes `request-remote`'s `remote` (array-or-object,
-      // per global-configuration-remote.js:105-107) to a plain object before
-      // this path is resolved.
-      path: `remote.${field}`,
-    },
-    render,
+    managerPath: ['remote', ...field.split('.')],
   })),
 
   // --- Global Configuration (agent tab -- a different set of fields than
@@ -1610,7 +1421,7 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
     render: renderValueBooleanYesNo,
   },
 
-  // --- Vulnerabilities (manager-only, wodle inside a shared regular request) ---
+  // --- Vulnerabilities (manager-only) ---
   {
     id: 'vulnerabilities.enabled',
     label: i18n.translate(
@@ -1623,16 +1434,7 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
     goto: 'vulnerabilities',
     tab: 'Main settings',
     appliesTo: 'manager',
-    manager: {
-      request: {
-        kind: 'regular',
-        component: 'wmodules',
-        configuration: 'wmodules',
-      },
-      path: 'enabled',
-      unwrap: wodleUnwrap('vulnerability-detection'),
-    },
-    render: renderValueYesThenEnabled,
+    managerPath: ['vulnerability-detection', 'enabled'],
   },
   {
     id: 'vulnerabilities.feed-update-interval',
@@ -1646,15 +1448,7 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
     goto: 'vulnerabilities',
     tab: 'Main settings',
     appliesTo: 'manager',
-    manager: {
-      request: {
-        kind: 'regular',
-        component: 'wmodules',
-        configuration: 'wmodules',
-      },
-      path: 'feed-update-interval',
-      unwrap: wodleUnwrap('vulnerability-detection'),
-    },
+    managerPath: ['vulnerability-detection', 'feed-update-interval'],
   },
 
   // --- Policy monitoring > General tab (agent-only, fixed fields) ---

@@ -1,8 +1,10 @@
 /* eslint-disable camelcase -- the manager API responses are snake_case */
 import {
+  fetchManagerConfiguration,
   isRestartingNotice,
   restartNodeSelected,
-  saveFileCluster,
+  saveManagerConfiguration,
+  validateClusterConfiguration,
 } from './wz-fetch';
 import { WzRequest } from '../../../../../../react-services/wz-request';
 
@@ -15,55 +17,64 @@ jest.mock('../../../../../../../common/utils', () => ({
   delayAsPromise: jest.fn(() => Promise.resolve()),
 }));
 
-/* Characterization of the only live manager-save path, before removing the
-dead `saveNodeConfiguration`/`saveConfiguration`/`getXML`/`getJSON` exports. */
-describe('saveFileCluster', () => {
+describe('manager configuration file', () => {
+  const YAML = '# Kept as it is\nauth:\n  port: 1515\n';
+
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
-  it('sends the raw text with origin=raw, then validates', async () => {
-    WzRequest.apiReq
-      .mockResolvedValueOnce({}) // PUT .../configuration
-      .mockResolvedValueOnce({ data: { data: { status: 'OK' } } }); // GET validation
+  it('reads the file as it is written', async () => {
+    WzRequest.apiReq.mockResolvedValueOnce({ data: YAML });
 
-    await saveFileCluster('<wazuh_config></wazuh_config>', 'node01');
+    await expect(fetchManagerConfiguration('node01')).resolves.toBe(YAML);
+    expect(WzRequest.apiReq).toHaveBeenCalledWith(
+      'GET',
+      '/cluster/node01/configuration',
+      { params: { raw: true } },
+    );
+  });
 
-    expect(WzRequest.apiReq).toHaveBeenNthCalledWith(
-      1,
+  it('rejects an answer that is not the text of the file', async () => {
+    WzRequest.apiReq.mockResolvedValueOnce({ data: { data: {} } });
+
+    await expect(fetchManagerConfiguration('node01')).rejects.toThrow(
+      'Could not fetch configuration file',
+    );
+  });
+
+  it('sends the text unchanged', async () => {
+    WzRequest.apiReq.mockResolvedValueOnce({});
+
+    await saveManagerConfiguration('node01', YAML);
+
+    expect(WzRequest.apiReq).toHaveBeenCalledTimes(1);
+    expect(WzRequest.apiReq).toHaveBeenCalledWith(
       'PUT',
       '/cluster/node01/configuration',
-      { body: '<wazuh_config></wazuh_config>', origin: 'raw' },
+      { body: YAML, origin: 'raw' },
     );
-    expect(WzRequest.apiReq).toHaveBeenNthCalledWith(
-      2,
+  });
+
+  it('propagates why the manager rejects the file', async () => {
+    WzRequest.apiReq.mockRejectedValueOnce(new Error('anchors not allowed'));
+
+    await expect(saveManagerConfiguration('node01', YAML)).rejects.toThrow(
+      'anchors not allowed',
+    );
+  });
+
+  it('validates the configuration of the cluster', async () => {
+    WzRequest.apiReq.mockRejectedValueOnce(new Error('node02 is not valid'));
+
+    await expect(validateClusterConfiguration()).rejects.toThrow(
+      'node02 is not valid',
+    );
+    expect(WzRequest.apiReq).toHaveBeenCalledWith(
       'GET',
       '/cluster/configuration/validation',
       {},
     );
-  });
-
-  it('rejects with the validation error details when the manager reports invalid config', async () => {
-    WzRequest.apiReq.mockResolvedValueOnce({}).mockResolvedValueOnce({
-      data: {
-        data: { status: 'FAIL', details: [{ path: 'wazuh_config' }] },
-      },
-    });
-
-    await expect(
-      saveFileCluster('<wazuh_config></wazuh_config>', 'node01'),
-    ).rejects.toEqual({
-      status: 'FAIL',
-      details: [{ path: 'wazuh_config' }],
-    });
-  });
-
-  it('propagates a failure from the PUT request', async () => {
-    WzRequest.apiReq.mockRejectedValueOnce(new Error('network error'));
-
-    await expect(
-      saveFileCluster('<wazuh_config></wazuh_config>', 'node01'),
-    ).rejects.toThrow('network error');
   });
 });
 

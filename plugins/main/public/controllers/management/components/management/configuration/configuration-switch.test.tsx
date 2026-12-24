@@ -1,3 +1,4 @@
+/* eslint-disable camelcase -- the manager API responses are snake_case */
 import React from 'react';
 import { render, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
@@ -5,6 +6,7 @@ import WzConfigurationSwitch from './configuration-switch';
 import { queryDataTestAttr } from '../../../../../../test/public/query-attr';
 import { CSS } from '../../../../../../test/utils/CSS';
 import { getAgentReportedConfiguration } from './utils/agent-config-service';
+import { clusterNodes } from './utils/wz-fetch';
 
 jest.mock('react-redux', () => ({
   connect: () => Component => Component,
@@ -33,7 +35,12 @@ jest.mock('./utils/agent-config-service', () => ({
   clearAgentReportedConfigurationCache: jest.fn(),
 }));
 
-jest.mock('./edit-configuration/edit-configuration', () => () => <></>);
+jest.mock('./manager-configuration', () => ({
+  __esModule: true,
+  default: ({ nodesError }: { nodesError?: Error }) => (
+    <div>Manager configuration {nodesError?.message}</div>
+  ),
+}));
 
 jest.mock('./util-components/loading', () => () => <></>);
 
@@ -171,6 +178,50 @@ describe('WzConfigurationSwitch', () => {
         ),
       ).toHaveTextContent('default,linux'),
     );
+  });
+
+  describe('without an agent', () => {
+    const switchAt = (refreshTime: boolean | Date) => (
+      <WzConfigurationSwitch
+        refreshTime={refreshTime}
+        updateClusterNodes={updateClusterNodes}
+        updateClusterNodeSelected={updateClusterNodeSelected}
+      />
+    );
+
+    it('opens the configuration of the master node', async () => {
+      (clusterNodes as jest.Mock).mockResolvedValueOnce({
+        data: {
+          data: {
+            affected_items: [
+              { name: 'node02', type: 'worker' },
+              { name: 'node01', type: 'master' },
+            ],
+          },
+        },
+      });
+
+      const { findByText } = render(switchAt(false));
+
+      await findByText(/Manager configuration/);
+      await waitFor(() =>
+        expect(updateClusterNodeSelected).toHaveBeenCalledWith('node01'),
+      );
+    });
+
+    it('says why the nodes cannot be read, and tries again on a refresh', async () => {
+      (clusterNodes as jest.Mock).mockRejectedValueOnce(new Error('No nodes'));
+
+      const { findByText, queryByText, rerender } = render(switchAt(false));
+      await findByText(/No nodes/);
+      expect(clusterNodes).toHaveBeenCalledTimes(1);
+
+      rerender(switchAt(new Date()));
+      await waitFor(() =>
+        expect(queryByText(/No nodes/)).not.toBeInTheDocument(),
+      );
+      expect(clusterNodes).toHaveBeenCalledTimes(2);
+    });
   });
 
   /* An agent that never reported has no configuration to page through, so the

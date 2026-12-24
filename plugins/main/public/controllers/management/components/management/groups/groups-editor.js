@@ -42,9 +42,9 @@ import GroupsHandler from './utils/groups-handler';
 import { getToasts } from '../../../../../kibana-services';
 import { readXMLError } from '../configuration/utils/xml';
 import {
-  toXMLErrorAnnotations,
-  XML_VALIDATION_DELAY_MS,
-} from '../configuration/utils/xml-manager';
+  EDITOR_VALIDATION_DELAY_MS,
+  toEditorAnnotations,
+} from '../configuration/utils/editor-issues';
 import { WzButtonPermissions } from '../../../../../components/common/permissions/button';
 import { WzOverlayMask } from '../../../../../components/common/util';
 import { ButtonAboutCentralizedConfiguration } from './button-about-centralized-configuration';
@@ -97,7 +97,7 @@ class WzGroupsEditor extends Component {
     // the changes pause. Save checks the current content again.
     this.validateContentDebounced = debounce(
       () => this.setState({ xmlIssue: readXMLError(this.state.content) }),
-      XML_VALIDATION_DELAY_MS,
+      EDITOR_VALIDATION_DELAY_MS,
     );
   }
 
@@ -358,7 +358,7 @@ class WzGroupsEditor extends Component {
                             mode='xml'
                             wrapEnabled
                             setOptions={this.codeEditorOptions}
-                            annotations={toXMLErrorAnnotations(xmlIssue)}
+                            annotations={toEditorAnnotations(xmlIssue)}
                             aria-label={i18n.translate(
                               'wazuh.endpointGroups.editor.codeEditorAriaLabel',
                               { defaultMessage: 'Code Editor' },
