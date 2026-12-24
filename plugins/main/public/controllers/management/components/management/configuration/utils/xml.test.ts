@@ -5,8 +5,8 @@ import {
   replaceIllegalXML,
   replaceXML,
   normalizeQueryEscapes,
+  readErrorPosition,
 } from './xml';
-import { readManagerXMLError } from './xml-manager';
 global.DOMParser = class DOMParser {
   parseFromString(string, contentType) {
     if (contentType !== 'text/xml' && contentType !== 'text/html') {
@@ -86,8 +86,18 @@ describe('XML Utils', () => {
       const xml = '<agent_config></syscheck>';
       expect(readXMLError(xml)).toMatchObject({
         line: 1,
-        column: readManagerXMLError(xml).column,
+        // The parser reads the wrapper too: its column is not reported.
+        column: 25,
       });
+    });
+  });
+
+  describe('readErrorPosition', () => {
+    it('reads the browser parser error text', () => {
+      const text =
+        'This page contains the following errors:error on line 6 at column 1: ' +
+        'Unexpected token inside closing tag: </Below is a rendering of the page';
+      expect(readErrorPosition(text)).toEqual({ line: 6, column: 1 });
     });
   });
 

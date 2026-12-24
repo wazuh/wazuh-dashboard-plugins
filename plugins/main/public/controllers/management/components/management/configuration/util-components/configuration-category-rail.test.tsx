@@ -37,6 +37,32 @@ describe('WzConfigurationCategoryRail', () => {
     expect(screen.getByText('1')).toBeInTheDocument();
   });
 
+  it.each`
+    status       | color
+    ${'changed'} | ${'primary'}
+    ${'invalid'} | ${'danger'}
+  `('marks a category with $status settings in $color', ({ status, color }) => {
+    const { container } = render(
+      <WzConfigurationCategoryRail
+        groups={[
+          {
+            title: 'Main configurations',
+            categories: [
+              { id: 'cluster', title: 'Cluster', entriesCount: 1, status },
+              { id: 'indexer', title: 'Indexer', entriesCount: 1 },
+            ],
+          },
+        ]}
+        selectedCategoryId={null}
+        onSelectCategory={jest.fn()}
+      />,
+    );
+
+    const dots = container.querySelectorAll('[data-euiicon-type="dot"]');
+    expect(dots).toHaveLength(1);
+    expect(dots[0]).toHaveAttribute('color', color);
+  });
+
   it('marks the selected category as current and calls back on click', () => {
     const onSelectCategory = jest.fn();
     render(

@@ -1,0 +1,70 @@
+.wzManagerField {
+  display: grid;
+  grid-template-columns: minmax(160px, 32%) minmax(0, 520px) 64px;
+  column-gap: $ouiSize;
+  padding: $ouiSizeS 0 $ouiSizeS $ouiSizeS;
+  border-left: 3px solid transparent;
+}
+
+.wzManagerField--changed {
+  border-left-color: $ouiColorPrimary;
+}
+
+// The label and the actions line up with the first line of the control.
+.wzManagerField__label,
+.wzManagerField__switch,
+.wzManagerField__actions {
+  display: flex;
+  align-items: center;
+  min-height: $ouiSizeXXL;
+}
+
+.wzManagerField__label {
+  justify-content: flex-end;
+  line-height: 1.4;
+  text-align: right;
+}
+
+.wzManagerField__label,
+.wzManagerField__actions {
+  align-self: start;
+}
+
+.wzManagerField__switch,
+.wzManagerField__actions {
+  gap: $ouiSizeS;
+}
+
+.wzManagerField__checkboxes {
+  display: flex;
+  align-items: center;
+  gap: $ouiSizeL;
+  min-height: $ouiSizeXXL;
+
+  .euiCheckboxGroup__item {
+    margin-top: 0;
+  }
+}
+
+.wzManagerField__item {
+  display: flex;
+  align-items: center;
+  gap: $ouiSizeS;
+  margin-bottom: $ouiSizeS;
+}
+
+.wzManagerField__itemInput {
+  flex: 1;
+}
+
+@include ouiBreakpoint('xs', 's') {
+  .wzManagerField {
+    grid-template-columns: minmax(0, 1fr) 64px;
+  }
+
+  .wzManagerField__label {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    text-align: left;
+  }
+}

@@ -117,6 +117,15 @@ In this repository the tracked plugin files currently are:
 > against `NEW_MAJOR_MINOR`); the `yarn` path, when it succeeds, regenerates the
 > files unconditionally.
 
+> **Note**: `plugins/main/common/schemas/wazuh-manager.schema.json` is a copy of
+> the schema the manager validates its configuration file with
+> (`src/shared_modules/manager_config/schema/wazuh-manager.schema.json` in the
+> `wazuh/wazuh` repository). The configuration form takes the validation, the
+> defaults and the descriptions from it. The script does not update it: when the
+> schema changes in the manager, replace the file, run `yarn prettier --write` on
+> it and run the unit tests, which fail if a setting of the form is no longer in
+> the schema.
+
 ### Revision logic
 
 The revision is computed by comparing the new `--version` against the current

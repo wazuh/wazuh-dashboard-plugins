@@ -6,6 +6,7 @@ import {
   configurationHeaders,
   configurationHeaderKey,
 } from './searchable-settings-registry';
+import { getManagerOption } from './manager-schema';
 import { webDocumentationLink } from '../../../../../../../common/services/web_documentation';
 
 describe('searchableSettingsRegistry', () => {
@@ -28,15 +29,17 @@ describe('searchableSettingsRegistry', () => {
     }
   });
 
-  it('gives every manager field a manager source and every agent field an agentPath or agentExtract', () => {
+  it('gives every manager field an option of the schema and every agent field an agentPath or agentExtract', () => {
     for (const field of searchableSettingsRegistry) {
       if (field.appliesTo === 'manager') {
-        expect(field.manager).toBeDefined();
+        expect(getManagerOption(field.managerPath!).description).toEqual(
+          expect.any(String),
+        );
         expect(field.agentPath).toBeUndefined();
         expect(field.agentExtract).toBeUndefined();
       } else {
         expect(field.agentPath ?? field.agentExtract).toBeDefined();
-        expect(field.manager).toBeUndefined();
+        expect(field.managerPath).toBeUndefined();
       }
     }
   });
@@ -74,42 +77,21 @@ describe('searchableSettingsRegistry', () => {
     }
   });
 
-  it('resolves registration-service.port against auth-auth (regular request)', () => {
-    const field = findField('registration-service.port');
-    const merged = { 'auth-auth': { auth: { port: 1515 } } };
-    expect(get(merged['auth-auth'], field.manager!.path)).toBe(1515);
-  });
-
-  it('resolves cluster.node_name against the full-endpoint cluster key', () => {
-    const field = findField('cluster.node_name');
-    const merged = { cluster: { node_name: 'node01' } };
-    expect(get(merged.cluster, field.manager!.path)).toBe('node01');
-  });
-
-  it('resolves indexer.ssl.certificate_authorities and renders older/newer manager shapes the same', () => {
-    const field = findField('indexer.ssl.certificate_authorities');
-    const merged = {
-      indexer: { ssl: { certificate_authorities: ['ca1.pem'] } },
-    };
-    const value = get(merged.indexer, field.manager!.path);
-    expect(field.render!(value)).toBe('ca1.pem');
-
-    const olderShape = {
-      indexer: {
-        ssl: { certificate_authorities: [{ ca: ['ca1.pem', 'ca2.pem'] }] },
-      },
-    };
-    expect(field.render!(get(olderShape.indexer, field.manager!.path))).toBe(
-      'ca1.pem, ca2.pem',
+  it('has each manager option once', () => {
+    const names = searchableSettingsRegistry.flatMap(entry =>
+      entry.kind !== 'list' && entry.managerPath
+        ? [entry.managerPath.join('.')]
+        : [],
     );
+    expect(new Set(names).size).toBe(names.length);
   });
 
-  it('resolves global-configuration.remote.https.port assuming the service already normalized `remote`', () => {
-    const field = findField('global-configuration.remote.https.port');
-    const merged = {
-      'request-remote': { remote: { https: { port: '1517' } } },
-    };
-    expect(get(merged['request-remote'], field.manager!.path)).toBe('1517');
+  it('inverts only the option that says the opposite of its label', () => {
+    expect(
+      searchableSettingsRegistry.flatMap(entry =>
+        entry.kind !== 'list' && entry.isInverted ? [entry.managerPath] : [],
+      ),
+    ).toEqual([['auth', 'disabled']]);
   });
 
   it('resolves the agent-only Global Configuration fields from execd.logging', () => {
@@ -268,24 +250,6 @@ describe('searchableSettingsRegistry', () => {
     expect(status?.render?.('yes')).toBe('disabled');
   });
 
-  it('unwraps vulnerabilities.enabled out of the wmodules array', () => {
-    const field = findField('vulnerabilities.enabled');
-    const raw = {
-      wmodules: [
-        { 'vulnerability-detection': { enabled: 'yes' } },
-        { 'aws-s3': {} },
-      ],
-    };
-    const base = field.manager!.unwrap!(raw);
-    expect(get(base, field.manager!.path)).toBe('yes');
-  });
-
-  it('returns undefined from the wmodules unwrap when the wodle is not configured', () => {
-    const field = findField('vulnerabilities.enabled');
-    const raw = { wmodules: [{ 'aws-s3': {} }] };
-    expect(field.manager!.unwrap!(raw)).toBeUndefined();
-  });
-
   describe('configurationHeaders', () => {
     it("gives registration-service's Main settings a description and help, and its SSL settings a description but no help", () => {
       const main =
@@ -356,17 +320,7 @@ describe('searchableSettingsRegistry', () => {
     }
   });
 
-  it('carries the 5 restored per-field info tooltips', () => {
-    const registrationInfoFields = [
-      'registration-service.force.after_registration_time',
-      'registration-service.force.key_mismatch',
-      'registration-service.force.disconnected_time.enabled',
-      'registration-service.force.disconnected_time.value',
-    ];
-    for (const id of registrationInfoFields) {
-      expect(findField(id).info).toEqual(expect.any(String));
-    }
-
+  it('explains the filters of the journald list', () => {
     const journald = searchableSettingsRegistry.find(
       f => f.id === 'log-collection.journald',
     );

@@ -11,6 +11,7 @@
  */
 
 import React, { Component } from 'react';
+import PropTypes from 'prop-types';
 import { i18n } from '@osd/i18n';
 
 import { EuiSelect } from '@elastic/eui';
@@ -24,7 +25,8 @@ class WzConfigurationClusterSelect extends Component {
     super(props);
   }
   onChange = e => {
-    this.props.updateClusterNodeSelected(e.target.value);
+    const node = e.target.value;
+    this.props.confirmLeave(() => this.props.updateClusterNodeSelected(node));
   };
   render() {
     const options = this.props.clusterNodes.map(clusterNode => ({
@@ -49,6 +51,16 @@ class WzConfigurationClusterSelect extends Component {
     );
   }
 }
+
+WzConfigurationClusterSelect.propTypes = {
+  /** Runs the change of node, now or once the user agrees to it. */
+  confirmLeave: PropTypes.func,
+  updateClusterNodeSelected: PropTypes.func.isRequired,
+};
+
+WzConfigurationClusterSelect.defaultProps = {
+  confirmLeave: proceed => proceed(),
+};
 
 const mapStateToProps = state => ({
   clusterNodes: state.configurationReducers.clusterNodes,
