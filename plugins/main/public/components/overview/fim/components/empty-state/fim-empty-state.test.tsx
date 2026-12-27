@@ -86,7 +86,7 @@ describe('FimEmptyStateView', () => {
     });
     expect(link).toHaveAttribute(
       'href',
-      'https://docs.example/user-manual/capabilities/file-integrity/how-to-configure-fim.html',
+      'https://docs.example/user-manual/capabilities/file-integrity/basic-settings.html',
     );
     expect(link).toHaveAttribute('target', '_blank');
   });

@@ -17,8 +17,9 @@
 
 ### Fixed
 
-| Issue | Comment |
-| ----- | ------- |
+| Issue                                                                 | Comment                                                                                                |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| [#9872](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9872) | Fixed the Case Management and File Integrity Monitoring documentation links that opened a missing page |
 
 ## Prior versions
 

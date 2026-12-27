@@ -18,12 +18,12 @@
 export const DOCS_PATHS = {
   fileIntegrityMonitoring: 'user-manual/capabilities/file-integrity/index.html',
   fileIntegrityMonitoringConfigure:
-    'user-manual/capabilities/file-integrity/how-to-configure-fim.html',
+    'user-manual/capabilities/file-integrity/basic-settings.html',
   threatHunting: 'user-manual/capabilities/log-data-collection/index.html',
   vulnerabilityDetection:
     'user-manual/capabilities/vulnerability-detection/index.html',
   mitreAttack: 'user-manual/data-analysis/rules.html#data-analysis-rules-mitre',
-  caseManagement: 'user-manual/capabilities/case-management/index.html',
+  caseManagement: 'getting-started/use-cases/case-management.html',
   malwareDetection: 'user-manual/capabilities/malware-detection/index.html',
   configurationAssessment:
     'user-manual/capabilities/sec-config-assessment/index.html',
