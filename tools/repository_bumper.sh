@@ -202,11 +202,6 @@ update_branch_reference_defaults() {
     "${REPO_PATH}/.github/workflows/5_builderpackage_plugins.yml"
     "${REPO_PATH}/.github/workflows/5_builderprecompiled_base-dev-environment.yml"
 
-    "${REPO_PATH}/.github/workflows/6_builderpackage_plugins.yml"
-    "${REPO_PATH}/.github/workflows/6_builderprecompiled_base-dev-environment.yml"
-    "${REPO_PATH}/.github/workflows/6_builderprecompiled_playground.yml"
-    "${REPO_PATH}/.github/workflows/6_testunit_jest.yml"
-
     "${REPO_PATH}/.github/workflows/dev-environment.yml"
     "${REPO_PATH}/.github/workflows/manual-build.yml"
     "${REPO_PATH}/.github/workflows/playground.yml"
