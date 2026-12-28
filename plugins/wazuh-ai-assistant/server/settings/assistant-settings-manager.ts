@@ -65,20 +65,27 @@ export class AssistantSettingsManager {
   }
 
   /**
-   * Splits `attributes` across every registered provider (each gets only the keys in its own
-   * `fields`) and merges what each one reports back was actually persisted — not necessarily an
-   * echo of the input; `IsmSettingsProvider` reports the value now in effect on the policy it just
-   * edited.
+   * Splits `attributes` across the providers whose fields it carries (each gets only the keys in
+   * its own `fields`; the others are not called) and merges what each one reports back was
+   * actually persisted — not necessarily an echo of the input; `IsmSettingsProvider` reports the
+   * value now in effect on the policy it just edited. Writes run one by one, in registration
+   * order, so a failed one stops those after it.
    */
   async updateSettings(
     context: RequestHandlerContext,
-    attributes: AssistantSettingsAttributes,
-  ): Promise<AssistantSettingsAttributes> {
-    const parts = await Promise.all(
-      this.providers.map(provider =>
-        provider.updateSettings(context, pick(attributes, provider.fields)),
-      ),
-    );
-    return Object.assign({}, ...parts) as AssistantSettingsAttributes;
+    attributes: Partial<AssistantSettingsAttributes>,
+  ): Promise<Partial<AssistantSettingsAttributes>> {
+    const updated: Partial<AssistantSettingsAttributes> = {};
+    for (const provider of this.providers) {
+      const fields = provider.fields as (keyof AssistantSettingsAttributes)[];
+      if (fields.every(field => attributes[field] !== undefined)) {
+        Object.assign(
+          updated,
+          // eslint-disable-next-line no-await-in-loop
+          await provider.updateSettings(context, pick(attributes, fields)),
+        );
+      }
+    }
+    return updated;
   }
 }

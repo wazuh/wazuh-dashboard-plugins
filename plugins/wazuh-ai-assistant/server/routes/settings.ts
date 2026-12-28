@@ -778,44 +778,69 @@ export function registerSettingsRoutes(router: IRouter, logger: Logger): void {
     {
       path: API_PATHS.SETTINGS,
       validate: {
-        body: schema.object({
-          privacyDefaultOn: schema.boolean(),
-          // Optional with a default (not `schema.maybe`, which would make the field
-          // `undefined` and push the empty-object fallback onto every caller): a client that
-          // has no per-provider overrides yet (or predates this field) must not have its whole
-          // save 400 for omitting it. Matches the `{ defaultValue }` idiom used for every other
-          // optional-with-default field in this file/plugin (route-helpers.ts's `page`/
-          // `perPage`, config.ts's `enabled`).
-          privacyDefaultPerProvider: schema.recordOf(
-            schema.string(),
-            schema.boolean(),
-            { defaultValue: {} },
-          ),
-          userCanOverride: schema.boolean(),
-          fieldPolicy: schema.arrayOf(
-            schema.object({
-              field: schema.string({ minLength: 1 }),
-              action: fieldPolicyActionSchema,
-              // Optional explicit pseudonym kind for fields whose bare name can't be classified
-              // (tool-scoped Manager fields like "get_agents/name" declare HOST here).
-              kind: schema.maybe(
-                schema.oneOf([
-                  schema.literal('HOST'),
-                  schema.literal('IP'),
-                  schema.literal('USER'),
-                  schema.literal('URL'),
-                  schema.literal('VAL'),
-                ]),
+        // Each section saves only its own fields: the privacy ones, the retention, or both.
+        body: schema.object(
+          {
+            privacyDefaultOn: schema.maybe(schema.boolean()),
+            // Optional with a default (not `schema.maybe`, which would make the field
+            // `undefined` and push the empty-object fallback onto every caller): a client that
+            // has no per-provider overrides yet (or predates this field) must not have its whole
+            // save 400 for omitting it. Matches the `{ defaultValue }` idiom used for every other
+            // optional-with-default field in this file/plugin (route-helpers.ts's `page`/
+            // `perPage`, config.ts's `enabled`).
+            privacyDefaultPerProvider: schema.recordOf(
+              schema.string(),
+              schema.boolean(),
+              { defaultValue: {} },
+            ),
+            userCanOverride: schema.maybe(schema.boolean()),
+            fieldPolicy: schema.maybe(
+              schema.arrayOf(
+                schema.object({
+                  field: schema.string({ minLength: 1 }),
+                  action: fieldPolicyActionSchema,
+                  // Optional explicit pseudonym kind for fields whose bare name can't be classified
+                  // (tool-scoped Manager fields like "get_agents/name" declare HOST here).
+                  kind: schema.maybe(
+                    schema.oneOf([
+                      schema.literal('HOST'),
+                      schema.literal('IP'),
+                      schema.literal('USER'),
+                      schema.literal('URL'),
+                      schema.literal('VAL'),
+                    ]),
+                  ),
+                }),
               ),
-            }),
-          ),
-          // Mandatory in the PUT body (same "no schema.maybe" convention as every other field
-          // here — the Settings UI always sends the full object; a document written BEFORE
-          // this field existed is handled on the READ side instead, by
-          // AssistantSettingsManager.getOrCreateSettings's per-field default-fill above).
-          // `min: 0` — a negative retention window has no meaning.
-          conversationRetentionDays: schema.number({ min: 0 }),
-        }),
+            ),
+            conversationRetentionDays: schema.maybe(
+              schema.number({
+                min: 0,
+                validate: days =>
+                  Number.isInteger(days)
+                    ? undefined
+                    : 'must be a whole number of days',
+              }),
+            ),
+          },
+          {
+            validate: body => {
+              const missing = [
+                body.privacyDefaultOn,
+                body.userCanOverride,
+                body.fieldPolicy,
+              ].filter(value => value === undefined).length;
+              const onlyRetention =
+                missing === 3 &&
+                body.conversationRetentionDays !== undefined &&
+                Object.keys(body.privacyDefaultPerProvider).length === 0;
+              return missing === 0 || onlyRetention
+                ? undefined
+                : 'send privacyDefaultOn, userCanOverride and fieldPolicy together, ' +
+                    'conversationRetentionDays, or all of them';
+            },
+          },
+        ),
       },
     },
     withInternalErrorHandling(async (context, request, response) => {
@@ -828,13 +853,13 @@ export function registerSettingsRoutes(router: IRouter, logger: Logger): void {
       // the read above (`getOrCreateSettings`) — see server/settings/opensearch-user.ts's doc
       // comment. Wrapped so a denial here is sanitized too, not just one from `updateSettings`.
       const { assistantSettings } = context.wazuh_ai_assistant;
-      await assistantSettings.getOrCreateSettings(context);
+      const current = await assistantSettings.getOrCreateSettings(context);
       try {
         const updated = await assistantSettings.updateSettings(
           context,
           request.body,
         );
-        return response.ok({ body: updated });
+        return response.ok({ body: { ...current, ...updated } });
       } catch (error) {
         // Rethrow so the wrapper sanitizes it, instead of falling into the 503 below.
         if (isPermissionDeniedError(error)) {

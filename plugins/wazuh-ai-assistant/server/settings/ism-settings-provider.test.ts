@@ -156,19 +156,19 @@ test('updateSettings: puts the previous policy back when the indices cannot be m
 
   assert.deepEqual(
     calls.map(call => call.method),
-    ['GET', 'PUT', 'POST', 'PUT'],
+    ['GET', 'PUT', 'POST', 'PUT', 'POST'],
   );
   const restoreCall = calls[3];
   assert.match(restoreCall.path, /\?if_seq_no=6&if_primary_term=2$/);
   assert.deepEqual(restoreCall.body, { policy: policyBody('7d').policy });
 });
 
-test('updateSettings: reports the original error when the restore fails too', async () => {
+test('updateSettings: reports the original error and the failed restore', async () => {
   const provider = new IsmSettingsProvider();
-  const forbidden = {
-    statusCode: 403,
-    message: 'no permissions for [ism/managedindex/change]',
-  };
+  const forbidden = Object.assign(
+    new Error('no permissions for [ism/managedindex/change]'),
+    { statusCode: 403 },
+  );
   let puts = 0;
   const context = fakeContext({
     current: call => {
@@ -187,7 +187,7 @@ test('updateSettings: reports the original error when the restore fails too', as
 
   await assert.rejects(
     provider.updateSettings(context, { conversationRetentionDays: 6 }),
-    error => error === forbidden,
+    /no permissions for \[ism\/managedindex\/change\].*could not be restored/,
   );
   assert.equal(puts, 2);
 });
@@ -256,8 +256,33 @@ test('updateSettings: puts the previous policy back when some indices are not mo
 
   assert.deepEqual(
     calls.map(call => call.method),
-    ['GET', 'PUT', 'POST', 'PUT'],
+    ['GET', 'PUT', 'POST', 'PUT', 'POST'],
   );
   assert.match(calls[3].path, /\?if_seq_no=6&if_primary_term=2$/);
   assert.deepEqual(calls[3].body, { policy: policyBody('7d').policy });
+});
+
+test('updateSettings: 0 removes a deletion age that is not in whole days', async () => {
+  const provider = new IsmSettingsProvider();
+  const calls: RequestCall[] = [];
+  const context = fakeContext({
+    current: call => {
+      calls.push(call);
+      return Promise.resolve({
+        body: call.method === 'GET' ? policyBody('168h') : {},
+      });
+    },
+  });
+
+  await provider.updateSettings(context, { conversationRetentionDays: 0 });
+
+  assert.deepEqual(
+    calls.map(call => call.method),
+    ['GET', 'PUT', 'POST'],
+  );
+  assert.deepEqual(
+    (calls[1].body as ReturnType<typeof policyBody>).policy.states[0]
+      .transitions,
+    [],
+  );
 });

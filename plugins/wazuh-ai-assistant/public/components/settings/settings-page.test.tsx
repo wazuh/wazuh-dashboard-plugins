@@ -38,12 +38,17 @@ const mockService = {
     apiKeyEncryptionEnabled: true,
     settingsLocked: false,
   }),
-  // Echoes its argument back (rather than an unconditional `{}`) so a test can assert what a
-  // save round-trip left `loadedAssistantSettings`/the draft holding, and so a SECOND save in the
-  // same test sees the first save's own payload as its starting point instead of an empty stub.
-  updateAssistantSettings: jest
-    .fn()
-    .mockImplementation(payload => Promise.resolve(payload)),
+  // Answers like the route: the fields sent, over the rest of the settings.
+  updateAssistantSettings: jest.fn().mockImplementation(payload =>
+    Promise.resolve({
+      privacyDefaultOn: false,
+      userCanOverride: true,
+      privacyDefaultPerProvider: {},
+      fieldPolicy: [],
+      conversationRetentionDays: 0,
+      ...payload,
+    }),
+  ),
 };
 
 jest.mock('../../services/settings-service', () => ({
@@ -2279,6 +2284,46 @@ describe('SettingsPage — provider table feedback and retention validation', ()
     expect(await screen.findByRole('spinbutton')).toHaveValue(90);
   });
 
+  it('sends only the privacy fields, and shows a retention changed elsewhere', async () => {
+    mockService.list.mockResolvedValue([PROVIDER]);
+    mockService.getAssistantSettings.mockResolvedValue({
+      privacyDefaultOn: false,
+      userCanOverride: true,
+      privacyDefaultPerProvider: {},
+      fieldPolicy: [],
+      conversationRetentionDays: 7,
+    });
+    mockService.updateAssistantSettings.mockImplementationOnce(payload =>
+      Promise.resolve({ ...payload, conversationRetentionDays: 8 }),
+    );
+
+    render(
+      <SettingsPageWithRouter
+        core={coreWithToasts}
+        onProvidersChanged={jest.fn()}
+        initialEntries={['/settings?tab=privacy']}
+      />,
+    );
+    fireEvent.click(
+      await screen.findByText(/allow users to override privacy mode/i),
+    );
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() =>
+      expect(mockService.updateAssistantSettings).toHaveBeenCalledWith({
+        privacyDefaultOn: false,
+        userCanOverride: false,
+        privacyDefaultPerProvider: {},
+        fieldPolicy: [],
+      }),
+    );
+    fireEvent.click(screen.getByRole('tab', { name: /conversation history/i }));
+    await waitFor(() => expect(screen.getByRole('spinbutton')).toHaveValue(8));
+    expect(
+      screen.queryByRole('button', { name: /save changes/i }),
+    ).not.toBeInTheDocument();
+  });
+
   it('keeps a retention edit made WHILE the privacy save is in flight', async () => {
     // The guard has to read the current draft, not the one the handler captured before its await:
     // the retention field is on a mounted tab and can be typed into while the request is open.
@@ -2376,9 +2421,9 @@ describe('SettingsPage — provider table feedback and retention validation', ()
     fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
 
     await waitFor(() =>
-      expect(mockService.updateAssistantSettings).toHaveBeenCalledWith(
-        expect.objectContaining({ conversationRetentionDays: 0 }),
-      ),
+      expect(mockService.updateAssistantSettings).toHaveBeenCalledWith({
+        conversationRetentionDays: 0,
+      }),
     );
   });
 });

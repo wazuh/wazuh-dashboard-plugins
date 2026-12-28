@@ -44,12 +44,23 @@ interface RecordedResponse {
 /** Collects the handlers `registerSettingsRoutes` registers, keyed `METHOD path`. */
 function captureRoutes(): {
   handlers: Map<string, CapturedHandler>;
+  bodySchemas: Map<string, { validate(body: unknown): unknown }>;
 } {
   const handlers = new Map<string, CapturedHandler>();
+  const bodySchemas = new Map<string, { validate(body: unknown): unknown }>();
   const record =
     (method: string) =>
-    (config: { path: string }, handler: CapturedHandler) => {
+    (
+      config: {
+        path: string;
+        validate?: false | { body?: { validate(body: unknown): unknown } };
+      },
+      handler: CapturedHandler,
+    ) => {
       handlers.set(`${method} ${config.path}`, handler);
+      if (config.validate && config.validate.body) {
+        bodySchemas.set(`${method} ${config.path}`, config.validate.body);
+      }
     };
   const router = {
     get: record('GET'),
@@ -67,7 +78,7 @@ function captureRoutes(): {
     router as unknown as Parameters<typeof registerSettingsRoutes>[0],
     logger as unknown as Parameters<typeof registerSettingsRoutes>[1],
   );
-  return { handlers };
+  return { handlers, bodySchemas };
 }
 
 /** Records what the handler answered with, so the test can assert on status AND body. */
@@ -399,5 +410,52 @@ describe('while settingsReadOnly is false', () => {
     );
     assert.equal(settingsResponse.calls[0].kind, 'ok');
     assert.equal(updateSettings.mock.calls.length, 1);
+  });
+});
+
+describe('PUT /settings with only one section', () => {
+  const { conversationRetentionDays, ...PRIVACY_BODY } = VALID_SETTINGS_BODY;
+  const key = `PUT ${API_PATHS.SETTINGS}`;
+
+  test('accepts each section on its own', () => {
+    const schema = captureRoutes().bodySchemas.get(key);
+    assert.ok(schema);
+    assert.deepEqual(schema.validate(PRIVACY_BODY), PRIVACY_BODY);
+    schema.validate({ conversationRetentionDays });
+    schema.validate(VALID_SETTINGS_BODY);
+  });
+
+  test('refuses an empty body, part of the privacy section and fractional days', () => {
+    const schema = captureRoutes().bodySchemas.get(key);
+    assert.ok(schema);
+    for (const body of [
+      {},
+      { privacyDefaultOn: true },
+      { privacyDefaultPerProvider: { p1: true } },
+    ]) {
+      assert.throws(() => schema.validate(body), /together/);
+    }
+    assert.throws(
+      () => schema.validate({ conversationRetentionDays: 7.5 }),
+      /whole number of days/,
+    );
+  });
+
+  test('answers with the full settings', async () => {
+    const { handlers } = captureRoutes();
+    const { assistantSettings, getOrCreateSettings, updateSettings } =
+      fakeAssistantSettings();
+    getOrCreateSettings.mockResolvedValue(VALID_SETTINGS_BODY);
+    const saved = { ...PRIVACY_BODY, privacyDefaultOn: true };
+    updateSettings.mockResolvedValue(saved);
+    const { calls, factory } = fakeResponse();
+
+    await handlers.get(key)?.(
+      { wazuh_ai_assistant: { assistantSettings } },
+      { body: saved },
+      factory,
+    );
+
+    assert.deepEqual(calls[0].body, { ...VALID_SETTINGS_BODY, ...saved });
   });
 });

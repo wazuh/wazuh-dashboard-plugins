@@ -322,27 +322,6 @@ function withProviderPrivacyOverride(
 }
 
 /**
- * Full PUT /settings payload from the last successful load plus the one slice a section's Save
- * button owns (the route requires the WHOLE settings shape on every PUT — see the doc comment on
- * the assistant-settings load effect below). One shared base means a future settings field gets
- * added here once instead of remembered per section handler (forgetting one would silently reset
- * that field on save).
- */
-function buildSettingsPayload(
-  base: AssistantSettings,
-  overrides: Partial<AssistantSettings>,
-): AssistantSettings {
-  return {
-    privacyDefaultOn: base.privacyDefaultOn,
-    privacyDefaultPerProvider: base.privacyDefaultPerProvider,
-    userCanOverride: base.userCanOverride,
-    fieldPolicy: base.fieldPolicy,
-    conversationRetentionDays: base.conversationRetentionDays,
-    ...overrides,
-  };
-}
-
-/**
  * The retention field's parse-and-validate step, kept as a pure function so both the field's own
  * blur check and the save handler ask the same question. Returns the day count, or `null` for
  * anything that is not a whole, non-negative number of days — including an EMPTY field, which is
@@ -683,10 +662,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   useLayoutEffect(() => {
     setBottomBarHost(document.getElementById('app-wrapper') ?? document.body);
   }, []);
-  // Kept alongside the drafts above so "Save" can PUT the full AssistantSettings body (the route
-  // requires all four attributes every time, server/routes/settings.ts's PUT validator) without
-  // this component needing to separately track `privacyDefaultPerProvider` (untouched by this UI —
-  // see the per-provider note in handleSubmit below).
+  // Last loaded or saved settings: the baseline the retention draft is compared against.
   const [loadedAssistantSettings, setLoadedAssistantSettings] =
     useState<AssistantSettings | null>(null);
 
@@ -810,11 +786,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     setRetentionSaveError(null);
     setIsSavingRetention(true);
     try {
-      const saved = await service.updateAssistantSettings(
-        buildSettingsPayload(loadedAssistantSettings, {
-          conversationRetentionDays: parsedRetention,
-        }),
-      );
+      const saved = await service.updateAssistantSettings({
+        conversationRetentionDays: parsedRetention,
+      });
       setLoadedAssistantSettings(saved);
       notifyAssistantSettingsChanged(saved);
       setRetentionInput(String(saved.conversationRetentionDays));
@@ -917,19 +891,17 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     setPrivacySaveError(null);
     setIsSavingPrivacy(true);
     try {
-      const saved = await service.updateAssistantSettings(
-        buildSettingsPayload(loadedAssistantSettings, {
-          privacyDefaultOn: privacyDraft.privacyDefaultOn,
-          userCanOverride: privacyDraft.userCanOverride,
-          privacyDefaultPerProvider:
-            privacyDraft.privacyDefaultPerProvider ?? {},
-          // Drop any blank rows a user added via "Add field" but never filled in.
-          // Strip the internal `_isNew` flag before sending — the server schema rejects unknown keys.
-          fieldPolicy: fieldPolicyDraft
-            .filter(entry => entry.field.trim().length > 0)
-            .map(({ _isNew: _removed, ...entry }) => entry),
-        }),
-      );
+      // Only the privacy fields: a stale retention here would overwrite another admin's change.
+      const saved = await service.updateAssistantSettings({
+        privacyDefaultOn: privacyDraft.privacyDefaultOn,
+        userCanOverride: privacyDraft.userCanOverride,
+        privacyDefaultPerProvider: privacyDraft.privacyDefaultPerProvider ?? {},
+        // Drop any blank rows a user added via "Add field" but never filled in.
+        // Strip the internal `_isNew` flag before sending — the server schema rejects unknown keys.
+        fieldPolicy: fieldPolicyDraft
+          .filter(entry => entry.field.trim().length > 0)
+          .map(({ _isNew: _removed, ...entry }) => entry),
+      });
       setLoadedAssistantSettings(saved);
       notifyAssistantSettingsChanged(saved);
       privacy.commit({
@@ -952,7 +924,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       // retention field while the privacy request is in flight, and a pre-await read would not see
       // that edit and would overwrite it.
       setRetentionInput(current =>
-        isRetentionDirty(current, saved.conversationRetentionDays)
+        isRetentionDirty(
+          current,
+          loadedAssistantSettings.conversationRetentionDays,
+        )
           ? current
           : String(saved.conversationRetentionDays),
       );
