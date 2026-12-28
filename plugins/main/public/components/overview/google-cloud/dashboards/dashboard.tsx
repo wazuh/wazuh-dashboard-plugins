@@ -7,6 +7,8 @@ import {
   WAZUH_SAMPLE_ALERTS_CATEGORY_SECURITY,
 } from '../../../../../common/constants';
 import { createDashboard } from '../../../common/dashboards';
+import { CLOUD_INTEGRATIONS } from '../../../common/ruleset-management/cloud-integrations';
+import { IntegrationEmptyState } from '../../../common/ruleset-management/integration-empty-state';
 
 export const DashboardGoogleCloud = createDashboard({
   DataSource: GoogleCloudDataSource,
@@ -18,4 +20,5 @@ export const DashboardGoogleCloud = createDashboard({
     },
   ],
   sampleDataWarningCategories: [WAZUH_SAMPLE_ALERTS_CATEGORY_SECURITY],
+  emptyState: <IntegrationEmptyState {...CLOUD_INTEGRATIONS['google-cloud']} />,
 });

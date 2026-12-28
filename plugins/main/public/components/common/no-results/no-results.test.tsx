@@ -134,6 +134,10 @@ describe('getModuleEmptyStateTexts', () => {
     'mitre-attack',
     'regulatory-compliance',
     'amazon-web-services',
+    'google-cloud',
+    'github',
+    'office365',
+    'microsoft-graph-api',
     'statistics',
   ])('keeps each paragraph of %s short enough to scan', appId => {
     getModuleEmptyStateTexts(appId)!.description.forEach(paragraph =>
@@ -150,6 +154,10 @@ describe('getModuleEmptyStateTexts', () => {
     'mitre-attack',
     'regulatory-compliance',
     'amazon-web-services',
+    'google-cloud',
+    'github',
+    'office365',
+    'microsoft-graph-api',
     'statistics',
   ])('leads %s with what to try', appId => {
     expect([getSearchHint(), getSearchOrTimeRangeHint()]).toContain(

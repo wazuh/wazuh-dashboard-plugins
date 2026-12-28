@@ -17,9 +17,9 @@
 
 ### Fixed
 
-| Issue                                                                 | Comment                                                                                                              |
-| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| [#9916](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9916) | Fixed the Amazon Web Services page not saying that the aws integration must be enabled before configuring the module |
+| Issue                                                                 | Comment                                                                                                                                                                   |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [#9916](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9916) | Fixed the Amazon Web Services, Google Cloud, GitHub, Office 365 and Microsoft Graph pages not saying that their integration must be enabled before configuring the module |
 
 ## Prior versions
 

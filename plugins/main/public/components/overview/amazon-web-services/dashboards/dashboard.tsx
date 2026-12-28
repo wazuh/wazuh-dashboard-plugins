@@ -10,7 +10,8 @@ import {
   WAZUH_SAMPLE_ALERTS_CATEGORY_SECURITY,
 } from '../../../../../common/constants';
 import { createDashboard } from '../../../common/dashboards';
-import { AwsEmptyState } from '../components/empty-state/aws-empty-state';
+import { CLOUD_INTEGRATIONS } from '../../../common/ruleset-management/cloud-integrations';
+import { IntegrationEmptyState } from '../../../common/ruleset-management/integration-empty-state';
 
 export const DashboardAWS = createDashboard({
   DataSource: AWSDataSource,
@@ -22,5 +23,7 @@ export const DashboardAWS = createDashboard({
     },
   ],
   sampleDataWarningCategories: [WAZUH_SAMPLE_ALERTS_CATEGORY_SECURITY],
-  emptyState: <AwsEmptyState />,
+  emptyState: (
+    <IntegrationEmptyState {...CLOUD_INTEGRATIONS['amazon-web-services']} />
+  ),
 });

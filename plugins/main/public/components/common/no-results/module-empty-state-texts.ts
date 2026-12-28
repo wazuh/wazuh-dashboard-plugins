@@ -1,4 +1,5 @@
 import { i18n } from '@osd/i18n';
+import { CLOUD_INTEGRATIONS } from '../ruleset-management/cloud-integrations';
 
 export interface ModuleEmptyStateTexts {
   /** What is empty. */
@@ -22,7 +23,8 @@ export const getSearchHint = () =>
     defaultMessage: 'Try changing the search.',
   });
 
-const cloudTexts = (): ModuleEmptyStateTexts => ({
+/** Text of a cloud module, whose findings need its integration enabled. */
+const cloudTexts = (integration: string) => (): ModuleEmptyStateTexts => ({
   title: i18n.translate('wazuh.cloudSecurity.emptyState.title', {
     defaultMessage: 'No findings found',
   }),
@@ -30,18 +32,8 @@ const cloudTexts = (): ModuleEmptyStateTexts => ({
     getSearchOrTimeRangeHint(),
     i18n.translate('wazuh.cloudSecurity.emptyState.description', {
       defaultMessage:
-        'Findings appear after the module is configured with the credentials of the service and its first collection runs.',
-    }),
-  ],
-});
-
-const awsTexts = (): ModuleEmptyStateTexts => ({
-  title: cloudTexts().title,
-  description: [
-    getSearchOrTimeRangeHint(),
-    i18n.translate('wazuh.amazonWebServices.emptyState.description', {
-      defaultMessage:
-        'Findings appear after the aws integration is enabled, the module is configured with the credentials of the service and its first collection runs.',
+        'Findings appear after the {integration} integration is enabled, the module is configured with the credentials of the service and its first collection runs.',
+      values: { integration },
     }),
   ],
 });
@@ -142,11 +134,15 @@ const MODULE_EMPTY_STATE_TEXTS: Record<string, () => ModuleEmptyStateTexts> = {
       }),
     ],
   }),
-  'amazon-web-services': awsTexts,
-  'google-cloud': cloudTexts,
-  github: cloudTexts,
-  office365: cloudTexts,
-  'microsoft-graph-api': cloudTexts,
+  'amazon-web-services': cloudTexts(
+    CLOUD_INTEGRATIONS['amazon-web-services'].integration,
+  ),
+  'google-cloud': cloudTexts(CLOUD_INTEGRATIONS['google-cloud'].integration),
+  github: cloudTexts(CLOUD_INTEGRATIONS.github.integration),
+  office365: cloudTexts(CLOUD_INTEGRATIONS.office365.integration),
+  'microsoft-graph-api': cloudTexts(
+    CLOUD_INTEGRATIONS['microsoft-graph-api'].integration,
+  ),
   statistics: () => ({
     title: i18n.translate('wazuh.statistics.emptyState.title', {
       defaultMessage: 'No statistics found',

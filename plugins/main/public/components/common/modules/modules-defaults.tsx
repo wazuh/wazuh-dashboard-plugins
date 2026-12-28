@@ -126,7 +126,8 @@ import {
 import { InventoryFIM } from '../../overview/fim';
 import { ButtonAboutFileIntegrityMonitoring } from '../../overview/fim/components/about/button-about-file-integrity-monitoring';
 import { FimEmptyState } from '../../overview/fim/components/empty-state/fim-empty-state';
-import { AwsEmptyState } from '../../overview/amazon-web-services/components/empty-state/aws-empty-state';
+import { CLOUD_INTEGRATIONS } from '../ruleset-management/cloud-integrations';
+import { IntegrationEmptyState } from '../ruleset-management/integration-empty-state';
 import { DockerEmptyState } from '../../overview/docker/components/empty-state';
 import { SCAInventory, SCADashboard } from '../../overview/sca';
 import { ButtonAboutConfigurationAssessment } from '../../overview/sca/components/about/button-about-configuration-assessment';
@@ -307,6 +308,11 @@ export const ModulesDefaults = {
           tableColumns: azureColumns,
           DataSource: AzureDataSource,
           categoriesSampleData: [WAZUH_SAMPLE_ALERTS_CATEGORY_SECURITY],
+          emptyState: (
+            <IntegrationEmptyState
+              {...CLOUD_INTEGRATIONS['microsoft-graph-api']}
+            />
+          ),
         }),
       ],
       availableFor: ['manager', 'agent'],
@@ -328,7 +334,11 @@ export const ModulesDefaults = {
           tableColumns: amazonWebServicesColumns,
           DataSource: AWSDataSource,
           categoriesSampleData: [WAZUH_SAMPLE_ALERTS_CATEGORY_SECURITY],
-          emptyState: <AwsEmptyState />,
+          emptyState: (
+            <IntegrationEmptyState
+              {...CLOUD_INTEGRATIONS['amazon-web-services']}
+            />
+          ),
         }),
       ],
       availableFor: ['manager', 'agent'],
@@ -350,6 +360,9 @@ export const ModulesDefaults = {
           tableColumns: googleCloudColumns,
           DataSource: GoogleCloudDataSource,
           categoriesSampleData: [WAZUH_SAMPLE_ALERTS_CATEGORY_SECURITY],
+          emptyState: (
+            <IntegrationEmptyState {...CLOUD_INTEGRATIONS['google-cloud']} />
+          ),
         }),
       ],
       availableFor: ['manager', 'agent'],
@@ -434,6 +447,9 @@ export const ModulesDefaults = {
           tableColumns: office365Columns,
           DataSource: Office365DataSource,
           categoriesSampleData: [WAZUH_SAMPLE_ALERTS_CATEGORY_SECURITY],
+          emptyState: (
+            <IntegrationEmptyState {...CLOUD_INTEGRATIONS.office365} />
+          ),
         }),
       ],
       availableFor: ['manager', 'agent'],
@@ -461,6 +477,7 @@ export const ModulesDefaults = {
           tableColumns: githubColumns,
           DataSource: GitHubDataSource,
           categoriesSampleData: [WAZUH_SAMPLE_ALERTS_CATEGORY_SECURITY],
+          emptyState: <IntegrationEmptyState {...CLOUD_INTEGRATIONS.github} />,
         }),
       ],
       availableFor: ['manager', 'agent'],

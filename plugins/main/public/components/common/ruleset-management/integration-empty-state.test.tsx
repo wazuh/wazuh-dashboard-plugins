@@ -1,26 +1,22 @@
 import '@testing-library/jest-dom';
 import React from 'react';
 import { render, screen } from '@testing-library/react';
-import { useIntegration } from '../../../../common/ruleset-management/use-integration';
-import { useRulesetManagementApplication } from '../../../../common/ruleset-management/ruleset-management-link';
-import { AwsEmptyState } from './aws-empty-state';
+import { useIntegration } from './use-integration';
+import { useRulesetManagementApplication } from './ruleset-management-link';
+import { IntegrationEmptyState } from './integration-empty-state';
+import { CLOUD_INTEGRATIONS } from './cloud-integrations';
 
-jest.mock('../../../../common/ruleset-management/use-integration', () => ({
+jest.mock('./use-integration', () => ({
   useIntegration: jest.fn(),
 }));
-jest.mock(
-  '../../../../common/ruleset-management/ruleset-management-link',
-  () => ({
-    ...jest.requireActual(
-      '../../../../common/ruleset-management/ruleset-management-link',
-    ),
-    useRulesetManagementApplication: jest.fn(),
-  }),
-);
-jest.mock('../../../../common/no-results/no-results', () => ({
+jest.mock('./ruleset-management-link', () => ({
+  ...jest.requireActual('./ruleset-management-link'),
+  useRulesetManagementApplication: jest.fn(),
+}));
+jest.mock('../no-results/no-results', () => ({
   DiscoverNoResults: () => <div>Default no results</div>,
 }));
-jest.mock('../../../../common/no-results/module-empty-state', () => ({
+jest.mock('../no-results/module-empty-state', () => ({
   ModuleEmptyStateList: ({ items }: { items: string[] }) => (
     <ol>
       {items.map(item => (
@@ -41,9 +37,10 @@ jest.mock('../../../../common/no-results/module-empty-state', () => ({
   ),
 }));
 
+const AWS = CLOUD_INTEGRATIONS['amazon-web-services'];
 const DISABLED = { id: 'aws-id', space: 'standard', enabled: false };
 
-describe('AwsEmptyState', () => {
+describe('IntegrationEmptyState', () => {
   beforeEach(() => {
     (useRulesetManagementApplication as jest.Mock).mockReturnValue({
       getUrlForApp: (id: string, { path }: { path: string }) =>
@@ -54,7 +51,7 @@ describe('AwsEmptyState', () => {
 
   it('tells to enable the integration when it is disabled, and links it', () => {
     (useIntegration as jest.Mock).mockReturnValue(DISABLED);
-    const { container } = render(<AwsEmptyState />);
+    const { container } = render(<IntegrationEmptyState {...AWS} />);
 
     expect(useIntegration).toHaveBeenCalledWith('aws');
     expect(container).toHaveTextContent('The aws integration is disabled');
@@ -69,10 +66,28 @@ describe('AwsEmptyState', () => {
     expect(screen.queryByText('Default no results')).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['google-cloud', 'gcp', 'Google Cloud'],
+    ['github', 'github', 'GitHub'],
+    ['office365', 'o365', 'Office 365'],
+    ['microsoft-graph-api', 'azure', 'Microsoft Graph'],
+  ] as const)('names the integration of %s', (appId, integration, service) => {
+    (useIntegration as jest.Mock).mockReturnValue(DISABLED);
+    const { container } = render(
+      <IntegrationEmptyState {...CLOUD_INTEGRATIONS[appId]} />,
+    );
+
+    expect(useIntegration).toHaveBeenCalledWith(integration);
+    expect(container).toHaveTextContent(
+      `The ${integration} integration is disabled`,
+    );
+    expect(container).toHaveTextContent(`${service} events are discarded`);
+  });
+
   it('has no link when Ruleset management is not available', () => {
     (useIntegration as jest.Mock).mockReturnValue(DISABLED);
     (useRulesetManagementApplication as jest.Mock).mockReturnValue(undefined);
-    const { container } = render(<AwsEmptyState />);
+    const { container } = render(<IntegrationEmptyState {...AWS} />);
 
     expect(container).toHaveTextContent('The aws integration is disabled');
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
@@ -83,7 +98,7 @@ describe('AwsEmptyState', () => {
     ['is loading or its state is unknown', undefined],
   ])('keeps the default prompt when the integration %s', (_, integration) => {
     (useIntegration as jest.Mock).mockReturnValue(integration);
-    render(<AwsEmptyState />);
+    render(<IntegrationEmptyState {...AWS} />);
 
     expect(screen.getByText('Default no results')).toBeInTheDocument();
   });

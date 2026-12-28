@@ -8,6 +8,8 @@ import {
 } from '../../../../../../common/constants';
 import { DOCS_PATHS } from '../../../../../../common/services/docs-paths';
 import { AboutFlyoutButton } from '../../../../common/flyouts/about-flyout-button';
+import { CLOUD_INTEGRATIONS } from '../../../../common/ruleset-management/cloud-integrations';
+import { IntegrationHowToStart } from '../../../../common/ruleset-management/integration-how-to-start';
 
 export const ButtonAboutMicrosoftGraphApi = () => (
   <AboutFlyoutButton
@@ -74,6 +76,7 @@ export const ButtonAboutMicrosoftGraphApi = () => (
               'Start with the Dashboard to see the activity of your Microsoft Graph services, then open the Findings tab to inspect the events.',
           })}
         </p>
+        <IntegrationHowToStart {...CLOUD_INTEGRATIONS['microsoft-graph-api']} />
         <p>
           {i18n.translate('wazuh.microsoftGraphApi.aboutFlyout.howToStart1', {
             defaultMessage:

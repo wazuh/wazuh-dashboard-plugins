@@ -8,6 +8,8 @@ import {
 } from '../../../../../../common/constants';
 import { DOCS_PATHS } from '../../../../../../common/services/docs-paths';
 import { AboutFlyoutButton } from '../../../../common/flyouts/about-flyout-button';
+import { CLOUD_INTEGRATIONS } from '../../../../common/ruleset-management/cloud-integrations';
+import { IntegrationHowToStart } from '../../../../common/ruleset-management/integration-how-to-start';
 
 export const ButtonAboutAmazonWebServices = () => (
   <AboutFlyoutButton
@@ -73,15 +75,7 @@ export const ButtonAboutAmazonWebServices = () => (
               'Start with the Dashboard to see the activity of your AWS services, then open the Findings tab to inspect the events.',
           })}
         </p>
-        <p>
-          {i18n.translate(
-            'wazuh.amazonWebServices.aboutFlyout.howToStartIntegration',
-            {
-              defaultMessage:
-                'Enable the aws integration in Ruleset management > Overview before you configure the module. While it is disabled, the AWS events are discarded and their logs are not collected again.',
-            },
-          )}
-        </p>
+        <IntegrationHowToStart {...CLOUD_INTEGRATIONS['amazon-web-services']} />
         <p>
           {i18n.translate('wazuh.amazonWebServices.aboutFlyout.howToStart1', {
             defaultMessage:
