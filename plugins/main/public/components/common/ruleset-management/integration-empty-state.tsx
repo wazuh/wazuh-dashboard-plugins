@@ -13,16 +13,17 @@ import {
 import { useIntegration } from './use-integration';
 
 /**
- * Empty state of the tabs of a cloud module. When its integration is disabled, no change of the
- * search can bring findings, so it tells to enable it instead of the usual hint. Otherwise it is the
- * default no results prompt of the module, which mentions the integration only when its state is
- * not known.
+ * Empty state of the tabs of a cloud module. When its integration is disabled, no new finding
+ * can arrive, so it tells to enable it before the usual hint, which still applies to the findings
+ * received earlier. Otherwise it is the default no results prompt of the module, which mentions the
+ * integration only when its state is not known.
  */
 export const IntegrationEmptyState = ({
   integration: title,
   service,
+  titlePrefix,
 }: CloudIntegration) => {
-  const integration = useIntegration(title);
+  const integration = useIntegration(title, titlePrefix);
   const rulesetManagement = useRulesetManagementApplication();
 
   if (!integration) {
@@ -48,8 +49,6 @@ export const IntegrationEmptyState = ({
     <ModuleEmptyState
       testSubj='Integration'
       iconType='alert'
-      /* The integration is the same for all the agents: unpinning one changes nothing. */
-      allowUnpinAgent={false}
       title={i18n.translate('wazuh.cloudSecurity.integrationEmptyState.title', {
         defaultMessage: 'The {integration} integration is disabled',
         values: { integration: title },
@@ -107,6 +106,15 @@ export const IntegrationEmptyState = ({
           ),
         ]}
       />
+      <p>
+        {i18n.translate(
+          'wazuh.cloudSecurity.integrationEmptyState.earlierFindings',
+          {
+            defaultMessage:
+              'To see findings received before it was disabled, try changing the search or time range.',
+          },
+        )}
+      </p>
     </ModuleEmptyState>
   );
 };

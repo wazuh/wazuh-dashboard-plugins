@@ -216,8 +216,16 @@ describe('fetchIntegrationsCount', () => {
 });
 
 describe('fetchIntegrationByTitle', () => {
-  const hit = (id: string, space: string, enabled: boolean) => ({
-    _source: { document: { id, enabled }, space: { name: space } },
+  const hit = (
+    id: string | undefined,
+    space: string,
+    enabled?: boolean,
+    title = 'aws',
+  ) => ({
+    _source: {
+      document: { id, enabled, metadata: { title } },
+      space: { name: space },
+    },
   });
   const mockHits = (...hits: unknown[]) => {
     const post = jest.fn().mockResolvedValue(ok({ hits: { hits } }));
@@ -252,6 +260,65 @@ describe('fetchIntegrationByTitle', () => {
       id: '2',
       space: 'custom',
       enabled: true,
+    });
+  });
+
+  it('returns the one of the standard space when both are disabled', async () => {
+    mockHits(hit('2', 'custom', false), hit('1', 'standard', false));
+
+    expect(await fetchIntegrationByTitle('aws')).toEqual({
+      id: '1',
+      space: 'standard',
+      enabled: false,
+    });
+  });
+
+  it.each([
+    ['enabled', hit('1', 'standard')],
+    ['id', hit(undefined, 'standard', false)],
+  ])('returns nothing when the document has no %s', async (_, incomplete) => {
+    mockHits(incomplete);
+
+    expect(await fetchIntegrationByTitle('aws')).toBeUndefined();
+  });
+
+  describe('with a title prefix', () => {
+    it('searches the integrations whose title starts like that', async () => {
+      const post = mockHits(
+        hit('2', 'standard', false, 'aws-fargate'),
+        hit('1', 'standard', false),
+      );
+
+      expect(await fetchIntegrationByTitle('aws', 'aws')).toEqual({
+        id: '1',
+        space: 'standard',
+        enabled: false,
+      });
+      expect(
+        JSON.parse(post.mock.calls[0][1].body).query.bool.filter,
+      ).toContainEqual({ prefix: { 'document.metadata.title': 'aws' } });
+    });
+
+    it('returns nothing when only another one is enabled', async () => {
+      mockHits(
+        hit('1', 'standard', false),
+        hit('2', 'standard', true, 'aws-fargate'),
+      );
+
+      expect(await fetchIntegrationByTitle('aws', 'aws')).toBeUndefined();
+    });
+
+    it('returns the one with the title when it is enabled', async () => {
+      mockHits(
+        hit('2', 'standard', true, 'aws-fargate'),
+        hit('1', 'standard', true),
+      );
+
+      expect(await fetchIntegrationByTitle('aws', 'aws')).toEqual({
+        id: '1',
+        space: 'standard',
+        enabled: true,
+      });
     });
   });
 

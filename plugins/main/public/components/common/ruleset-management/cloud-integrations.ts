@@ -3,6 +3,11 @@ export interface CloudIntegration {
   integration: string;
   /** Name of the service, or its short form, as the texts of its page call it. */
   service: string;
+  /**
+   * Start of the titles of the integrations whose findings the page shows, when there are more than
+   * the main one.
+   */
+  titlePrefix?: string;
 }
 
 /**
@@ -10,7 +15,11 @@ export interface CloudIntegration {
  * by default, and the events are discarded until they are enabled.
  */
 export const CLOUD_INTEGRATIONS = {
-  'amazon-web-services': { integration: 'aws', service: 'AWS' },
+  'amazon-web-services': {
+    integration: 'aws',
+    service: 'AWS',
+    titlePrefix: 'aws',
+  },
   'google-cloud': { integration: 'gcp', service: 'Google Cloud' },
   github: { integration: 'github', service: 'GitHub' },
   office365: { integration: 'o365', service: 'Office 365' },

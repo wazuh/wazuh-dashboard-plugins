@@ -200,15 +200,25 @@ export interface IntegrationSummary {
 }
 
 /**
- * The integration with that title, `undefined` when there is none. An integration can be in both
- * spaces: the enabled one is returned first, as it is enough to process the events.
+ * The integration with that title, `undefined` when there is none or its state is incomplete. An
+ * integration can be in both spaces: the enabled one is returned first, as it is enough to process
+ * the events, and then the one of the standard space.
+ *
+ * `titlePrefix` also reads the integrations whose title starts like that. When one of them is
+ * enabled and the one with the title is not, some of the events are processed, so the result is
+ * `undefined` too.
  */
 export async function fetchIntegrationByTitle(
   title: string,
+  titlePrefix?: string,
 ): Promise<IntegrationSummary | undefined> {
   type IntegrationHit = {
     _source?: {
-      document?: { id?: string; enabled?: boolean };
+      document?: {
+        id?: string;
+        enabled?: boolean;
+        metadata?: { title?: string };
+      };
       space?: { name?: string };
     };
   };
@@ -217,12 +227,19 @@ export async function fetchIntegrationByTitle(
     {
       body: JSON.stringify({
         size: MAX_INTEGRATIONS,
-        _source: ['document.id', 'document.enabled', 'space.name'],
+        _source: [
+          'document.id',
+          'document.enabled',
+          'document.metadata.title',
+          'space.name',
+        ],
         query: {
           bool: {
             filter: [
               { terms: { 'space.name': CONTENT_SPACES } },
-              { term: { 'document.metadata.title': title } },
+              titlePrefix
+                ? { prefix: { 'document.metadata.title': titlePrefix } }
+                : { term: { 'document.metadata.title': title } },
             ],
           },
         },
@@ -232,14 +249,27 @@ export async function fetchIntegrationByTitle(
   if (!envelope?.ok) {
     throwIfCapabilityAbsent(envelope?.error);
   }
-  const integrations = (envelope.response?.hits?.hits ?? []).map(
-    ({ _source }) => ({
-      id: _source?.document?.id ?? '',
-      space: _source?.space?.name ?? '',
-      enabled: _source?.document?.enabled === true,
-    }),
+  const found = (envelope.response?.hits?.hits ?? []).map(({ _source }) => ({
+    title: _source?.document?.metadata?.title,
+    id: _source?.document?.id,
+    space: _source?.space?.name,
+    enabled: _source?.document?.enabled,
+  }));
+  const integrations = found.flatMap(
+    ({ title: itsTitle, id, space, enabled }) =>
+      itsTitle === title && id && space && typeof enabled === 'boolean'
+        ? [{ id, space, enabled }]
+        : [],
   );
-  return integrations.find(({ enabled }) => enabled) ?? integrations[0];
+  const enabledIntegration = integrations.find(({ enabled }) => enabled);
+  if (!enabledIntegration && found.some(({ enabled }) => enabled)) {
+    return undefined;
+  }
+  return (
+    enabledIntegration ??
+    integrations.find(({ space }) => space === 'standard') ??
+    integrations[0]
+  );
 }
 
 export async function fetchDetectorsCount(): Promise<number> {

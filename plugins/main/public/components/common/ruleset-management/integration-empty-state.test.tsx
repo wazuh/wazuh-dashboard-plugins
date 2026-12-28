@@ -30,10 +30,9 @@ jest.mock('../no-results/module-empty-state', () => ({
     title,
     hint,
     actions,
-    allowUnpinAgent,
     children,
   }: Record<string, React.ReactNode>) => (
-    <div data-test-subj='prompt' data-unpin={String(allowUnpinAgent)}>
+    <div data-test-subj='prompt'>
       {title} {hint} {actions} {children}
     </div>
   ),
@@ -55,7 +54,7 @@ describe('IntegrationEmptyState', () => {
     (useIntegration as jest.Mock).mockReturnValue(DISABLED);
     const { container } = render(<IntegrationEmptyState {...AWS} />);
 
-    expect(useIntegration).toHaveBeenCalledWith('aws');
+    expect(useIntegration).toHaveBeenCalledWith('aws', 'aws');
     expect(container).toHaveTextContent('The aws integration is disabled');
     expect(container).toHaveTextContent('AWS events are discarded');
     expect(
@@ -64,7 +63,9 @@ describe('IntegrationEmptyState', () => {
       'href',
       '/app/sa-integrations#/integrations/aws-id?space=standard',
     );
-    expect(container.querySelector('[data-unpin="false"]')).toBeInTheDocument();
+    expect(container).toHaveTextContent(
+      'To see findings received before it was disabled, try changing the search or time range.',
+    );
     expect(screen.queryByText('Default no results')).not.toBeInTheDocument();
   });
 
@@ -79,7 +80,7 @@ describe('IntegrationEmptyState', () => {
       <IntegrationEmptyState {...CLOUD_INTEGRATIONS[appId]} />,
     );
 
-    expect(useIntegration).toHaveBeenCalledWith(integration);
+    expect(useIntegration).toHaveBeenCalledWith(integration, undefined);
     expect(container).toHaveTextContent(
       `The ${integration} integration is disabled`,
     );
