@@ -5,6 +5,7 @@ import { I18nProvider } from '@osd/i18n/react';
 import { getAgentReportedConfiguration } from '../../../../../controllers/management/components/management/configuration/utils/agent-config-service';
 import { BehaviorSubject } from 'rxjs';
 import { getCore } from '../../../../../kibana-services';
+import { useIntegration } from '../../../../common/ruleset-management/use-integration';
 import { DockerEmptyStateView } from './docker-empty-state';
 
 jest.mock(
@@ -12,6 +13,17 @@ jest.mock(
   () => ({
     getAgentReportedConfiguration: jest.fn(),
     clearAgentReportedConfigurationCache: jest.fn(),
+  }),
+);
+jest.mock('../../../../common/ruleset-management/use-integration', () => ({
+  useIntegration: jest.fn(),
+}));
+jest.mock(
+  '../../../../../controllers/management/components/management/configuration/agent-configuration-source',
+  () => ({
+    EditGroupConfigurationShortcuts: ({ groups }: { groups: string[] }) => (
+      <div>Edit group configuration: {groups.join(', ')}</div>
+    ),
   }),
 );
 jest.mock('../../../../../kibana-services', () => ({
@@ -40,12 +52,13 @@ const onUnpinAgent = jest.fn();
 const renderView = (
   dataStatus: 'loading' | 'received' | 'never-received' | 'error',
   agentId?: string,
+  group?: string[],
 ) =>
   render(
     <I18nProvider>
       <DockerEmptyStateView
         dataStatus={dataStatus}
-        agent={{ id: agentId }}
+        agent={{ id: agentId, group }}
         onUnpinAgent={onUnpinAgent}
       />
     </I18nProvider>,
@@ -55,6 +68,8 @@ describe('DockerEmptyStateView', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockRegisteredApps([]);
+    /* The state of the integration is not known. */
+    (useIntegration as jest.Mock).mockReturnValue(undefined);
   });
 
   it('explains how to set up Docker monitoring when no finding has ever arrived', () => {
@@ -223,5 +238,159 @@ describe('DockerEmptyStateView', () => {
         "The configuration of this endpoint couldn't be loaded.",
       ),
     ).toBeInTheDocument();
+  });
+
+  describe('when the integration is disabled', () => {
+    beforeEach(() => {
+      mockRegisteredApps(['sa-integrations']);
+      (useIntegration as jest.Mock).mockReturnValue({
+        id: 'docker-id',
+        space: 'standard',
+        enabled: false,
+      });
+    });
+
+    it.each(['never-received', 'received', 'error'] as const)(
+      'keeps the search prompt with the notes of the other modules when the data status is %s',
+      dataStatus => {
+        renderView(dataStatus);
+
+        expect(useIntegration).toHaveBeenCalledWith('docker', undefined);
+        expect(
+          screen.getByText('No Docker findings found'),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByText('Try changing the search or time range.'),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByText(
+            'The docker integration is disabled, so Docker events are discarded unless another integration processes them.',
+          ),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByText(
+            'Findings from integrations with other names appear in Threat Hunting.',
+          ),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByRole('link', { name: 'Open the docker integration' }),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByRole('link', {
+            name: /How to monitor Docker environments/,
+          }),
+        ).toBeInTheDocument();
+        expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+      },
+    );
+
+    it('adds the listener of the pinned agent and unpins it', async () => {
+      getReport.mockResolvedValue({ content: {}, modules: [] });
+      renderView('never-received', '001', ['default']);
+
+      expect(
+        await screen.findByText('Edit group configuration: default'),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/The docker integration is disabled/),
+      ).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Unpin agent' }));
+      expect(onUnpinAgent).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('when the integration is enabled', () => {
+    beforeEach(() => {
+      mockRegisteredApps(['sa-integrations']);
+      (useIntegration as jest.Mock).mockReturnValue({
+        id: 'docker-id',
+        space: 'standard',
+        enabled: true,
+      });
+    });
+
+    it('asks only for the listener and says that a change takes a few minutes', () => {
+      renderView('never-received');
+
+      expect(
+        screen.getByText(
+          /To start monitoring, enable the Docker listener on the agent/,
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+      expect(
+        screen.getByText(/Changes can take a few minutes to apply/),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('link', { name: 'Ruleset management > Overview' }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('does not ask to check it when the pinned agent has the listener enabled', async () => {
+      getReport.mockResolvedValue({
+        content: { 'docker-listener': { disabled: 'no' } },
+        modules: ['docker-listener'],
+      });
+      renderView('never-received', '003');
+
+      expect(
+        await screen.findByText("Docker findings haven't arrived yet"),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/Changes can take a few minutes to apply/),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(/Check that the Docker integration is enabled/),
+      ).not.toBeInTheDocument();
+    });
+
+    it('keeps the search hint when findings exist', () => {
+      renderView('received');
+
+      expect(screen.getByText('No Docker findings found')).toBeInTheDocument();
+      expect(
+        screen.queryByText(/Changes can take a few minutes/),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  describe('configuration of the groups of the pinned agent', () => {
+    it.each([
+      ['has no listener', {}],
+      ['has it disabled', { 'docker-listener': { disabled: 'yes' } }],
+    ])('is linked when the agent %s', async (_, content) => {
+      getReport.mockResolvedValue({ content, modules: [] });
+      renderView('never-received', '001', ['default', 'web']);
+
+      expect(
+        await screen.findByText('Edit group configuration: default, web'),
+      ).toBeInTheDocument();
+    });
+
+    it('is not linked when the agent has no groups', async () => {
+      getReport.mockResolvedValue({ content: {}, modules: [] });
+      renderView('never-received', '001');
+
+      expect(
+        await screen.findByText(
+          'This endpoint has no Docker listener in its configuration.',
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(/Edit group configuration/),
+      ).not.toBeInTheDocument();
+    });
+
+    it('is not linked when the listener is enabled or not known', async () => {
+      getReport.mockResolvedValue(null);
+      renderView('received', '001', ['default']);
+
+      expect(
+        await screen.findByText(/hasn't reported its configuration/),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(/Edit group configuration/),
+      ).not.toBeInTheDocument();
+    });
   });
 });

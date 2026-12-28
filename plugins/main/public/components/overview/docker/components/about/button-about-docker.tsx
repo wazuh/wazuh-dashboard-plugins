@@ -7,6 +7,8 @@ import {
 } from '../../../../../../common/constants';
 import { DOCS_PATHS } from '../../../../../../common/services/docs-paths';
 import { AboutFlyoutButton } from '../../../../common/flyouts/about-flyout-button';
+import { CLOUD_INTEGRATIONS } from '../../../../common/ruleset-management/cloud-integrations';
+import { IntegrationHowToStart } from '../../../../common/ruleset-management/integration-how-to-start';
 
 export const ButtonAboutDocker = () => (
   <AboutFlyoutButton
@@ -71,6 +73,7 @@ export const ButtonAboutDocker = () => (
               'Start with the Dashboard to see the activity of your containers, then open the Findings tab to inspect the events.',
           })}
         </p>
+        <IntegrationHowToStart {...CLOUD_INTEGRATIONS.docker} />
         <p>
           {i18n.translate('wazuh.docker.aboutFlyout.howToStart1', {
             defaultMessage:
