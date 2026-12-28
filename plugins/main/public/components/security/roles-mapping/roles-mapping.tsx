@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   EuiPageContent,
   EuiPageContentHeader,
@@ -38,10 +38,18 @@ export const RolesMapping = withUserAuthorizationPrompt([
   const [isEditingRule, setIsEditingRule] = useState(false);
   const [isCreatingRule, setIsCreatingRule] = useState(false);
   const [selectedRule, setSelectedRule] = useState({});
-  const [rolesEquivalences, setRolesEquivalences] = useState({});
   const [rolesLoading, roles, rolesError] = useApiService<Role[]>(
     RolesServices.GetRoles,
     {},
+  );
+  // Derived while rendering: the flyout needs the names as soon as roles load
+  const rolesEquivalences = useMemo(
+    () =>
+      (roles || []).reduce(
+        (rolesObj, role) => ({ ...rolesObj, [role.id]: role.name }),
+        {},
+      ),
+    [roles],
   );
   const [internalUsers, setInternalUsers] = useState([]);
   const [userFields, setUserFields] = useState<string[]>([]);
@@ -96,13 +104,6 @@ export const RolesMapping = withUserAuthorizationPrompt([
   }, []);
 
   useEffect(() => {
-    if (!rolesLoading && (roles || [])) {
-      const _rolesObject = (roles || []).reduce(
-        (rolesObj, role) => ({ ...rolesObj, [role.id]: role.name }),
-        {},
-      );
-      setRolesEquivalences(_rolesObject);
-    }
     if (rolesError) {
       ErrorHandler.handle(
         i18n.translate('wazuh.security.rolesMapping.loadRolesError', {
@@ -209,6 +210,8 @@ export const RolesMapping = withUserAuthorizationPrompt([
   if (isCreatingRule || isLinkedCreation) {
     createFlyout = (
       <RolesMappingCreate
+        // The rule editor reads the preselected user only on mount
+        key={userName}
         closeFlyout={closeCreatingFlyout}
         rolesEquivalences={rolesEquivalences}
         roles={roles}
