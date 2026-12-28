@@ -68,10 +68,14 @@ function fakeIsmProvider(
   stored:
     | Pick<AssistantSettingsAttributes, 'conversationRetentionDays'>
     | undefined,
-): AssistantSettingsProvider<'conversationRetentionDays'> {
+): AssistantSettingsProvider<'conversationRetentionDays'> & {
+  updateCalls: unknown[];
+} {
+  const updateCalls: unknown[] = [];
   return {
     fields: ['conversationRetentionDays'],
     defaults: ISM_DEFAULTS,
+    updateCalls,
     getSettings() {
       return Promise.resolve(stored);
     },
@@ -79,6 +83,7 @@ function fakeIsmProvider(
       return Promise.resolve(ISM_DEFAULTS);
     },
     updateSettings(_context, attributes) {
+      updateCalls.push(attributes);
       // Simulate a provider that reports back something other than a plain echo.
       return Promise.resolve({
         conversationRetentionDays: attributes.conversationRetentionDays,
@@ -163,4 +168,42 @@ test('updateSettings: routes only each provider its own fields, and merges the r
     userCanOverride: true,
     fieldPolicy: [],
   });
+});
+
+test('updateSettings: only calls the providers whose fields are sent', async () => {
+  const manager = new AssistantSettingsManager();
+  const indexProvider = fakeIndexProvider(undefined);
+  const ismProvider = fakeIsmProvider(undefined);
+  manager.registerProvider(indexProvider);
+  manager.registerProvider(ismProvider);
+
+  assert.deepEqual(
+    await manager.updateSettings(noContext, INDEX_DEFAULTS),
+    INDEX_DEFAULTS,
+  );
+  assert.equal(indexProvider.updateCalls.length, 1);
+  assert.equal(ismProvider.updateCalls.length, 0);
+
+  assert.deepEqual(
+    await manager.updateSettings(noContext, { conversationRetentionDays: 30 }),
+    { conversationRetentionDays: 30 },
+  );
+  assert.equal(indexProvider.updateCalls.length, 1);
+  assert.equal(ismProvider.updateCalls.length, 1);
+});
+
+test('updateSettings: a failed provider stops the ones after it', async () => {
+  const manager = new AssistantSettingsManager();
+  const indexProvider = fakeIndexProvider(undefined);
+  manager.registerProvider({
+    ...fakeIsmProvider(undefined),
+    updateSettings: () => Promise.reject(new Error('denied')),
+  });
+  manager.registerProvider(indexProvider);
+
+  await assert.rejects(
+    manager.updateSettings(noContext, COMBINED_DEFAULTS),
+    /denied/,
+  );
+  assert.equal(indexProvider.updateCalls.length, 0);
 });

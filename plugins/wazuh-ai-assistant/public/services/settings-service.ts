@@ -77,8 +77,8 @@ export interface FieldPolicyEntry {
 
 /**
  * Public-side mirror of server/settings/types.ts's `AssistantSettingsAttributes` (a server/ type,
- * out of scope to import here) — this is the exact GET/PUT body shape of `API_PATHS.SETTINGS`
- * (server/routes/settings.ts).
+ * out of scope to import here) — this is the GET body shape of `API_PATHS.SETTINGS`
+ * (server/routes/settings.ts); a PUT may send one section only.
  */
 export interface AssistantSettings {
   privacyDefaultOn: boolean;
@@ -169,8 +169,9 @@ export class SettingsService {
     return this.http.get<AssistantSettings>(API_PATHS.SETTINGS);
   }
 
+  /** Each section sends only its own fields; the response is always the full settings. */
   updateAssistantSettings(
-    settings: AssistantSettings,
+    settings: Partial<AssistantSettings>,
   ): Promise<AssistantSettings> {
     return this.http.put<AssistantSettings>(API_PATHS.SETTINGS, {
       body: JSON.stringify(settings),

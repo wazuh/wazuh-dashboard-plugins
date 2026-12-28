@@ -20,7 +20,7 @@ export interface AssistantSettingsAttributes {
 /**
  * One backend for a subset of `AssistantSettingsAttributes`. `AssistantSettingsManager` holds a
  * list of these, registered once at plugin start, and fans a `getSettings`/`updateSettings` call
- * for the FULL settings object out to whichever provider owns each field — no other code needs to
+ * out to whichever provider owns each field — no other code needs to
  * know that some settings live in an index document and others in an ISM policy.
  *
  * `fields` is what lets the manager do that fan-out generically instead of hardcoding which keys
