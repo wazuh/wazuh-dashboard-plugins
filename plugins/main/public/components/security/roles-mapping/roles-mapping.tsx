@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   EuiPageContent,
   EuiPageContentHeader,
@@ -19,12 +19,17 @@ import { Role } from '../roles/types/role.type';
 import RolesServices from '../roles/services';
 import RulesServices from '../rules/services';
 import { useSelector } from 'react-redux';
+import { useRouterSearch } from '../../common/hooks/use-router-search';
+import { useUserPermissionsRequirements } from '../../common/hooks/useUserPermissions';
+import NavigationService from '../../../react-services/navigation-service';
 import { getWazuhCorePlugin } from '../../../kibana-services';
 import { UI_LOGGER_LEVELS } from '../../../../common/constants';
 import { UI_ERROR_SEVERITIES } from '../../../react-services/error-orchestrator/types';
 import { getErrorOrchestrator } from '../../../react-services/common-services';
 import { withUserAuthorizationPrompt } from '../../common/hocs';
 import { WzButtonPermissions } from '../../common/permissions/button';
+
+const CREATE_PERMISSIONS = [{ action: 'security:create', resource: '*:*:*' }];
 
 export const RolesMapping = withUserAuthorizationPrompt([
   { action: 'security:read', resource: 'role:id:*' },
@@ -33,10 +38,18 @@ export const RolesMapping = withUserAuthorizationPrompt([
   const [isEditingRule, setIsEditingRule] = useState(false);
   const [isCreatingRule, setIsCreatingRule] = useState(false);
   const [selectedRule, setSelectedRule] = useState({});
-  const [rolesEquivalences, setRolesEquivalences] = useState({});
   const [rolesLoading, roles, rolesError] = useApiService<Role[]>(
     RolesServices.GetRoles,
     {},
+  );
+  // Derived while rendering: the flyout needs the names as soon as roles load
+  const rolesEquivalences = useMemo(
+    () =>
+      (roles || []).reduce(
+        (rolesObj, role) => ({ ...rolesObj, [role.id]: role.name }),
+        {},
+      ),
+    [roles],
   );
   const [internalUsers, setInternalUsers] = useState([]);
   const [userFields, setUserFields] = useState<string[]>([]);
@@ -74,18 +87,23 @@ export const RolesMapping = withUserAuthorizationPrompt([
     direction: 'asc',
   });
 
+  // Deep link (`&userName=`): open the create flyout with that internal user
+  // selected. The value comes from the URL: nothing is saved without the
+  // administrator, and `r'...'` is rejected because the Server API reads it as a
+  // regular expression.
+  const { userName: urlUserName } = useRouterSearch();
+  const userName = /^r'.*'$/s.test(urlUserName) ? undefined : urlUserName;
+  const [missingCreatePermissions] =
+    useUserPermissionsRequirements(CREATE_PERMISSIONS);
+  const isLinkedCreation = Boolean(
+    userName && currentPlatform && !rolesLoading && !missingCreatePermissions,
+  );
+
   useEffect(() => {
-    initData();
+    getData();
   }, []);
 
   useEffect(() => {
-    if (!rolesLoading && (roles || [])) {
-      const _rolesObject = (roles || []).reduce(
-        (rolesObj, role) => ({ ...rolesObj, [role.id]: role.name }),
-        {},
-      );
-      setRolesEquivalences(_rolesObject);
-    }
     if (rolesError) {
       ErrorHandler.handle(
         i18n.translate('wazuh.security.rolesMapping.loadRolesError', {
@@ -128,6 +146,12 @@ export const RolesMapping = withUserAuthorizationPrompt([
   };
 
   useEffect(() => {
+    if (currentPlatform) {
+      getInternalUsers();
+    }
+  }, [currentPlatform]);
+
+  useEffect(() => {
     getWazuhCorePlugin()
       .dashboardSecurity.fetchAuthContextFields()
       .then(setUserFields)
@@ -146,13 +170,6 @@ export const RolesMapping = withUserAuthorizationPrompt([
       });
   }, []);
 
-  const initData = async () => {
-    await getData();
-    if (currentPlatform) {
-      await getInternalUsers();
-    }
-  };
-
   const closeEditingFlyout = needRefresh => {
     if (needRefresh) {
       refreshCurrentPage();
@@ -165,6 +182,13 @@ export const RolesMapping = withUserAuthorizationPrompt([
       refreshCurrentPage();
     }
     setIsCreatingRule(false);
+    if (urlUserName !== undefined) {
+      // So that closing it does not reopen it, also after a refresh
+      NavigationService.getInstance().updateAndNavigateSearchParams(
+        { userName: null },
+        { replace: true },
+      );
+    }
   };
 
   let editFlyout;
@@ -183,9 +207,11 @@ export const RolesMapping = withUserAuthorizationPrompt([
     );
   }
   let createFlyout;
-  if (isCreatingRule) {
+  if (isCreatingRule || isLinkedCreation) {
     createFlyout = (
       <RolesMappingCreate
+        // The rule editor reads the preselected user only on mount
+        key={userName}
         closeFlyout={closeCreatingFlyout}
         rolesEquivalences={rolesEquivalences}
         roles={roles}
@@ -193,6 +219,7 @@ export const RolesMapping = withUserAuthorizationPrompt([
         onSave={async () => await refreshCurrentPage()}
         currentPlatform={currentPlatform}
         userFields={userFields}
+        userName={userName}
       />
     );
   }
@@ -222,7 +249,7 @@ export const RolesMapping = withUserAuthorizationPrompt([
             <div>
               <WzButtonPermissions
                 buttonType='default'
-                permissions={[{ action: 'security:create', resource: '*:*:*' }]}
+                permissions={CREATE_PERMISSIONS}
                 onClick={() => {
                   setIsCreatingRule(true);
                 }}
@@ -231,10 +258,11 @@ export const RolesMapping = withUserAuthorizationPrompt([
                   defaultMessage: 'Create Role mapping',
                 })}
               </WzButtonPermissions>
-              {createFlyout}
               {editFlyout}
             </div>
           )}
+          {/* Outside the loading check: reloading must not reset the flyout */}
+          {createFlyout}
         </EuiPageContentHeaderSection>
       </EuiPageContentHeader>
       <EuiPageContentBody>

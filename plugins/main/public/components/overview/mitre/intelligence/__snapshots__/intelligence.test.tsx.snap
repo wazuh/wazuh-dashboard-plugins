@@ -25,6 +25,9 @@ exports[`Module Mitre Att&ck intelligence container should render permissions pr
     <div
       class="euiText euiText--medium"
     >
+      <p>
+        Your account may have no Wazuh role: an administrator assigns it in Server management &gt; API access control &gt; Roles mapping.
+      </p>
       <div>
         This section requires the permission:
         <div>
