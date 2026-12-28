@@ -36,6 +36,12 @@ export const WzEmptyPromptNoPermissions = withErrorBoundary(
         }
         body={
           <Fragment>
+            <p>
+              {i18n.translate('wazuh.common.permissionsPrompt.noRoleHint', {
+                defaultMessage:
+                  'Your account may have no Wazuh role: an administrator assigns it in Server management > API access control > Roles mapping.',
+              })}
+            </p>
             {permissions && (
               <div>
                 {i18n.translate(

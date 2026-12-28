@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   EuiTitle,
   EuiFlyout,
@@ -20,7 +20,10 @@ import { ErrorHandler } from '../../../../react-services/error-handler';
 import { RuleEditor } from './rule-editor';
 import RulesServices from '../../rules/services';
 import RolesServices from '../../roles/services';
-import { UI_LOGGER_LEVELS } from '../../../../../common/constants';
+import {
+  UI_LOGGER_LEVELS,
+  WAZUH_SECURITY_PLUGIN_OPENSEARCH_DASHBOARDS_SECURITY,
+} from '../../../../../common/constants';
 import { UI_ERROR_SEVERITIES } from '../../../../react-services/error-orchestrator/types';
 import { getErrorOrchestrator } from '../../../../react-services/common-services';
 import { WzFlyout } from '../../../common/flyouts';
@@ -33,7 +36,16 @@ export const RolesMappingCreate = ({
   onSave,
   currentPlatform,
   userFields,
+  userName = undefined,
 }) => {
+  // The preselected user may not be in the list (yet, or it failed to load)
+  const users = useMemo(
+    () =>
+      !userName || internalUsers.some(({ user }) => user === userName)
+        ? internalUsers
+        : [...internalUsers, { user: userName }],
+    [internalUsers, userName],
+  );
   const [selectedRoles, setSelectedRoles] = useState<any[]>([]);
   const [ruleName, setRuleName] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -43,7 +55,7 @@ export const RolesMappingCreate = ({
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
   const getRolesList = () => {
-    const list = roles.map(item => {
+    const list = (roles || []).map(item => {
       return { label: rolesEquivalences[item.id], id: item.id };
     });
     return list;
@@ -227,10 +239,23 @@ export const RolesMappingCreate = ({
                       ]
                     : []),
                 ]}
-                initialRule={false}
+                initialRule={
+                  !!userName && {
+                    OR: [
+                      {
+                        FIND: {
+                          [currentPlatform ===
+                          WAZUH_SECURITY_PLUGIN_OPENSEARCH_DASHBOARDS_SECURITY
+                            ? 'user_name'
+                            : 'username']: userName,
+                        },
+                      },
+                    ],
+                  }
+                }
                 isReserved={false}
                 isLoading={isLoading}
-                internalUsers={internalUsers}
+                internalUsers={users}
                 currentPlatform={currentPlatform}
                 userFields={userFields}
                 onFormChange={hasChange => {

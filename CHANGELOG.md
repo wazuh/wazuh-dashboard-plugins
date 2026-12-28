@@ -2,13 +2,15 @@
 
 ### Added
 
-| Issue | Comment |
-| ----- | ------- |
+| Issue                                                                        | Comment                                                                                        |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| [#902](https://github.com/wazuh/wazuh-security-dashboards-plugin/issues/902) | Open the Create role mapping flyout with an internal user selected from a link with `userName` |
 
 ### Changed
 
-| Issue | Comment |
-| ----- | ------- |
+| Issue                                                                        | Comment                                                                                                             |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| [#902](https://github.com/wazuh/wazuh-security-dashboards-plugin/issues/902) | Say in the missing permissions prompt that the account may have no Wazuh role and where an administrator assigns it |
 
 ### Removed
 
