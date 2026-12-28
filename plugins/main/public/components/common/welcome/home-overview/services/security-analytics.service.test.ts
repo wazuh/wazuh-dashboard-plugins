@@ -7,6 +7,7 @@ import {
   fetchIntegrationsCount,
   fetchKvdbsCount,
   fetchRulesCount,
+  isIndexUnclassifiedEventsOn,
   SECURITY_ANALYTICS_ROUTES,
 } from './security-analytics.service';
 import { ErrorDataSourceNotFound } from '../../../../../utils/errors';
@@ -392,5 +393,33 @@ describe('fetchFiltersCount', () => {
       size: 0,
       query: SPACES_AND_ENABLED,
     });
+  });
+});
+
+describe('isIndexUnclassifiedEventsOn', () => {
+  it.each([
+    [1, true],
+    [0, false],
+  ])('with %s matching policies returns %s', async (total, expected) => {
+    const post = jest.fn().mockResolvedValue(ok({ total, items: [] }));
+    asMock(getHttp).mockReturnValue({ post });
+
+    await expect(isIndexUnclassifiedEventsOn()).resolves.toBe(expected);
+
+    const [route, { body, query }] = post.mock.calls[0];
+    expect(route).toBe(SECURITY_ANALYTICS_ROUTES.policiesSearch);
+    expect(query).toEqual({ space: 'standard' });
+    expect(JSON.parse(body).query.bool.filter).toEqual([
+      { term: { 'document.enabled': true } },
+      { term: { 'document.index_unclassified_events': true } },
+    ]);
+  });
+
+  it('rejects when the policies cannot be read', async () => {
+    asMock(getHttp).mockReturnValue({
+      post: jest.fn().mockResolvedValue({ ok: false, error: 'forbidden' }),
+    });
+
+    await expect(isIndexUnclassifiedEventsOn()).rejects.toThrow('forbidden');
   });
 });

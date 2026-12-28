@@ -5,6 +5,7 @@
 | Issue                                                                 | Comment                                                                                                                                                                                                                                                 |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [#9915](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9915) | Added a warning to the policy and role mapping forms of `Server management` > `API access control` when they limit a user to some agents or agent groups, with the document-level security query that applies the same limit to the data in the indexer |
+| [#9922](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9922) | Added a warning to the group editor that unrecognized log lines are dropped while Index unclassified events is off                                                                                                                                      |
 
 ### Changed
 

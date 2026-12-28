@@ -48,9 +48,24 @@ jest.mock('../../../../../components/common/permissions/button', () => ({
 }));
 
 const mockSendGroupConfiguration = jest.fn();
-jest.mock('../../../../../kibana-services', () => ({
-  getToasts: () => ({ add: jest.fn() }),
-}));
+jest.mock('../../../../../kibana-services', () => {
+  const { BehaviorSubject } = jest.requireActual('rxjs');
+  const application = {
+    applications$: new BehaviorSubject(new Map([['sa-integrations', {}]])),
+    getUrlForApp: (id: string) => `/app/${id}`,
+  };
+  return {
+    getToasts: () => ({ add: jest.fn() }),
+    getCore: () => ({ application }),
+  };
+});
+const mockIsIndexUnclassifiedEventsOn = jest.fn();
+jest.mock(
+  '../../../../../components/common/welcome/home-overview/services/security-analytics.service',
+  () => ({
+    isIndexUnclassifiedEventsOn: () => mockIsIndexUnclassifiedEventsOn(),
+  }),
+);
 jest.mock('./utils/groups-handler', () => ({
   sendGroupConfiguration: (...args: unknown[]) =>
     mockSendGroupConfiguration(...args),
@@ -72,6 +87,13 @@ const commandContent = `<agent_config>
     <tag>nc-check</tag>
   </wodle>
 </agent_config>`;
+
+const localfileBlock = `<localfile>
+    <location>/var/log/app.log</location>
+    <log_format>syslog</log_format>
+  </localfile>`;
+const localfileContent = `<agent_config>\n  ${localfileBlock}\n</agent_config>`;
+const commentedLocalfileContent = `<!-- ${localfileBlock} -->\n${validContent}`;
 
 const renderEditor = (content = validContent, isEditable = true) =>
   render(
@@ -98,6 +120,10 @@ const typeContent = (value: string) =>
   });
 
 describe('WzGroupsEditor', () => {
+  beforeEach(() => {
+    mockIsIndexUnclassifiedEventsOn.mockReset().mockResolvedValue(true);
+  });
+
   afterEach(() => {
     jest.useRealTimers();
   });
@@ -202,5 +228,74 @@ describe('WzGroupsEditor', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Code Editor')).toHaveValue(editedContent);
+  });
+
+  describe('dropped log lines warning', () => {
+    const queryWarning = () =>
+      document.querySelector(
+        queryDataTestAttr('wzGroupsEditorUnclassifiedEventsWarning'),
+      );
+    /** Renders the editor and lets the request of the setting settle. */
+    const renderSettled = async (content: string, isEditable = true) => {
+      renderEditor(content, isEditable);
+      await act(() => Promise.resolve());
+    };
+
+    it('shows while the setting is off, with a link that keeps the editor open', async () => {
+      mockIsIndexUnclassifiedEventsOn.mockResolvedValue(false);
+      await renderSettled(localfileContent);
+
+      expect(queryWarning()).toHaveTextContent('Index unclassified events');
+      const link = screen.getByRole('link', { name: /Ruleset management/ });
+      expect(link).toHaveAttribute('href', '/app/sa-integrations');
+      expect(link).toHaveAttribute('target', '_blank');
+    });
+
+    it('shows when the setting cannot be read', async () => {
+      mockIsIndexUnclassifiedEventsOn.mockRejectedValue(new Error('forbidden'));
+      await renderSettled(localfileContent);
+
+      expect(queryWarning()).toBeInTheDocument();
+    });
+
+    it('follows the content while the file is edited', async () => {
+      mockIsIndexUnclassifiedEventsOn.mockResolvedValue(false);
+      await renderSettled(validContent);
+      expect(queryWarning()).not.toBeInTheDocument();
+
+      typeContent(localfileContent);
+      expect(queryWarning()).toBeInTheDocument();
+
+      typeContent(commentedLocalfileContent);
+      expect(queryWarning()).not.toBeInTheDocument();
+    });
+
+    it('does not show while the setting is on', async () => {
+      await renderSettled(localfileContent);
+
+      expect(mockIsIndexUnclassifiedEventsOn).toHaveBeenCalled();
+      expect(queryWarning()).not.toBeInTheDocument();
+    });
+
+    it('reads the setting again when the user comes back to the tab', async () => {
+      mockIsIndexUnclassifiedEventsOn.mockResolvedValue(false);
+      await renderSettled(localfileContent);
+      expect(queryWarning()).toBeInTheDocument();
+
+      mockIsIndexUnclassifiedEventsOn.mockResolvedValue(true);
+      await act(() => {
+        window.dispatchEvent(new Event('focus'));
+        return Promise.resolve();
+      });
+
+      expect(queryWarning()).not.toBeInTheDocument();
+    });
+
+    it('does not check the setting for a read-only file', async () => {
+      await renderSettled(localfileContent, false);
+
+      expect(mockIsIndexUnclassifiedEventsOn).not.toHaveBeenCalled();
+      expect(queryWarning()).not.toBeInTheDocument();
+    });
   });
 });
