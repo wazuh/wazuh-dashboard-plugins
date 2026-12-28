@@ -181,9 +181,8 @@ export class PatternDataSourceFilterManager
   removeFilter(field: string, value: string | string[]): void {
     let filters = this.filterManager.getFilters();
     const filterIndex = filters.findIndex(f =>
-      f.meta?.key === field && f.meta?.value === Array.isArray(value)
-        ? value?.join(', ')
-        : value,
+      f.meta?.key === field &&
+      f.meta?.value === (Array.isArray(value) ? value?.join(', ') : value),
     );
 
     if (filterIndex < 0) return;
