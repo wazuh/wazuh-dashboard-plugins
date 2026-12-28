@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { IsmSettingsProvider } from './ism-settings-provider';
+import {
+  IsmSettingsProvider,
+  RetentionNotRestoredError,
+} from './ism-settings-provider';
 import { CONVERSATION_SESSIONS_ISM_POLICY_ID } from '../../common/constants';
 
 /**
@@ -187,7 +190,8 @@ test('updateSettings: reports the original error and the failed restore', async 
 
   await assert.rejects(
     provider.updateSettings(context, { conversationRetentionDays: 6 }),
-    /no permissions for \[ism\/managedindex\/change\].*could not be restored/,
+    error =>
+      error instanceof RetentionNotRestoredError && error.cause === forbidden,
   );
   assert.equal(puts, 2);
 });

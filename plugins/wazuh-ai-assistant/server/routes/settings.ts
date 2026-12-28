@@ -24,11 +24,13 @@ import { isEncrypted } from '../crypto/api-key-cipher';
 import { resolveApiHostId } from '../tools/api-host';
 import {
   isPermissionDeniedError,
+  permissionDeniedMessage,
   redactSensitiveDetail,
   paginationQuerySchema,
   resolvePagination,
   withInternalErrorHandling,
 } from './route-helpers';
+import { RetentionNotRestoredError } from '../settings/ism-settings-provider';
 
 function toSummary(
   id: string,
@@ -861,6 +863,16 @@ export function registerSettingsRoutes(router: IRouter, logger: Logger): void {
         );
         return response.ok({ body: { ...current, ...updated } });
       } catch (error) {
+        // Before the permission check: its message must follow the reason, not be replaced by it.
+        if (error instanceof RetentionNotRestoredError) {
+          const reason = isPermissionDeniedError(error.cause)
+            ? permissionDeniedMessage(error.cause)
+            : redactSensitiveDetail(describeError(error.cause));
+          return response.customError({
+            statusCode: 503,
+            body: { message: `${reason} ${error.message}` },
+          });
+        }
         // Rethrow so the wrapper sanitizes it, instead of falling into the 503 below.
         if (isPermissionDeniedError(error)) {
           throw error;

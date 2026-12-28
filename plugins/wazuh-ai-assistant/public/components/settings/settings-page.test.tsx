@@ -2284,6 +2284,62 @@ describe('SettingsPage — provider table feedback and retention validation', ()
     expect(await screen.findByRole('spinbutton')).toHaveValue(90);
   });
 
+  it.each([
+    ['shows a privacy change made elsewhere', false],
+    ['keeps an unsaved privacy edit', true],
+  ])('after a retention save, %s', async (_title, editPrivacyFirst) => {
+    mockService.list.mockResolvedValue([PROVIDER]);
+    mockService.updateAssistantSettings.mockImplementationOnce(payload =>
+      Promise.resolve({
+        privacyDefaultOn: true,
+        userCanOverride: true,
+        privacyDefaultPerProvider: {},
+        fieldPolicy: [],
+        ...payload,
+      }),
+    );
+    render(
+      <SettingsPageWithRouter
+        core={coreWithToasts}
+        onProvidersChanged={jest.fn()}
+        initialEntries={['/settings?tab=privacy']}
+      />,
+    );
+    // By label text: this environment gives every generated id the same value.
+    const switchOf = (label: RegExp) =>
+      screen
+        .getByText(label)
+        .closest('.euiSwitch')
+        ?.querySelector('button') as HTMLButtonElement;
+    const privacySwitch = () => switchOf(/enable privacy mode by default/i);
+    const overrideSwitch = () => switchOf(/allow users to override/i);
+    await screen.findByText(/allow users to override privacy mode/i);
+    if (editPrivacyFirst) {
+      fireEvent.click(overrideSwitch());
+    }
+
+    fireEvent.click(screen.getByRole('tab', { name: /conversation history/i }));
+    fireEvent.change(await screen.findByRole('spinbutton'), {
+      target: { value: '30' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: /save changes/i }),
+      ).not.toBeInTheDocument(),
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: /privacy/i }));
+    expect(privacySwitch()).toHaveAttribute(
+      'aria-checked',
+      String(!editPrivacyFirst),
+    );
+    expect(overrideSwitch()).toHaveAttribute(
+      'aria-checked',
+      String(!editPrivacyFirst),
+    );
+  });
+
   it('sends only the privacy fields, and shows a retention changed elsewhere', async () => {
     mockService.list.mockResolvedValue([PROVIDER]);
     mockService.getAssistantSettings.mockResolvedValue({

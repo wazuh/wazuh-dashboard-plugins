@@ -28,6 +28,7 @@ jest.mock('../providers/url-guard', () => ({
 import { registerSettingsRoutes } from './settings';
 import { API_PATHS } from '../../common/constants';
 import { setSettingsReadOnly } from '../plugin-services';
+import { RetentionNotRestoredError } from '../settings/ism-settings-provider';
 
 type CapturedHandler = (
   context: unknown,
@@ -458,4 +459,30 @@ describe('PUT /settings with only one section', () => {
 
     assert.deepEqual(calls[0].body, { ...VALID_SETTINGS_BODY, ...saved });
   });
+});
+
+test('PUT /settings names the missing permission when the retention is not restored', async () => {
+  const { handlers } = captureRoutes();
+  const { assistantSettings, updateSettings } = fakeAssistantSettings();
+  const denied = Object.assign(
+    new Error(
+      'no permissions for [cluster:admin/opendistro/ism/managedindex/change] and User [name=x]',
+    ),
+    { statusCode: 403 },
+  );
+  updateSettings.mockRejectedValue(new RetentionNotRestoredError(denied));
+  const { calls, factory } = fakeResponse();
+
+  await handlers.get(`PUT ${API_PATHS.SETTINGS}`)?.(
+    { wazuh_ai_assistant: { assistantSettings } },
+    { body: VALID_SETTINGS_BODY },
+    factory,
+  );
+
+  assert.equal(calls[0].statusCode, 503);
+  assert.match(
+    calls[0].body?.message ?? '',
+    /Missing indexer permission: cluster:admin\/opendistro\/ism\/managedindex\/change\. The previous retention could not be restored/,
+  );
+  assert.doesNotMatch(calls[0].body?.message ?? '', /name=x/);
 });

@@ -643,6 +643,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   // `privacy.value` — the switches AND the field policy rows below, one combined save unit —
   // against the last loaded/saved baseline, rather than a hand-toggled flag.
   const privacy = useDirtyFormState<PrivacyDraft | null>(null);
+  // Read after an await, where `privacy` itself would miss edits made meanwhile.
+  const privacyRef = useRef(privacy);
+  privacyRef.current = privacy;
   // Plain `const` aliases so the rest of this section reads (and narrows) exactly as it did
   // before this was backed by the hook: TypeScript narrows a `const` through the nested field
   // policy row closures below far more reliably than repeated `privacy.value` member accesses.
@@ -792,6 +795,15 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       setLoadedAssistantSettings(saved);
       notifyAssistantSettingsChanged(saved);
       setRetentionInput(String(saved.conversationRetentionDays));
+      // Shows a privacy change made elsewhere, so the next Privacy save does not undo it.
+      if (!privacyRef.current.isDirty) {
+        privacy.commit({
+          privacyDefaultOn: saved.privacyDefaultOn,
+          userCanOverride: saved.userCanOverride,
+          privacyDefaultPerProvider: saved.privacyDefaultPerProvider,
+          fieldPolicy: saved.fieldPolicy,
+        });
+      }
       core.notifications.toasts.addSuccess(
         i18n.translate('wazuhAiAssistant.settings.retention.saveSuccess', {
           defaultMessage: 'Conversation history settings saved.',

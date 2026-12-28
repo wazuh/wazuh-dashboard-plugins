@@ -4,7 +4,6 @@ import {
   CONVERSATION_SESSIONS_INDEX_ALIAS,
   CONVERSATION_SESSIONS_ISM_POLICY_ID,
 } from '../../common/constants';
-import { describeError } from '../../common/errors';
 import {
   AssistantSettingsAttributes,
   AssistantSettingsProvider,
@@ -54,6 +53,18 @@ function versionedPolicyPath(version: PolicyVersion): string {
     `${policyPath()}?if_seq_no=${version._seq_no}` +
     `&if_primary_term=${version._primary_term}`
   );
+}
+
+/** A refused or partial retention change whose rollback failed too; `cause` is why it was refused. */
+export class RetentionNotRestoredError extends Error {
+  constructor(cause: unknown) {
+    super(
+      'The previous retention could not be restored: the policy may have the new value while ' +
+        'existing conversations follow the old one. Once the problem is fixed, save a different ' +
+        'retention, then this one again.',
+      { cause: cause as Error },
+    );
+  }
 }
 
 /**
@@ -190,14 +201,7 @@ export class IsmSettingsProvider
       try {
         await this.writePolicy(context, written, fetched.policy);
       } catch {
-        // No `cause`: a 403 there would replace this message with the generic permission one.
-        throw new Error(
-          `${describeError(
-            error,
-          )}. The previous retention could not be restored: the policy ` +
-            'may have the new value while existing conversations follow the old one. ' +
-            'Save a different retention, then this one again.',
-        );
+        throw new RetentionNotRestoredError(error);
       }
       // Best effort: moves back the indices that did take the new retention.
       await this.applyPolicyToIndices(context).catch(() => undefined);

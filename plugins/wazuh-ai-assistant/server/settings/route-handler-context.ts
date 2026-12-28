@@ -17,7 +17,7 @@ import { AiProvidersClient } from './ai-providers-client';
  */
 export function createAssistantSettingsManager(): AssistantSettingsManager {
   const manager = new AssistantSettingsManager();
-  // Retention first: it needs the most permissions, so a refused save stops before any write.
+  // Retention first: it needs the most permissions, so it is the likeliest to be refused.
   manager.registerProvider(new IsmSettingsProvider());
   manager.registerProvider(new IndexSettingsProvider());
   return manager;
