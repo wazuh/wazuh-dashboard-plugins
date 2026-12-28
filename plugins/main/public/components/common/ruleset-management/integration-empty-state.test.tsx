@@ -14,7 +14,9 @@ jest.mock('./ruleset-management-link', () => ({
   useRulesetManagementApplication: jest.fn(),
 }));
 jest.mock('../no-results/no-results', () => ({
-  DiscoverNoResults: () => <div>Default no results</div>,
+  DiscoverNoResults: ({ reason }: { reason?: string }) => (
+    <div>Default no results{reason && `: ${reason}`}</div>
+  ),
 }));
 jest.mock('../no-results/module-empty-state', () => ({
   ModuleEmptyStateList: ({ items }: { items: string[] }) => (
@@ -93,13 +95,22 @@ describe('IntegrationEmptyState', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
-  it.each([
-    ['is enabled', { ...DISABLED, enabled: true }],
-    ['is loading or its state is unknown', undefined],
-  ])('keeps the default prompt when the integration %s', (_, integration) => {
-    (useIntegration as jest.Mock).mockReturnValue(integration);
-    render(<IntegrationEmptyState {...AWS} />);
+  it('keeps the default prompt when the integration is enabled', () => {
+    (useIntegration as jest.Mock).mockReturnValue({
+      ...DISABLED,
+      enabled: true,
+    });
+    const { container } = render(<IntegrationEmptyState {...AWS} />);
 
-    expect(screen.getByText('Default no results')).toBeInTheDocument();
+    expect(container).toHaveTextContent(/^Default no results$/);
+  });
+
+  it('mentions the integration in the default prompt when its state is not known', () => {
+    (useIntegration as jest.Mock).mockReturnValue(undefined);
+    const { container } = render(<IntegrationEmptyState {...AWS} />);
+
+    expect(container).toHaveTextContent(
+      'Default no results: Findings appear after the aws integration is enabled',
+    );
   });
 });

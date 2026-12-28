@@ -14,8 +14,9 @@ import { useIntegration } from './use-integration';
 
 /**
  * Empty state of the tabs of a cloud module. When its integration is disabled, no change of the
- * search can bring findings, so it tells to enable it instead of the usual hint. In any other
- * case, including a state that can't be read, it is the default no results prompt of the module.
+ * search can bring findings, so it tells to enable it instead of the usual hint. Otherwise it is the
+ * default no results prompt of the module, which mentions the integration only when its state is
+ * not known.
  */
 export const IntegrationEmptyState = ({
   integration: title,
@@ -24,7 +25,22 @@ export const IntegrationEmptyState = ({
   const integration = useIntegration(title);
   const rulesetManagement = useRulesetManagementApplication();
 
-  if (!integration || integration.enabled) {
+  if (!integration) {
+    return (
+      <DiscoverNoResults
+        reason={i18n.translate(
+          'wazuh.cloudSecurity.integrationEmptyState.unknownState',
+          {
+            defaultMessage:
+              'Findings appear after the {integration} integration is enabled, the module is configured with the credentials of the service and its first collection runs.',
+            values: { integration: title },
+          },
+        )}
+      />
+    );
+  }
+
+  if (integration.enabled) {
     return <DiscoverNoResults />;
   }
 

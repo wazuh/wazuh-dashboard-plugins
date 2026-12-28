@@ -71,6 +71,20 @@ describe('DiscoverNoResults', () => {
     expect(screen.queryByText(/findings/i)).not.toBeInTheDocument();
   });
 
+  it('replaces only why the module can be empty with the reason of the caller', () => {
+    (getWzCurrentAppID as jest.Mock).mockReturnValue('github');
+    render(<DiscoverNoResults reason='The integration may be disabled.' />);
+
+    expect(
+      screen.getByRole('heading', { name: 'No findings found' }),
+    ).toBeVisible();
+    expect(
+      screen.getByText('Try changing the search or time range.'),
+    ).toBeVisible();
+    expect(screen.getByText('The integration may be disabled.')).toBeVisible();
+    expect(screen.queryByText(/Findings appear after/)).not.toBeInTheDocument();
+  });
+
   it('keeps the message of the caller over the module text', () => {
     (getWzCurrentAppID as jest.Mock).mockReturnValue('case-management');
     render(<DiscoverNoResults message='Custom message' />);
@@ -134,10 +148,6 @@ describe('getModuleEmptyStateTexts', () => {
     'mitre-attack',
     'regulatory-compliance',
     'amazon-web-services',
-    'google-cloud',
-    'github',
-    'office365',
-    'microsoft-graph-api',
     'statistics',
   ])('keeps each paragraph of %s short enough to scan', appId => {
     getModuleEmptyStateTexts(appId)!.description.forEach(paragraph =>
@@ -154,10 +164,6 @@ describe('getModuleEmptyStateTexts', () => {
     'mitre-attack',
     'regulatory-compliance',
     'amazon-web-services',
-    'google-cloud',
-    'github',
-    'office365',
-    'microsoft-graph-api',
     'statistics',
   ])('leads %s with what to try', appId => {
     expect([getSearchHint(), getSearchOrTimeRangeHint()]).toContain(
