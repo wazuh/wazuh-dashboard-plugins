@@ -1,30 +1,9 @@
 import React from 'react';
-import { EuiCallOut, EuiCodeBlock, EuiSpacer } from '@elastic/eui';
 import { i18n } from '@osd/i18n';
 import { FormattedMessage } from '@osd/i18n/react';
 import { DOCS_PATHS } from '../../../../common/services/docs-paths';
-import {
-  AboutFlyoutButton,
-  AboutFlyoutDocsLink,
-} from '../../common/flyouts/about-flyout-button';
-import {
-  WAZUH_ACTIVE_RESPONSES_PATTERN,
-  WAZUH_AGENT_CONFIG_PATTERN,
-  WAZUH_AGENT_STATS_PATTERN,
-  WAZUH_METRICS_AGENTS_PATTERN,
-} from '../../../../common/constants';
-
-const AGENT_DATA_INDICES = [
-  'wazuh-events-*',
-  'wazuh-findings-*',
-  'wazuh-states-*',
-  WAZUH_ACTIVE_RESPONSES_PATTERN,
-  WAZUH_METRICS_AGENTS_PATTERN,
-  WAZUH_AGENT_STATS_PATTERN,
-  WAZUH_AGENT_CONFIG_PATTERN,
-];
-const DLS_QUERY_EXAMPLE = '{"terms":{"wazuh.agent.groups":["<group>"]}}';
-const DLS_AGENT_ID_QUERY_EXAMPLE = '{"term":{"wazuh.agent.id":"<agent id>"}}';
+import { AboutFlyoutButton } from '../../common/flyouts/about-flyout-button';
+import { IndexerPermissionsCallout } from './indexer-permissions-callout';
 
 export const ButtonAboutSecurity = () => (
   <AboutFlyoutButton
@@ -99,87 +78,7 @@ export const ButtonAboutSecurity = () => (
         title: i18n.translate('wazuh.security.aboutFlyout.indexerTitle', {
           defaultMessage: 'Indexer permissions',
         }),
-        content: (
-          <EuiCallOut
-            color='warning'
-            iconType='alert'
-            data-test-subj='wzAboutSecurityIndexerWarning'
-            title={i18n.translate(
-              'wazuh.security.aboutFlyout.indexerWarning.title',
-              {
-                defaultMessage:
-                  'Agent restrictions also need indexer permissions',
-              },
-            )}
-          >
-            <p>
-              <FormattedMessage
-                id='wazuh.security.aboutFlyout.indexerWarning.apiScope'
-                defaultMessage='Policies on {group} or {id} only limit what the Wazuh API returns, such as the endpoints list. They do not filter the data stored in the indexer.'
-                values={{
-                  group: <code>agent:group</code>,
-                  id: <code>agent:id</code>,
-                }}
-              />
-            </p>
-            <p>
-              <FormattedMessage
-                id='wazuh.security.aboutFlyout.indexerWarning.dlsRequired'
-                defaultMessage='To limit a user to an agent or a group of agents, also create an indexer role with document-level security on {field} in the indices with agent data, and map it to the user:'
-                values={{ field: <code>wazuh.agent.groups</code> }}
-              />
-            </p>
-            <ul>
-              {AGENT_DATA_INDICES.map(index => (
-                <li key={index}>
-                  <code>{index}</code>
-                </li>
-              ))}
-            </ul>
-            <EuiCodeBlock language='json' paddingSize='s' isCopyable>
-              {DLS_QUERY_EXAMPLE}
-            </EuiCodeBlock>
-            <EuiSpacer size='s' />
-            <p>
-              {i18n.translate(
-                'wazuh.security.aboutFlyout.indexerWarning.agentIdExample',
-                {
-                  defaultMessage:
-                    'To limit a user to a single agent, use its ID instead:',
-                },
-              )}
-            </p>
-            <EuiCodeBlock language='json' paddingSize='s' isCopyable>
-              {DLS_AGENT_ID_QUERY_EXAMPLE}
-            </EuiCodeBlock>
-            <EuiSpacer size='s' />
-            <p>
-              {i18n.translate(
-                'wazuh.security.aboutFlyout.indexerWarning.indexTime',
-                {
-                  defaultMessage:
-                    'The group is stored in each document when it is indexed, so a change in the group membership of an agent only applies to the data indexed afterwards.',
-                },
-              )}
-            </p>
-            <p>
-              <FormattedMessage
-                id='wazuh.security.aboutFlyout.indexerWarning.docs'
-                defaultMessage='Roles and role mappings of the indexer are described in the {link}.'
-                values={{
-                  link: (
-                    <AboutFlyoutDocsLink path={DOCS_PATHS.indexerSecurityRoles}>
-                      {i18n.translate(
-                        'wazuh.security.aboutFlyout.indexerWarning.docsLink',
-                        { defaultMessage: 'documentation' },
-                      )}
-                    </AboutFlyoutDocsLink>
-                  ),
-                }}
-              />
-            </p>
-          </EuiCallOut>
-        ),
+        content: <IndexerPermissionsCallout />,
       },
     ]}
     howToStart={

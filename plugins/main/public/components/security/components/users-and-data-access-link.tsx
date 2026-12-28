@@ -18,8 +18,14 @@ const NO_APPLICATIONS: ReadonlyMap<string, unknown> = new Map();
  * live. The app is not registered for users who can't manage indexer security, so it then
  * renders the name without a link. With multiple data sources enabled (off by default in Wazuh),
  * the app is registered for every user, and the link may open a page they can't use.
+ *
+ * Use `openInNewTab` inside a form, where leaving the page would lose the unsaved changes.
  */
-export const UsersAndDataAccessLink = () => {
+export const UsersAndDataAccessLink = ({
+  openInNewTab = false,
+}: {
+  openInNewTab?: boolean;
+}) => {
   const application = getCore().application;
   const applications = useObservable(
     application.applications$,
@@ -35,10 +41,14 @@ export const UsersAndDataAccessLink = () => {
   return (
     <EuiLink
       href={application.getUrlForApp(INDEXER_SECURITY_APP_ID)}
-      onClick={(event: React.MouseEvent) => {
-        event.preventDefault();
-        application.navigateToApp(INDEXER_SECURITY_APP_ID);
-      }}
+      {...(openInNewTab
+        ? { target: '_blank' }
+        : {
+            onClick: (event: React.MouseEvent) => {
+              event.preventDefault();
+              application.navigateToApp(INDEXER_SECURITY_APP_ID);
+            },
+          })}
       data-test-subj='wzUsersAndDataAccessLink'
     >
       {appName}

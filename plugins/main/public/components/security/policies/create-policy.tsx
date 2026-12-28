@@ -24,6 +24,8 @@ import { UI_ERROR_SEVERITIES } from '../../../react-services/error-orchestrator/
 import { getErrorOrchestrator } from '../../../react-services/common-services';
 import { WzFlyout } from '../../common/flyouts';
 import { WzButtonPermissions } from '../../common/permissions/button';
+import { IndexerPermissionsCallout } from '../components/indexer-permissions-callout';
+import { getAgentReadScope } from '../services/agent-read-scope';
 
 export const CreatePolicyFlyout = ({ closeFlyout }) => {
   const [isModalVisible, setIsModalVisible] = useState(false);
@@ -363,6 +365,14 @@ export const CreatePolicyFlyout = ({ closeFlyout }) => {
     hasChanges ? setIsModalVisible(true) : closeFlyout(false);
   };
 
+  const agentReadScope = getAgentReadScope([
+    {
+      actions: addedActions.map(({ action }) => action),
+      resources: addedResources.map(({ resource }) => resource),
+      effect: effectValue,
+    },
+  ]);
+
   return (
     <>
       <WzFlyout flyoutProps={{ className: 'wzApp' }} onClose={onClose}>
@@ -560,6 +570,12 @@ export const CreatePolicyFlyout = ({ closeFlyout }) => {
                 onChange={value => onEffectValueChange(value)}
               />
             </EuiFormRow>
+            {agentReadScope && (
+              <>
+                <EuiSpacer />
+                <IndexerPermissionsCallout scope={agentReadScope} />
+              </>
+            )}
             <EuiSpacer />
             <WzButtonPermissions
               buttonType='default'
