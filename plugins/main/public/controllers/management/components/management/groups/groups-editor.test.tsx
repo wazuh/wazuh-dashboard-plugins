@@ -291,6 +291,28 @@ describe('WzGroupsEditor', () => {
       expect(queryWarning()).not.toBeInTheDocument();
     });
 
+    it('sends no request on return to the tab with unsaved changes', async () => {
+      const focusWindow = () =>
+        act(() => {
+          window.dispatchEvent(new Event('focus'));
+          return Promise.resolve();
+        });
+      await renderSettled(validContent);
+      typeContent(localfileContent);
+      await focusWindow();
+      expect(mockIsIndexUnclassifiedEventsOn).toHaveBeenCalledTimes(1);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await act(() => new Promise(resolve => setTimeout(resolve, 0)));
+      await focusWindow();
+      expect(mockIsIndexUnclassifiedEventsOn).toHaveBeenCalledTimes(2);
+
+      // Back to the content the file had when it opened, which is not the saved one.
+      typeContent(validContent);
+      await focusWindow();
+      expect(mockIsIndexUnclassifiedEventsOn).toHaveBeenCalledTimes(2);
+    });
+
     it('does not check the setting for a read-only file', async () => {
       await renderSettled(localfileContent, false);
 

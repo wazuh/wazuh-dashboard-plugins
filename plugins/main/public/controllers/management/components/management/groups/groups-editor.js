@@ -100,6 +100,7 @@ class WzGroupsEditor extends Component {
       xmlIssue: readXMLError(content),
       dropsUnclassifiedEvents: false,
     };
+    this.savedContent = content;
     // Parsing a large file on every keystroke blocks typing: check it once
     // the changes pause. Save checks the current content again.
     this.validateContentDebounced = debounce(
@@ -135,7 +136,7 @@ class WzGroupsEditor extends Component {
     this.props.updateFileEditorHasChanges(false);
     this.validateContentDebounced.cancel();
     window.removeEventListener('resize', this.updateHeight); //eslint-disable-line
-    window.removeEventListener('focus', this.checkUnclassifiedEvents);
+    window.removeEventListener('focus', this.onWindowFocus);
   }
 
   componentDidMount() {
@@ -146,9 +147,16 @@ class WzGroupsEditor extends Component {
     if (this.state.isEditable) {
       this.checkUnclassifiedEvents();
       // The warning links to the setting in another tab: read it again on return.
-      window.addEventListener('focus', this.checkUnclassifiedEvents);
+      window.addEventListener('focus', this.onWindowFocus);
     }
   }
+
+  onWindowFocus = () => {
+    // With an expired session any request reloads the page: never risk unsaved edits.
+    if (this.state.content === this.savedContent) {
+      this.checkUnclassifiedEvents();
+    }
+  };
 
   checkUnclassifiedEvents = async () => {
     // Warn too when the setting can't be read, such as without permissions.
@@ -180,6 +188,7 @@ class WzGroupsEditor extends Component {
       let saver = this.groupsHandler.sendGroupConfiguration;
       await saver(name, groupName, content);
       await validateConfigAfterSent();
+      this.savedContent = content;
       this.setState({ isSaving: false, hasChanges: false });
       const textSuccess = i18n.translate(
         'wazuh.endpointGroups.editor.saveSuccessText',
