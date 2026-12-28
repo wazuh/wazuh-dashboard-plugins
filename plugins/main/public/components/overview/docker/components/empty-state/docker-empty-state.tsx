@@ -8,16 +8,16 @@ import {
   unpinPinnedAgent,
 } from '../../../../common/no-results/module-empty-state';
 import { getSearchOrTimeRangeHint } from '../../../../common/no-results/module-empty-state-texts';
+import {
+  RulesetManagementLink,
+  useRulesetManagementApplication,
+} from '../../../../common/ruleset-management/ruleset-management-link';
 import { DOCS_PATHS } from '../../../../../../common/services/docs-paths';
 import {
   DockerDataStatus,
   useDockerDataEverReceived,
 } from './use-docker-data-ever-received';
 import { DockerListener, useDockerListener } from './use-docker-listener';
-import {
-  RulesetManagementLink,
-  useRulesetManagementApplication,
-} from './ruleset-management-link';
 
 interface DockerEmptyStateProps {
   /** Whether any Docker finding has ever reached the indexer. */
@@ -152,6 +152,7 @@ export const DockerEmptyStateView = ({
               <RulesetManagementLink
                 key='ruleset-management'
                 application={rulesetManagement}
+                data-test-subj='wzDockerEmptyStateRulesetManagement'
               />,
             ]
           : []

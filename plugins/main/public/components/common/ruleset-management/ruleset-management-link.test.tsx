@@ -3,13 +3,13 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { I18nProvider } from '@osd/i18n/react';
 import { BehaviorSubject } from 'rxjs';
-import { getCore } from '../../../../../kibana-services';
+import { getCore } from '../../../kibana-services';
 import {
   RulesetManagementLink,
   useRulesetManagementApplication,
 } from './ruleset-management-link';
 
-jest.mock('../../../../../kibana-services', () => ({ getCore: jest.fn() }));
+jest.mock('../../../kibana-services', () => ({ getCore: jest.fn() }));
 
 const navigateToApp = jest.fn();
 
@@ -17,23 +17,29 @@ const mockRegisteredApps = (ids: string[]) =>
   (getCore as jest.Mock).mockReturnValue({
     application: {
       applications$: new BehaviorSubject(new Map(ids.map(id => [id, { id }]))),
-      getUrlForApp: (id: string) => `/app/${id}`,
+      getUrlForApp: (id: string, options?: { path?: string }) =>
+        `/app/${id}${options?.path ?? ''}`,
       navigateToApp,
     },
   });
 
-const Link = () => {
+const Link = (
+  props: Omit<
+    React.ComponentProps<typeof RulesetManagementLink>,
+    'application'
+  >,
+) => {
   const application = useRulesetManagementApplication();
 
   return application ? (
-    <RulesetManagementLink application={application} />
+    <RulesetManagementLink application={application} {...props} />
   ) : null;
 };
 
-const renderLink = () =>
+const renderLink = (props: React.ComponentProps<typeof Link> = {}) =>
   render(
     <I18nProvider>
-      <Link />
+      <Link {...props} />
     </I18nProvider>,
   );
 
@@ -50,7 +56,22 @@ describe('RulesetManagementLink', () => {
     expect(link).toHaveAttribute('href', '/app/sa-integrations');
 
     fireEvent.click(link);
-    expect(navigateToApp).toHaveBeenCalledWith('sa-integrations');
+    expect(navigateToApp).toHaveBeenCalledWith('sa-integrations', undefined);
+  });
+
+  it('links to an integration with its own text', () => {
+    mockRegisteredApps(['sa-integrations']);
+    renderLink({
+      integration: { id: 'aws-id', space: 'standard' },
+      children: 'Open the aws integration',
+    });
+
+    const link = screen.getByRole('link', { name: 'Open the aws integration' });
+    const path = '#/integrations/aws-id?space=standard';
+    expect(link).toHaveAttribute('href', `/app/sa-integrations${path}`);
+
+    fireEvent.click(link);
+    expect(navigateToApp).toHaveBeenCalledWith('sa-integrations', { path });
   });
 
   it('renders nothing when the app is not registered', () => {

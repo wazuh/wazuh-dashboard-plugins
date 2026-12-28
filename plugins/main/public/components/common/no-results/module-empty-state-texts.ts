@@ -35,6 +35,17 @@ const cloudTexts = (): ModuleEmptyStateTexts => ({
   ],
 });
 
+const awsTexts = (): ModuleEmptyStateTexts => ({
+  title: cloudTexts().title,
+  description: [
+    getSearchOrTimeRangeHint(),
+    i18n.translate('wazuh.amazonWebServices.emptyState.description', {
+      defaultMessage:
+        'Findings appear after the aws integration is enabled, the module is configured with the credentials of the service and its first collection runs.',
+    }),
+  ],
+});
+
 /**
  * Text of the no results prompt for each module, by application id, for the modules that do not
  * render their own empty state. Functions, so the locale is read when the prompt renders.
@@ -131,7 +142,7 @@ const MODULE_EMPTY_STATE_TEXTS: Record<string, () => ModuleEmptyStateTexts> = {
       }),
     ],
   }),
-  'amazon-web-services': cloudTexts,
+  'amazon-web-services': awsTexts,
   'google-cloud': cloudTexts,
   github: cloudTexts,
   office365: cloudTexts,

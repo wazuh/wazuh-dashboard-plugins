@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import './styles.scss';
 import {
   FindingsCloudServicesDataSourceRepository,
@@ -10,6 +10,7 @@ import {
   WAZUH_SAMPLE_ALERTS_CATEGORY_SECURITY,
 } from '../../../../../common/constants';
 import { createDashboard } from '../../../common/dashboards';
+import { AwsEmptyState } from '../components/empty-state/aws-empty-state';
 
 export const DashboardAWS = createDashboard({
   DataSource: AWSDataSource,
@@ -21,4 +22,5 @@ export const DashboardAWS = createDashboard({
     },
   ],
   sampleDataWarningCategories: [WAZUH_SAMPLE_ALERTS_CATEGORY_SECURITY],
+  emptyState: <AwsEmptyState />,
 });

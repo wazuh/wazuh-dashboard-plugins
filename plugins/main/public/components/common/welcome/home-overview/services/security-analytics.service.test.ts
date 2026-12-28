@@ -3,6 +3,7 @@ import {
   fetchDecodersCount,
   fetchDetectorsCount,
   fetchFiltersCount,
+  fetchIntegrationByTitle,
   fetchIntegrationsCount,
   fetchKvdbsCount,
   fetchRulesCount,
@@ -211,6 +212,63 @@ describe('fetchIntegrationsCount', () => {
       size: 0,
       query: SPACES_AND_ENABLED,
     });
+  });
+});
+
+describe('fetchIntegrationByTitle', () => {
+  const hit = (id: string, space: string, enabled: boolean) => ({
+    _source: { document: { id, enabled }, space: { name: space } },
+  });
+  const mockHits = (...hits: unknown[]) => {
+    const post = jest.fn().mockResolvedValue(ok({ hits: { hits } }));
+    asMock(getHttp).mockReturnValue({ post });
+    return post;
+  };
+
+  it('searches the title in both spaces, whether it is enabled or not', async () => {
+    const post = mockHits(hit('1', 'standard', false));
+
+    expect(await fetchIntegrationByTitle('aws')).toEqual({
+      id: '1',
+      space: 'standard',
+      enabled: false,
+    });
+    const [route, options] = post.mock.calls[0];
+    expect(route).toBe(SECURITY_ANALYTICS_ROUTES.integrationsSearch);
+    expect(JSON.parse(options.body).query).toEqual({
+      bool: {
+        filter: [
+          { terms: { 'space.name': ['standard', 'custom'] } },
+          { term: { 'document.metadata.title': 'aws' } },
+        ],
+      },
+    });
+  });
+
+  it('returns the enabled one when it is in both spaces', async () => {
+    mockHits(hit('1', 'standard', false), hit('2', 'custom', true));
+
+    expect(await fetchIntegrationByTitle('aws')).toEqual({
+      id: '2',
+      space: 'custom',
+      enabled: true,
+    });
+  });
+
+  it('returns nothing when no integration has that title', async () => {
+    mockHits();
+
+    expect(await fetchIntegrationByTitle('aws')).toBeUndefined();
+  });
+
+  it('throws when the request is refused', async () => {
+    asMock(getHttp).mockReturnValue({
+      post: jest.fn().mockResolvedValue({ ok: false, error: 'no permissions' }),
+    });
+
+    await expect(fetchIntegrationByTitle('aws')).rejects.toThrow(
+      'no permissions',
+    );
   });
 });
 

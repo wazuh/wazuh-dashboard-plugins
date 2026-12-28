@@ -193,6 +193,55 @@ export async function fetchIntegrationsCount(): Promise<number> {
   });
 }
 
+export interface IntegrationSummary {
+  id: string;
+  space: string;
+  enabled: boolean;
+}
+
+/**
+ * The integration with that title, `undefined` when there is none. An integration can be in both
+ * spaces: the enabled one is returned first, as it is enough to process the events.
+ */
+export async function fetchIntegrationByTitle(
+  title: string,
+): Promise<IntegrationSummary | undefined> {
+  type IntegrationHit = {
+    _source?: {
+      document?: { id?: string; enabled?: boolean };
+      space?: { name?: string };
+    };
+  };
+  const envelope = (await getHttp().post(
+    SECURITY_ANALYTICS_ROUTES.integrationsSearch,
+    {
+      body: JSON.stringify({
+        size: MAX_INTEGRATIONS,
+        _source: ['document.id', 'document.enabled', 'space.name'],
+        query: {
+          bool: {
+            filter: [
+              { terms: { 'space.name': CONTENT_SPACES } },
+              { term: { 'document.metadata.title': title } },
+            ],
+          },
+        },
+      }),
+    },
+  )) as SecurityAnalyticsResponse<{ hits?: { hits?: IntegrationHit[] } }>;
+  if (!envelope?.ok) {
+    throwIfCapabilityAbsent(envelope?.error);
+  }
+  const integrations = (envelope.response?.hits?.hits ?? []).map(
+    ({ _source }) => ({
+      id: _source?.document?.id ?? '',
+      space: _source?.space?.name ?? '',
+      enabled: _source?.document?.enabled === true,
+    }),
+  );
+  return integrations.find(({ enabled }) => enabled) ?? integrations[0];
+}
+
 export async function fetchDetectorsCount(): Promise<number> {
   return fetchSecurityAnalyticsSearchCount({
     route: SECURITY_ANALYTICS_ROUTES.detectorsSearch,

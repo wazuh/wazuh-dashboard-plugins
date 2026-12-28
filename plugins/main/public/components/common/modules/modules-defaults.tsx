@@ -126,6 +126,7 @@ import {
 import { InventoryFIM } from '../../overview/fim';
 import { ButtonAboutFileIntegrityMonitoring } from '../../overview/fim/components/about/button-about-file-integrity-monitoring';
 import { FimEmptyState } from '../../overview/fim/components/empty-state/fim-empty-state';
+import { AwsEmptyState } from '../../overview/amazon-web-services/components/empty-state/aws-empty-state';
 import { DockerEmptyState } from '../../overview/docker/components/empty-state';
 import { SCAInventory, SCADashboard } from '../../overview/sca';
 import { ButtonAboutConfigurationAssessment } from '../../overview/sca/components/about/button-about-configuration-assessment';
@@ -327,6 +328,7 @@ export const ModulesDefaults = {
           tableColumns: amazonWebServicesColumns,
           DataSource: AWSDataSource,
           categoriesSampleData: [WAZUH_SAMPLE_ALERTS_CATEGORY_SECURITY],
+          emptyState: <AwsEmptyState />,
         }),
       ],
       availableFor: ['manager', 'agent'],

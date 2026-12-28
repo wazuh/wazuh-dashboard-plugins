@@ -74,6 +74,15 @@ export const ButtonAboutAmazonWebServices = () => (
           })}
         </p>
         <p>
+          {i18n.translate(
+            'wazuh.amazonWebServices.aboutFlyout.howToStartIntegration',
+            {
+              defaultMessage:
+                'Enable the aws integration in Ruleset management > Overview before you configure the module. While it is disabled, the AWS events are discarded and their logs are not collected again.',
+            },
+          )}
+        </p>
+        <p>
           {i18n.translate('wazuh.amazonWebServices.aboutFlyout.howToStart1', {
             defaultMessage:
               'The AWS module has to be configured with the services to monitor and credentials that can read them. The tabs stay empty until the first logs are collected.',
