@@ -144,6 +144,15 @@ of `eval/` is a zero-dependency harness (see `eval/README.md` for full usage):
 | `run_load.js`        | concurrency/footprint load driver (stream/tool/mixed/429 modes)     |
 | `browser_probe.mjs`  | headless-Chrome checks: per-tab heap, stream cap, stored-XSS render |
 
+## Conversation persistence contract
+
+- `POST /api/wazuh_ai_assistant/chat` never completes a turn unpersisted:
+  - When `conversationId` is omitted, the route enforces the per-user 500-conversation cap (HTTP 409) and creates an owner-scoped conversation carrying the incoming user message(s) before streaming starts.
+  - When `conversationId` is supplied, the route enforces owner resolution (HTTP 403), owner-scoped lookup (HTTP 404), and optional `expectedVersion` optimistic concurrency (HTTP 409), merging any new incoming messages without duplicates.
+  - The SSE stream emits `{ type: "conversation", conversationId, version }` as its first frame and emits `{ type: "conversation", conversationId, version, persisted: true }` once the completed or errored turn is written to the store.
+  - On normal completion, if final persistence fails, the stream emits an `error` event instead of `done`. On provider error, the partial answer and failure reason are persisted before forwarding `error`. On client abort mid-stream, the user message remains saved and any partial assistant output is persisted with `interrupted: true`.
+- `GET/POST/PUT/PATCH/DELETE /api/wazuh_ai_assistant/conversations` manage listing, manual creation, replacement (with `expectedVersion` optimistic concurrency), title-only rename, and deletion.
+
 ## Dev notes
 
 - **Zero npm runtime dependencies** — everything comes from the host `wazuh-dashboard` bundle;

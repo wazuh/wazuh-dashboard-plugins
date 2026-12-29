@@ -13,6 +13,12 @@
 | [#9594](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9594) | Renamed the Dev Tools browser tab title from "Server API console" to "Server Dev Tools"                         |
 | [#9361](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9361) | Named the `Configuration Assessment` score panel for screen readers, which announced it as "Vega visualization" |
 
+### Fixed
+
+| Issue                                                                 | Comment                                                                                                             |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| [#9058](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9058) | Persisted AI Assistant `/chat` turns server-side and emitted the `conversation` SSE event so answers are never lost |
+
 ## Prior versions
 
 - [v5.0.0](https://github.com/wazuh/wazuh-dashboard-plugins/blob/v5.0.0/CHANGELOG.md)

@@ -95,7 +95,7 @@ export async function resolveOwner(
  * it could not determine a real user, factored out so the five call sites
  * (list/get/put/patch/delete) can't drift out of sync — mirrors this file's existing convention of
  * factoring out an exact repeated shape (e.g. `toSummary`/`toRecord` below). */
-function ownerUnresolvedResponse(
+export function ownerUnresolvedResponse(
   response: OpenSearchDashboardsResponseFactory,
 ): IOpenSearchDashboardsResponse {
   return response.forbidden({
@@ -108,14 +108,14 @@ function ownerUnresolvedResponse(
 
 /** Per-owner conversation COUNT cap, enforced on CREATE only (see that route's call site
  * for why PUT must never be blocked by it). */
-const MAX_CONVERSATIONS_PER_OWNER = 500;
+export const MAX_CONVERSATIONS_PER_OWNER = 500;
 
 /** Exact 409 body the CREATE route returns when the caller is already at
  * `MAX_CONVERSATIONS_PER_OWNER`. 409 (not 400): the request itself is well-formed, it's the
  * caller's current STATE (already owning the maximum) that conflicts with creating one more —
  * the same conflict-with-current-state semantics this file's version-conflict 409 (below) uses,
  * kept distinct from that one only by message/call site. */
-function conversationLimitReachedResponse(
+export function conversationLimitReachedResponse(
   response: OpenSearchDashboardsResponseFactory,
 ): IOpenSearchDashboardsResponse {
   return response.customError({

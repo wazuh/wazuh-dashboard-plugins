@@ -418,4 +418,61 @@ describe('ChatService', () => {
       expect(releaseLock).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe('conversation persistence contract', () => {
+    it('includes conversationId and expectedVersion in the request body when supplied', async () => {
+      const fetchMock = jest
+        .fn()
+        .mockResolvedValue(streamingResponse([]).response);
+      window.fetch = fetchMock;
+      const service = new ChatService(basePath);
+
+      await collect(
+        service.streamChat(
+          'openai',
+          messages,
+          new AbortController().signal,
+          undefined,
+          { conversationId: 'conv-42', expectedVersion: '3:1' },
+        ),
+      );
+
+      const [, init] = fetchMock.mock.calls[0];
+      expect(JSON.parse(init.body)).toEqual({
+        providerId: 'openai',
+        messages,
+        conversationId: 'conv-42',
+        expectedVersion: '3:1',
+      });
+    });
+
+    it('yields early and final conversation SSE events around deltas and done', async () => {
+      const sse = [
+        'data: {"type":"conversation","conversationId":"conv-99","version":"0:1"}\n\n',
+        'data: {"type":"delta","content":"Hello"}\n\n',
+        'data: {"type":"conversation","conversationId":"conv-99","version":"1:1","persisted":true}\n\n',
+        'data: {"type":"done"}\n\n',
+      ];
+      window.fetch = jest
+        .fn()
+        .mockResolvedValue(streamingResponse(sse).response);
+      const service = new ChatService(basePath);
+
+      const events = await collect(
+        service.streamChat('openai', messages, new AbortController().signal),
+      );
+
+      expect(events).toEqual([
+        { type: 'conversation', conversationId: 'conv-99', version: '0:1' },
+        { type: 'delta', content: 'Hello' },
+        {
+          type: 'conversation',
+          conversationId: 'conv-99',
+          version: '1:1',
+          persisted: true,
+        },
+        { type: 'done' },
+      ]);
+    });
+  });
 });
