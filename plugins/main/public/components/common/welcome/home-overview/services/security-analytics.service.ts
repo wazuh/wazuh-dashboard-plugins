@@ -205,8 +205,7 @@ export interface IntegrationSummary {
  * the events, and then the one of the standard space.
  *
  * `titlePrefix` also reads the integrations whose title starts like that. When one of them is
- * enabled and the one with the title is not, some of the events are processed, so the result is
- * `undefined` too.
+ * enabled and the one with the title is not, that one is returned: the module shows its findings.
  */
 export async function fetchIntegrationByTitle(
   title: string,
@@ -249,24 +248,25 @@ export async function fetchIntegrationByTitle(
   if (!envelope?.ok) {
     throwIfCapabilityAbsent(envelope?.error);
   }
-  const found = (envelope.response?.hits?.hits ?? []).map(({ _source }) => ({
-    title: _source?.document?.metadata?.title,
-    id: _source?.document?.id,
-    space: _source?.space?.name,
-    enabled: _source?.document?.enabled,
-  }));
-  const integrations = found.flatMap(
-    ({ title: itsTitle, id, space, enabled }) =>
-      itsTitle === title && id && space && typeof enabled === 'boolean'
-        ? [{ id, space, enabled }]
-        : [],
+  const found = (envelope.response?.hits?.hits ?? []).flatMap(({ _source }) => {
+    const id = _source?.document?.id;
+    const space = _source?.space?.name;
+    const enabled = _source?.document?.enabled;
+    return id && space && typeof enabled === 'boolean'
+      ? [
+          {
+            hasTitle: _source?.document?.metadata?.title === title,
+            summary: { id, space, enabled },
+          },
+        ]
+      : [];
+  });
+  const integrations = found.flatMap(({ hasTitle, summary }) =>
+    hasTitle ? [summary] : [],
   );
-  const enabledIntegration = integrations.find(({ enabled }) => enabled);
-  if (!enabledIntegration && found.some(({ enabled }) => enabled)) {
-    return undefined;
-  }
   return (
-    enabledIntegration ??
+    integrations.find(({ enabled }) => enabled) ??
+    found.find(({ summary }) => summary.enabled)?.summary ??
     integrations.find(({ space }) => space === 'standard') ??
     integrations[0]
   );

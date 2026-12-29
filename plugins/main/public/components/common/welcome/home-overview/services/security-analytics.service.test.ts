@@ -299,13 +299,17 @@ describe('fetchIntegrationByTitle', () => {
       ).toContainEqual({ prefix: { 'document.metadata.title': 'aws' } });
     });
 
-    it('returns nothing when only another one is enabled', async () => {
+    it('returns another one when it is the only enabled', async () => {
       mockHits(
         hit('1', 'standard', false),
-        hit('2', 'standard', true, 'aws-fargate'),
+        hit('2', 'custom', true, 'aws-custom'),
       );
 
-      expect(await fetchIntegrationByTitle('aws', 'aws')).toBeUndefined();
+      expect(await fetchIntegrationByTitle('aws', 'aws')).toEqual({
+        id: '2',
+        space: 'custom',
+        enabled: true,
+      });
     });
 
     it('returns the one with the title when it is enabled', async () => {

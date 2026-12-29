@@ -14,26 +14,15 @@ jest.mock('./ruleset-management-link', () => ({
   useRulesetManagementApplication: jest.fn(),
 }));
 jest.mock('../no-results/no-results', () => ({
-  DiscoverNoResults: ({ reason }: { reason?: string }) => (
-    <div>Default no results{reason && `: ${reason}`}</div>
-  ),
-}));
-jest.mock('../no-results/module-empty-state', () => ({
-  ModuleEmptyStateList: ({ items }: { items: string[] }) => (
-    <ol>
-      {items.map(item => (
-        <li key={item}>{item}</li>
-      ))}
-    </ol>
-  ),
-  ModuleEmptyState: ({
-    title,
-    hint,
+  DiscoverNoResults: ({
+    reasons,
     actions,
-    children,
-  }: Record<string, React.ReactNode>) => (
-    <div data-test-subj='prompt'>
-      {title} {hint} {actions} {children}
+  }: {
+    reasons?: string[];
+    actions?: React.ReactNode[];
+  }) => (
+    <div>
+      Default no results {reasons?.join(' ')} {actions}
     </div>
   ),
 }));
@@ -50,23 +39,23 @@ describe('IntegrationEmptyState', () => {
     });
   });
 
-  it('tells to enable the integration when it is disabled, and links it', () => {
+  it('adds a note to the default prompt when the integration is disabled, and links it', () => {
     (useIntegration as jest.Mock).mockReturnValue(DISABLED);
     const { container } = render(<IntegrationEmptyState {...AWS} />);
 
     expect(useIntegration).toHaveBeenCalledWith('aws', 'aws');
-    expect(container).toHaveTextContent('The aws integration is disabled');
-    expect(container).toHaveTextContent('AWS events are discarded');
+    expect(container).toHaveTextContent(
+      'Default no results The aws integration is disabled, so AWS events are discarded unless another integration processes them.',
+    );
+    expect(container).toHaveTextContent(
+      'only shows findings from integrations whose names start with aws. Findings from other integrations appear in Threat Hunting.',
+    );
     expect(
       screen.getByRole('link', { name: 'Open the aws integration' }),
     ).toHaveAttribute(
       'href',
       '/app/sa-integrations#/integrations/aws-id?space=standard',
     );
-    expect(container).toHaveTextContent(
-      'To see findings received before it was disabled, try changing the search or time range.',
-    );
-    expect(screen.queryByText('Default no results')).not.toBeInTheDocument();
   });
 
   it.each([
@@ -84,7 +73,10 @@ describe('IntegrationEmptyState', () => {
     expect(container).toHaveTextContent(
       `The ${integration} integration is disabled`,
     );
-    expect(container).toHaveTextContent(`${service} events are discarded`);
+    expect(container).toHaveTextContent(
+      `so ${service} events are discarded unless`,
+    );
+    expect(container).toHaveTextContent(`integrations named ${integration}.`);
   });
 
   it('has no link when Ruleset management is not available', () => {
@@ -111,7 +103,7 @@ describe('IntegrationEmptyState', () => {
     const { container } = render(<IntegrationEmptyState {...AWS} />);
 
     expect(container).toHaveTextContent(
-      'Default no results: Findings appear after the aws integration is enabled',
+      'Default no results Findings appear after the aws integration is enabled',
     );
   });
 });

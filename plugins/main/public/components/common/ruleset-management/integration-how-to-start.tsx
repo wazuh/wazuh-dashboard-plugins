@@ -2,7 +2,7 @@ import React from 'react';
 import { i18n } from '@osd/i18n';
 import { CloudIntegration } from './cloud-integrations';
 
-/** Step of the About flyout of a cloud module that asks to enable its integration first. */
+/** Step of the About flyout of a cloud module about its integration, before configuring it. */
 export const IntegrationHowToStart = ({
   integration,
   service,
@@ -10,7 +10,7 @@ export const IntegrationHowToStart = ({
   <p>
     {i18n.translate('wazuh.cloudSecurity.aboutFlyout.enableIntegration', {
       defaultMessage:
-        "Enable the {integration} integration in Ruleset management > Overview before you configure the module. {service} events are discarded while it is disabled, and enabling it later doesn't recover them.",
+        'Before you configure the module, enable the {integration} integration in Ruleset management > Overview, unless another integration already processes your {service} events.',
       values: { integration, service },
     })}
   </p>

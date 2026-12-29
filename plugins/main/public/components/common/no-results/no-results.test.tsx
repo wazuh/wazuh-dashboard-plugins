@@ -71,9 +71,11 @@ describe('DiscoverNoResults', () => {
     expect(screen.queryByText(/findings/i)).not.toBeInTheDocument();
   });
 
-  it('replaces only why the module can be empty with the reason of the caller', () => {
+  it('replaces only why the module can be empty with the reasons of the caller', () => {
     (getWzCurrentAppID as jest.Mock).mockReturnValue('github');
-    render(<DiscoverNoResults reason='The integration may be disabled.' />);
+    render(
+      <DiscoverNoResults reasons={['The integration may be disabled.']} />,
+    );
 
     expect(
       screen.getByRole('heading', { name: 'No findings found' }),
