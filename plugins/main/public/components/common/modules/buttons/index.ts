@@ -12,3 +12,4 @@
 
 export * from './generate_report';
 export * from './download-inventory-csv';
+export * from './download-sbom';

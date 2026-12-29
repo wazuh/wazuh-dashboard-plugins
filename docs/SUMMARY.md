@@ -43,6 +43,7 @@
   - [Available updates](ref/modules/available-updates.md)
   - [CTI feed](ref/modules/cti-feed.md)
   - [CTI Explorer](ref/modules/cti-explorer.md)
+  - [Software bill of materials (SBOM)](ref/modules/sbom.md)
   - [Enrollment tokens](ref/modules/enrollment-tokens/README.md)
   - [Saved objects for dashboards and visualizations](ref/modules/saved-objects-dashboards.md)
   - [Active Response](ref/modules/active-response/README.md)

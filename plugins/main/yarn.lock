@@ -148,6 +148,11 @@
     "@babel/helper-string-parser" "^7.29.7"
     "@babel/helper-validator-identifier" "^7.29.7"
 
+"@cyclonedx/cyclonedx-library@^10.5.1":
+  version "10.5.1"
+  resolved "https://registry.yarnpkg.com/@cyclonedx/cyclonedx-library/-/cyclonedx-library-10.5.1.tgz#9abdadb411b512d61888b682197a396d9ed5437c"
+  integrity sha512-qI9SP3s0OmEaRdNbdcvwJ3POKXtKX8EJJdmUqhil2TrUNA3xN20Yc8sM73LcnzRHfiFcJVEY0WOmfNj9ZktesA==
+
 "@emnapi/core@1.11.0":
   version "1.11.0"
   resolved "https://registry.yarnpkg.com/@emnapi/core/-/core-1.11.0.tgz#8a655042dbbb10d0266670c9903c34a7001c705b"
@@ -329,6 +334,35 @@
   dependencies:
     "@nodelib/fs.scandir" "2.1.5"
     fastq "^1.6.0"
+
+"@oozcitak/dom@^3.0.1":
+  version "3.0.1"
+  resolved "https://registry.yarnpkg.com/@oozcitak/dom/-/dom-3.0.1.tgz#a84a6cd00140de43d38749922e7d9373c31643a8"
+  integrity sha512-ycdCiL6+/vHdf8RD1JuWuPdIVzOiWXsWL/KUiBsadfxURZZAa3iIplYc4AXryDnzl3WCRm1z+ulfJ+PgdTcOXQ==
+  dependencies:
+    "@oozcitak/infra" "^3.0.1"
+    "@oozcitak/url" "^4.0.1"
+    "@oozcitak/util" "^11.0.1"
+
+"@oozcitak/infra@^3.0.1":
+  version "3.0.1"
+  resolved "https://registry.yarnpkg.com/@oozcitak/infra/-/infra-3.0.1.tgz#b9f66656ab8078fcc07d9292d381d9e89b13df6e"
+  integrity sha512-HymARIbg4MB3TZKmeT+DX3x4n6lPwAd6gjm1P0u3w05gteaaZCROk8N6hq7efW/jwfT33PDsWqi4oALw7WCaxQ==
+  dependencies:
+    "@oozcitak/util" "^11.0.1"
+
+"@oozcitak/url@^4.0.1":
+  version "4.0.2"
+  resolved "https://registry.yarnpkg.com/@oozcitak/url/-/url-4.0.2.tgz#e9085921ab17dc52bb5fda3c1bd65e4afad13494"
+  integrity sha512-txD1d7ploZEAvuJHY9u4bvBq4Lncf/DJzhgJZJ+bc1YeyhVjE5CK/TjXiw9hSXDgqXT/WkMt/7Cv6FmazlYMjQ==
+  dependencies:
+    "@oozcitak/infra" "^3.0.1"
+    "@oozcitak/util" "^11.0.1"
+
+"@oozcitak/util@^11.0.1", "@oozcitak/util@^11.0.3":
+  version "11.0.3"
+  resolved "https://registry.yarnpkg.com/@oozcitak/util/-/util-11.0.3.tgz#44ee6bbdebeb12a3cc8888b82c13ac3263380d7e"
+  integrity sha512-nxY0IuSe1WK4Ag5wGx1+fZBQyV2auhuL6ffac97QezSsGHe72T17d84mCXtxguu2eKRR9B8xXt2wp9uiziZMVw==
 
 "@oxc-resolver/binding-android-arm-eabi@11.21.3":
   version "11.21.3"
@@ -2705,6 +2739,13 @@ js-yaml@^4.1.0:
   dependencies:
     argparse "^2.0.1"
 
+js-yaml@^4.1.1:
+  version "4.3.3"
+  resolved "https://registry.yarnpkg.com/js-yaml/-/js-yaml-4.3.3.tgz#05026444ba28c5fcb391f1cc6a318784b9f26687"
+  integrity sha512-Ba8qCsNXxvfnGJyExbqwstn5IFwq8XC2HkzWmJasttDy0B+wDPhZ6CfwcSpSUcgjChic8VBPQG0yumFhofT0rQ==
+  dependencies:
+    argparse "^2.0.1"
+
 js2xmlparser@^5.0.0:
   version "5.0.0"
   resolved "https://registry.yarnpkg.com/js2xmlparser/-/js2xmlparser-5.0.0.tgz#2c969c136762b567402a605f3931eb2e98bce1b9"
@@ -3169,6 +3210,11 @@ p-locate@^5.0.0:
   integrity sha512-LaNjtRWUBY++zB5nE/NwcaoMylSPk+S+ZHNB1TzdbMJMny6dynpAGt7X/tl/QYq3TIeE6nxHppbo2LGymrG5Pw==
   dependencies:
     p-limit "^3.0.2"
+
+packageurl-js@^2.0.1:
+  version "2.0.1"
+  resolved "https://registry.yarnpkg.com/packageurl-js/-/packageurl-js-2.0.1.tgz#a8fa43a64971b5dd0dca5fb904b950a6cc317a6f"
+  integrity sha512-N5ixXjzTy4QDQH0Q9YFjqIWd6zH6936Djpl2m9QNFmDv5Fum8q8BjkpAcHNMzOFE0IwQrFhJWex3AN6kS0OSwg==
 
 parse5@6.0.1:
   version "6.0.1"
@@ -4065,6 +4111,17 @@ xml-name-validator@^3.0.0:
   version "3.0.0"
   resolved "https://registry.yarnpkg.com/xml-name-validator/-/xml-name-validator-3.0.0.tgz#6ae73e06de4d8c6e47f9fb181f78d648ad457c6a"
   integrity sha512-A5CUptxDsvxKJEU3yO6DuWBSJz/qizqzJKOMIfUJHETbBw/sFaDxgd6fxm1ewUaM0jZ444Fc5vC5ROYurg/4Pw==
+
+xmlbuilder2@^4.0.0:
+  version "4.1.0"
+  resolved "https://registry.yarnpkg.com/xmlbuilder2/-/xmlbuilder2-4.1.0.tgz#f7d4c37df3707682944cd8e43065eadcf969a1a9"
+  integrity sha512-WnISm7eVpHIEssC9zcuY95mFCReeYARaT3Y0kvhyWaJXtTQzcQaOoCQeM4egqabkAPMWnxyCtiidMIaZubBLzQ==
+  dependencies:
+    "@oozcitak/dom" "^3.0.1"
+    "@oozcitak/infra" "^3.0.1"
+    "@oozcitak/url" "^4.0.1"
+    "@oozcitak/util" "^11.0.3"
+    js-yaml "^4.1.1"
 
 xmlchars@^2.2.0:
   version "2.2.0"

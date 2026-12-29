@@ -15,6 +15,7 @@ import { MainMitre } from './main-mitre';
 import { ModuleMitreAttackIntelligence } from '../../overview/mitre/intelligence';
 import { ComplianceTable } from '../../overview/compliance-table';
 import {
+  ButtonDownloadSbom as ButtonDownloadSbomComponent,
   ButtonInventoryDownloadCsv as ButtonInventoryDownloadCsvComponent,
   ButtonModuleGenerateReport as ButtonModuleGenerateReportComponent,
 } from '../modules/buttons';
@@ -167,6 +168,10 @@ const regulatoryComplianceButtons = [
 
 const ButtonInventoryDownloadCsv = {
   component: ButtonInventoryDownloadCsvComponent,
+};
+
+const ButtonDownloadSbom = {
+  component: ButtonDownloadSbomComponent,
 };
 
 const renderDiscoverTab = (props: WazuhDiscoverProps) => {
@@ -739,6 +744,7 @@ export const ModulesDefaults = {
           ButtonAboutITHygiene,
           ButtonExploreAgent,
           ButtonInventoryDownloadCsv,
+          ButtonDownloadSbom,
         ],
         component: ITHygienePackagesInventory,
       },

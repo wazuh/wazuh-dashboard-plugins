@@ -62,6 +62,7 @@
     "fix:ndjson-descriptions": "node ../../scripts/check-ndjson-descriptions/index.mjs --fix"
   },
   "dependencies": {
+    "@cyclonedx/cyclonedx-library": "^10.5.1",
     "dompurify": "^3.4.16",
     "install": "^0.13.0",
     "js2xmlparser": "^5.0.0",
@@ -72,7 +73,9 @@
     "markdown-it-link-attributes": "^4.0.1",
     "md5": "^2.3.0",
     "node-cron": "^1.1.2",
-    "react-cookie": "^4.0.3"
+    "packageurl-js": "^2.0.1",
+    "react-cookie": "^4.0.3",
+    "xmlbuilder2": "^4.0.0"
   },
   "devDependencies": {
     "@eslint/compat": "^1.1.1",

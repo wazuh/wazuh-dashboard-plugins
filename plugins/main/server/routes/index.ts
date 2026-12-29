@@ -5,6 +5,7 @@ import { WazuhHostsRoutes } from './wazuh-hosts';
 import { UiLogsRoutes } from './wazuh-utils';
 import { CtiExplorerRoutes } from './cti-explorer';
 import { SavedObjectsMissingFieldsRoutes } from './saved-objects-missing-fields';
+import { SbomRoutes } from './sbom';
 
 export const setupRoutes = (router: IRouter, services) => {
   WazuhApiRoutes(router, services);
@@ -13,4 +14,5 @@ export const setupRoutes = (router: IRouter, services) => {
   UiLogsRoutes(router, services);
   CtiExplorerRoutes(router);
   SavedObjectsMissingFieldsRoutes(router);
+  SbomRoutes(router);
 };
