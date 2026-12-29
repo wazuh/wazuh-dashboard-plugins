@@ -38,12 +38,14 @@ The script performs the following steps, in this order:
 - The supplied Git reference (parameter, `GIT_REF`, or prompted value) is the **first** candidate tried against the `wazuh-indexer-plugins` repository.
 - If that doesn't resolve, it falls back to the version read from `wazuh`'s (`main` directory) `package.json` and that version's `v`-prefixed tag (e.g. `5.0.0`, then `v5.0.0`) as further candidates.
 - The first candidate that exists as a branch or tag in `wazuh-indexer-plugins` is used as the resolved reference.
+- Network errors are retried up to 5 times, with a growing wait. If the repository stays unreachable, the script exits with an error instead of trying the next candidate.
 
 5. **Update Resources**:
 
 - Executes the following functions to update the indexer resources:
 - `update_known_fields_from_templates`: Add files with the known fields for the data schemas based on the templates to the `plugins/main/common/known-fields` directory that are used as default fields for the index pattern creation of health check.
 - `update_templates_sample_data`: Add the template files to `server/lib/sample-data/dataset` subdirectories that are used for the creation of the sample data indices.
+- Each download retries network errors, timeouts, rate limits and `5xx` answers up to 5 times. Other errors, such as a `404`, fail at once.
 
 ---
 

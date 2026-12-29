@@ -8,7 +8,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const https = require('https');
+const { fetchWithRetry } = require('../lib/fetch-with-retry');
 
 // Parse command line arguments
 const parseArgs = () => {
@@ -132,91 +132,12 @@ function downloadFile(dataset) {
     );
   }
 
-  return new Promise((resolve, reject) => {
-    const url = `${config.githubRepoBaseUrl}/${templateFile}`;
+  const url = `${config.githubRepoBaseUrl}/${templateFile}`;
 
-    console.log(`Downloading: ${url}`);
+  console.log(`Downloading: ${url}`);
 
-    https
-      .get(url, res => {
-        if (res.statusCode === 429 || res.statusCode === 403) {
-          // Drain the response so the socket can be reused, then reject with status info
-          res.resume();
-          const error = new Error(
-            `Rate limited fetching ${url} (status ${res.statusCode})`,
-          );
-          error.statusCode = res.statusCode;
-          error.headers = res.headers;
-          reject(error);
-          return;
-        }
-
-        if (res.statusCode < 200 || res.statusCode >= 300) {
-          res.resume();
-          reject(new Error(`Failed to fetch [${url}]: HTTP ${res.statusCode}`));
-          return;
-        }
-
-        let data = '';
-        res.on('data', chunk => {
-          data += chunk;
-        });
-
-        res.on('end', () => {
-          resolve(data);
-        });
-      })
-      .on('error', error => {
-        reject(error);
-      });
-  });
+  return fetchWithRetry(url);
 }
-
-// The decorator: wraps any function that may reject with { statusCode, headers }
-function withRetryOn429(fn, { maxRetries = 5, baseDelay = 1000 } = {}) {
-  function sleep(ms) {
-    return new Promise(resolve => setTimeout(resolve, ms));
-  }
-
-  return async function (...args) {
-    let delay = baseDelay;
-
-    for (let attempt = 0; attempt <= maxRetries; attempt++) {
-      try {
-        return await fn(...args);
-      } catch (error) {
-        const isRateLimited =
-          error.statusCode === 429 || error.statusCode === 403;
-
-        if (!isRateLimited || attempt === maxRetries) {
-          throw error;
-        }
-
-        let waitTime = delay;
-        const retryAfter = error.headers?.['retry-after'];
-        const rateLimitReset = error.headers?.['x-ratelimit-reset'];
-
-        if (retryAfter) {
-          waitTime = parseInt(retryAfter, 10) * 1000;
-        } else if (rateLimitReset) {
-          const resetTime = parseInt(rateLimitReset, 10) * 1000;
-          waitTime = Math.max(resetTime - Date.now(), delay);
-        }
-
-        console.warn(
-          `Rate limited. Retrying in ${waitTime}ms (attempt ${
-            attempt + 1
-          }/${maxRetries})`,
-        );
-
-        await sleep(waitTime);
-        delay *= 2;
-      }
-    }
-  };
-}
-
-const downloadFileWithRetries = withRetryOn429(downloadFile);
 
 // Function to save the downloaded file
 function saveFile(dataset, filename, content) {
@@ -262,7 +183,7 @@ async function updateTemplates() {
       }
 
       // Download template.json file from GitHub
-      const content = await downloadFileWithRetries(dataset);
+      const content = await downloadFile(dataset);
 
       // Save the downloaded file
       await saveFile(dataset, 'template.json', content);
