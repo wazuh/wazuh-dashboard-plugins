@@ -3267,7 +3267,7 @@ export const searchableSettingsRegistry: SearchableSettingEntry[] = [
       'wazuh.configuration.settingsRegistry.logCollectionLogsDescription',
       {
         defaultMessage:
-          'List of log files that will be analyzed. Lines that no integration decoder recognizes are dropped unless Index unclassified events is on in Ruleset management > Overview.',
+          'List of log files that will be analyzed. Lines that no enabled integration decodes are dropped unless Index unclassified events is on in Ruleset management > Overview.',
       },
     ),
     help: LOG_COLLECTION_HELP,

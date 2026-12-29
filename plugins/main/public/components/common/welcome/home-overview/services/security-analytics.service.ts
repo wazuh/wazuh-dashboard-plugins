@@ -300,7 +300,7 @@ export async function fetchFiltersCount(): Promise<number> {
 }
 
 /**
- * Whether the engine indexes the events no integration decoder recognizes. Only the standard
+ * Whether the engine indexes the events no enabled integration decodes. Only the standard
  * space counts: a custom space may lack the decoder that catches them.
  */
 export async function isIndexUnclassifiedEventsOn(): Promise<boolean> {

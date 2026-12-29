@@ -18,7 +18,7 @@ export const hasLocalfileBlock = (content: string): boolean =>
   /<localfile[\s>]/.test(content.replace(/<!--[\s\S]*?-->/g, ''));
 
 /**
- * The engine drops the lines no integration decoder recognizes while "Index unclassified events"
+ * The engine drops the lines no enabled integration decodes while "Index unclassified events"
  * is off, and nothing else tells the user.
  */
 export const UnclassifiedEventsWarning = () => {
@@ -34,7 +34,7 @@ export const UnclassifiedEventsWarning = () => {
         title={
           <FormattedMessage
             id='wazuh.endpointGroups.editor.unclassifiedEventsWarning.text'
-            defaultMessage="Log lines that no integration decoder recognizes, such as your own applications' logs, are dropped and can't be recovered while Index unclassified events is off. Turn it on for the Standard space in {rulesetManagement}, or enable or create an integration that decodes them."
+            defaultMessage="Log lines that no enabled integration decodes, such as those in a custom format, are dropped and can't be recovered while Index unclassified events is off. Turn it on for the Standard space in {rulesetManagement}, or enable or create an integration that decodes them."
             values={{
               rulesetManagement: application ? (
                 <RulesetManagementLink application={application} newTab />
