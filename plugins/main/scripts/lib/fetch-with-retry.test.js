@@ -94,4 +94,14 @@ describe('fetchWithRetry', () => {
     expect(wait).toBeGreaterThan(500);
     expect(wait).toBeLessThanOrEqual(maxWait);
   });
+
+  it('limits the wait the server asks for', async () => {
+    const url = await serve(
+      (req, res) => res.writeHead(429, { 'retry-after': '3600' }).end(),
+      ok,
+    );
+    const { stdout, stderr } = await run(url, { maxWait: 10 });
+    expect(stderr).toContain('Retrying in 10ms');
+    expect(stdout).toBe('content');
+  });
 });

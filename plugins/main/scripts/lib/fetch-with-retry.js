@@ -44,10 +44,11 @@ async function fetchText(url, timeout) {
 /**
  * Downloads a text file, retrying network errors, timeouts, rate limits and 5xx answers with an
  * exponential backoff. Any other HTTP error, such as a 404, fails at once.
+ * No wait is longer than `maxWait`, even if the server asks for more.
  */
 async function fetchWithRetry(
   url,
-  { maxRetries = 5, baseDelay = 1000, timeout = 30000 } = {},
+  { maxRetries = 5, baseDelay = 1000, timeout = 30000, maxWait = 300000 } = {},
 ) {
   for (let attempt = 0; ; attempt++) {
     try {
@@ -56,7 +57,10 @@ async function fetchWithRetry(
       if (!error.retryable || attempt >= maxRetries) {
         throw error;
       }
-      const wait = error.rateLimitWait || baseDelay * 2 ** attempt;
+      const wait = Math.min(
+        error.rateLimitWait || baseDelay * 2 ** attempt,
+        maxWait,
+      );
       console.warn(
         `  ⚠️  ${error.message}. Retrying in ${wait}ms (retry ${
           attempt + 1
