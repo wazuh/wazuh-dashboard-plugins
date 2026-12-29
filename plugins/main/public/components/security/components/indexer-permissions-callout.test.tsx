@@ -3,24 +3,18 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import {
   IndexerPermissionsCallout,
-  RolesIndexerPermissionsCallout,
+  QueryInstructions,
 } from './indexer-permissions-callout';
 
 jest.mock('../../../../common/services/web_documentation', () => ({
   webDocumentationLink: (path: string) => `https://docs.example/${path}`,
 }));
-jest.mock('./users-and-data-access-link', () => ({
-  UsersAndDataAccessLink: ({ openInNewTab }: { openInNewTab?: boolean }) => (
-    <a href='/users' target={openInNewTab ? '_blank' : undefined}>
-      Users and data access
-    </a>
-  ),
-}));
-
 const GROUP_NOTE = /A change in the group membership of an agent/;
+const SINGLE_ROLE_NOTE =
+  'Put all the limits of a user in the query of a single indexer role.';
 
 describe('IndexerPermissionsCallout', () => {
-  it('shows the generic example queries without a scope', () => {
+  it('shows the generic example queries by default', () => {
     const { container } = render(<IndexerPermissionsCallout />);
 
     expect(container).toHaveTextContent(
@@ -29,47 +23,32 @@ describe('IndexerPermissionsCallout', () => {
     expect(container).toHaveTextContent(
       '{"term":{"wazuh.agent.id":"<agent id>"}}',
     );
+    expect(container).toHaveTextContent(SINGLE_ROLE_NOTE);
     expect(screen.getByText(GROUP_NOTE)).toBeInTheDocument();
   });
 
-  it('shows the query of the scope, the indices and a link that keeps the form open', () => {
+  it('replaces the examples with the instructions of the form', () => {
     const { container } = render(
-      <IndexerPermissionsCallout
-        scope={{ effect: 'allow', groups: ['web'], agentIds: [] }}
-      />,
+      <IndexerPermissionsCallout showGroupNote={false}>
+        instructions
+      </IndexerPermissionsCallout>,
     );
 
-    expect(container).toHaveTextContent(
-      '{"terms":{"wazuh.agent.groups":["web"]}}',
-    );
+    expect(container).toHaveTextContent('instructions');
     expect(container).not.toHaveTextContent('<group>');
-    expect(container).toHaveTextContent('wazuh-states-*');
-    expect(screen.getByText(GROUP_NOTE)).toBeInTheDocument();
-    expect(
-      screen.getByRole('link', { name: 'Users and data access' }),
-    ).toHaveAttribute('target', '_blank');
-  });
-
-  it('omits the note about groups when the scope has only agent IDs', () => {
-    render(
-      <IndexerPermissionsCallout
-        scope={{ effect: 'allow', groups: [], agentIds: ['001'] }}
-      />,
-    );
-
+    expect(container).toHaveTextContent(SINGLE_ROLE_NOTE);
     expect(screen.queryByText(GROUP_NOTE)).not.toBeInTheDocument();
   });
 });
 
-describe('RolesIndexerPermissionsCallout', () => {
-  it('says that the data is not limited and where to limit it', () => {
-    const { container } = render(<RolesIndexerPermissionsCallout />);
-
-    expect(container).toHaveTextContent(
-      'The selected roles limit the agents that the user sees, but not the findings, events and states of the other agents.',
+describe('QueryInstructions', () => {
+  it('shows the query and the indices where it is needed', () => {
+    const { container } = render(
+      <QueryInstructions intro='intro' query='{"match_none":{}}' />,
     );
-    expect(
-      screen.getByRole('link', { name: 'Users and data access' }),
-    ).toHaveAttribute('target', '_blank');
+
+    ['intro', '{"match_none":{}}', 'wazuh-states-*'].forEach(text =>
+      expect(container).toHaveTextContent(text),
+    );
   });
 });

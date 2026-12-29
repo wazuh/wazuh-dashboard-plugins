@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 import React from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { WzRequest } from '../../../react-services/wz-request';
 import { CreatePolicyFlyout } from './create-policy';
 import { EditPolicyFlyout } from './edit-policy';
@@ -27,9 +27,9 @@ jest.mock('../../common/permissions/button', () => ({
     <button>{children}</button>
   ),
 }));
-jest.mock('../components/indexer-permissions-callout', () => ({
-  IndexerPermissionsCallout: ({ scope }: { scope: unknown }) => (
-    <div role='note'>{JSON.stringify(scope)}</div>
+jest.mock('./policy-indexer-permissions', () => ({
+  PolicyIndexerPermissions: (policy: unknown) => (
+    <div role='note'>{JSON.stringify(policy)}</div>
   ),
 }));
 
@@ -70,13 +70,15 @@ describe('Policy forms', () => {
     );
   });
 
-  it('warns in the creation form once the policy is limited to a group', async () => {
+  it('checks the policy of the creation form while it is filled in', async () => {
     render(<CreatePolicyFlyout closeFlyout={jest.fn()} />);
+    expect(screen.getByRole('note')).toHaveTextContent(
+      '{"actions":[],"resources":[]}',
+    );
+
     await select('createPolicyActionRow', 'agent:read Read agents');
     click('createPolicyAddAction');
     await select('createPolicyResourceRow', 'agent:group Agents of a group');
-    expect(screen.queryByRole('note')).not.toBeInTheDocument();
-
     fireEvent.change(
       document.querySelector(
         '[data-test-subj="createPolicyResourceIdentifier"]',
@@ -84,15 +86,15 @@ describe('Policy forms', () => {
       { target: { value: 'web' } },
     );
     click('createPolicyAddResource');
+    expect(screen.getByRole('note')).toHaveTextContent(
+      '{"actions":["agent:read"],"resources":["agent:group:web"]}',
+    );
 
-    expect(
-      within(screen.getByRole('note')).getByText(
-        '{"effect":"allow","groups":["web"],"agentIds":[]}',
-      ),
-    ).toBeInTheDocument();
+    await select('createPolicyEffectRow', 'Deny');
+    expect(screen.getByRole('note')).toHaveTextContent('"effect":"deny"');
   });
 
-  it('warns in the edition form with the effect of the policy', async () => {
+  it('checks the policy of the edition form', async () => {
     render(
       <EditPolicyFlyout
         policy={editPolicy(['agent:id:001'], 'deny')}
@@ -100,20 +102,10 @@ describe('Policy forms', () => {
       />,
     );
 
-    expect(await screen.findByRole('note')).toHaveTextContent(
-      '{"effect":"deny","groups":[],"agentIds":["001"]}',
+    await waitFor(() =>
+      expect(screen.getByRole('note')).toHaveTextContent(
+        '{"actions":["agent:read"],"resources":["agent:id:001"],"effect":"deny"}',
+      ),
     );
-  });
-
-  it('does not warn in the edition form when the policy covers all the agents', async () => {
-    render(
-      <EditPolicyFlyout
-        policy={editPolicy(['agent:id:*', 'agent:group:*'])}
-        closeFlyout={jest.fn()}
-      />,
-    );
-
-    expect(await screen.findByText('agent:group:*')).toBeInTheDocument();
-    expect(screen.queryByRole('note')).not.toBeInTheDocument();
   });
 });
