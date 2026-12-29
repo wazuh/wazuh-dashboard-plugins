@@ -48,7 +48,7 @@ describe('IntegrationEmptyState', () => {
       'Default no results The aws integration is disabled, so AWS events are discarded unless another integration processes them.',
     );
     expect(container).toHaveTextContent(
-      'only shows findings from integrations whose names start with aws. Findings from other integrations appear in Threat Hunting.',
+      'Findings from integrations with other names appear in Threat Hunting.',
     );
     expect(
       screen.getByRole('link', { name: 'Open the aws integration' }),
@@ -76,7 +76,6 @@ describe('IntegrationEmptyState', () => {
     expect(container).toHaveTextContent(
       `so ${service} events are discarded unless`,
     );
-    expect(container).toHaveTextContent(`integrations named ${integration}.`);
   });
 
   it('has no link when Ruleset management is not available', () => {

@@ -50,23 +50,13 @@ export const IntegrationEmptyState = ({
             'The {integration} integration is disabled, so {service} events are discarded unless another integration processes them.',
           values: { integration: title, service },
         }),
-        titlePrefix
-          ? i18n.translate(
-              'wazuh.cloudSecurity.integrationEmptyState.shownPrefix',
-              {
-                defaultMessage:
-                  'This page only shows findings from integrations whose names start with {titlePrefix}. Findings from other integrations appear in Threat Hunting.',
-                values: { titlePrefix },
-              },
-            )
-          : i18n.translate(
-              'wazuh.cloudSecurity.integrationEmptyState.shownName',
-              {
-                defaultMessage:
-                  'This page only shows findings from integrations named {integration}. Findings from other integrations appear in Threat Hunting.',
-                values: { integration: title },
-              },
-            ),
+        i18n.translate(
+          'wazuh.cloudSecurity.integrationEmptyState.otherIntegrations',
+          {
+            defaultMessage:
+              'Findings from integrations with other names appear in Threat Hunting.',
+          },
+        ),
       ]}
       actions={
         rulesetManagement
