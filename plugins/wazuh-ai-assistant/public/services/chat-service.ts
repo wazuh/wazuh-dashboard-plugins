@@ -26,6 +26,16 @@ export class ChatService {
      * when the caller passes `undefined` at all.
      */
     privacy?: ChatRequest['privacy'],
+    /**
+     * Optional existing conversation attachment (`ChatRequest['conversationId']` /
+     * `ChatRequest['expectedVersion']`). Omitted when not provided so requests without an
+     * existing conversation let `POST /chat` create one server-side and emit its id via the
+     * `conversation` SSE event.
+     */
+    conversation?: {
+      conversationId?: string;
+      expectedVersion?: string;
+    },
   ): AsyncGenerator<StreamEvent> {
     let response: Response;
     try {
@@ -41,6 +51,12 @@ export class ChatService {
           providerId,
           messages,
           ...(privacy ? { privacy } : {}),
+          ...(conversation?.conversationId
+            ? { conversationId: conversation.conversationId }
+            : {}),
+          ...(conversation?.expectedVersion
+            ? { expectedVersion: conversation.expectedVersion }
+            : {}),
         }),
       });
     } catch (error) {

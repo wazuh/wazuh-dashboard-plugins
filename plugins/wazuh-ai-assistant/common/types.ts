@@ -160,6 +160,19 @@ export interface ChatRequest {
   messages: ChatMessage[];
   providerId: string;
   /**
+   * Optional existing conversation id to attach this turn to. When omitted, `POST /chat`
+   * creates a new conversation server-side owned by the requesting user, emits its id early in
+   * the SSE stream via the `conversation` event, and persists the completed turn automatically
+   * so no answer can finish unpersisted.
+   */
+  conversationId?: string;
+  /**
+   * Optional optimistic-concurrency token (see `ConversationRecord.version`) checked when
+   * attaching to an existing `conversationId`. A stale token rejects with HTTP 409 before the
+   * provider is called.
+   */
+  expectedVersion?: string;
+  /**
    * Privacy mode: the pseudonym map is client-held and stateless server-side — every
    * request re-seeds the server's per-request pseudonymizer from `map`, and any NEW entries minted
    * during the turn are streamed back once via the `privacy_map` StreamEvent (below) for the
@@ -381,6 +394,19 @@ export type StreamEvent =
    * separate one-off signal. Carries no message: chat-page.tsx renders one fixed, translated
    * callout for every occurrence, unlike the free-form `error` variant above.
    */
+  /**
+   * Server-side conversation persistence notification (`server/routes/chat-persistence.ts`).
+   * Emitted as the first SSE frame once `/chat` has created or attached to a conversation
+   * (carrying its `conversationId` and current `version`), and emitted again with
+   * `persisted: true` and the updated `version` after the turn is written to the conversation
+   * store (immediately before `done`, or before `error` when failure persistence succeeds).
+   */
+  | {
+      type: 'conversation';
+      conversationId: string;
+      version?: string;
+      persisted?: boolean;
+    }
   | { type: 'auth_expired' };
 
 /**

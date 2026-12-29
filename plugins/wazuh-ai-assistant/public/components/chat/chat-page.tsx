@@ -2313,12 +2313,19 @@ export const ChatPage = React.forwardRef<ChatPageHandle, ChatPageProps>(
         }
       };
 
+      let serverPersistedFinal = false;
       try {
         for await (const event of chatService.streamChat(
           selectedProviderId,
           outgoingMessages,
           controller.signal,
           privacyPayload,
+          target.conversationId
+            ? {
+                conversationId: target.conversationId,
+                expectedVersion: target.version,
+              }
+            : undefined,
         )) {
           // Ordering invariant: every non-delta event must observe `message.content` as it stands
           // AFTER every delta text that arrived strictly before it — flushing here (a no-op if
@@ -2482,6 +2489,29 @@ export const ChatPage = React.forwardRef<ChatPageHandle, ChatPageProps>(
                   : message,
               ),
             );
+          } else if (event.type === 'conversation') {
+            // Server-side persistence (server/routes/chat-persistence.ts): adopt the server-owned
+            // conversation id and version immediately so this tab never double-creates or drifts
+            // on optimistic concurrency. When `persisted` is true, the server has already written
+            // the completed/failed turn, so `finally` skips the redundant follow-up PUT.
+            target.conversationId = event.conversationId;
+            if (event.version !== undefined) {
+              target.version = event.version;
+            }
+            if (event.persisted) {
+              serverPersistedFinal = true;
+            }
+            if (isTurnStillActive()) {
+              if (activeConversationIdRef.current !== event.conversationId) {
+                setActiveConversationId(event.conversationId);
+              }
+              if (event.version !== undefined) {
+                conversationVersionRef.current = event.version;
+              }
+              if (event.persisted) {
+                setSaveFailed(false);
+              }
+            }
           } else if (event.type === 'auth_expired') {
             // Session-expiry recovery UX: a genuine 401 on the chat POST itself, distinct
             // from the generic `error` branch above — same placeholder-cleanup, but a dedicated,
@@ -2563,14 +2593,18 @@ export const ChatPage = React.forwardRef<ChatPageHandle, ChatPageProps>(
                   !turnFailureReason
                 ),
             );
-          void persistConversationTurn({
-            adoptAsActive: false,
-            target,
-            messages: abandonedTranscript,
-            // `turnHistoryRef` has already been reset to whatever conversation the user opened
-            // instead, so this turn's own record is passed explicitly.
-            turnRecords: turnRecord ? [turnRecord] : [],
-          });
+          if (serverPersistedFinal) {
+            notifyConversationsChanged();
+          } else {
+            void persistConversationTurn({
+              adoptAsActive: false,
+              target,
+              messages: abandonedTranscript,
+              // `turnHistoryRef` has already been reset to whatever conversation the user opened
+              // instead, so this turn's own record is passed explicitly.
+              turnRecords: turnRecord ? [turnRecord] : [],
+            });
+          }
         } else {
           if (detectManagerAuthError(accumulatedContent)) {
             setManagerAuthHint(true);
@@ -2594,15 +2628,24 @@ export const ChatPage = React.forwardRef<ChatPageHandle, ChatPageProps>(
           setIsGenerating(false);
           abortControllerRef.current = null;
           chatInputRef.current?.focus();
-          // Auto-save: fire-and-forget — `persistConversationTurn` handles its own errors (no
-          // separate banner) and is handed `messagesRef.current`, which the `isStreaming: false`
-          // update just above already applied synchronously (see `useSyncedState`'s doc comment).
-          void persistConversationTurn({
-            adoptAsActive: true,
-            target,
-            messages: messagesRef.current,
-            turnRecords: turnHistoryRef.current,
-          });
+          if (serverPersistedFinal) {
+            // The server already persisted this turn and updated `target` /
+            // `conversationVersionRef` via the final `conversation` SSE event; only the sidebar
+            // summary list needs to refresh.
+            notifyConversationsChanged();
+          } else {
+            // Auto-save fallback (aborted turn before server finalized, or a server that did not
+            // emit a final `conversation` event): fire-and-forget — `persistConversationTurn`
+            // handles its own errors (no separate banner) and is handed `messagesRef.current`,
+            // which the `isStreaming: false` update just above already applied synchronously (see
+            // `useSyncedState`'s doc comment).
+            void persistConversationTurn({
+              adoptAsActive: true,
+              target,
+              messages: messagesRef.current,
+              turnRecords: turnHistoryRef.current,
+            });
+          }
         }
       }
     };
@@ -2701,7 +2744,10 @@ export const ChatPage = React.forwardRef<ChatPageHandle, ChatPageProps>(
         conversationId: activeConversationIdRef.current,
         version: conversationVersionRef.current,
       };
-      void persistConversationTurn({
+      // Await the pre-send save (which never throws; errors are handled inside the queued task) so
+      // `target.conversationId` and `target.version` are populated before `POST /chat` runs —
+      // preventing a race where both `POST /conversations` and `POST /chat` create separate rows.
+      await persistConversationTurn({
         adoptAsActive: true,
         target,
         messages: history,

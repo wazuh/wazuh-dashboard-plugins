@@ -58,6 +58,10 @@ import {
   withInternalErrorHandling,
 } from './route-helpers';
 import {
+  attachOrCreateConversation,
+  persistChatEvents,
+} from './chat-persistence';
+import {
   resolveSuggestedDsl,
   SUGGEST_DISCOVER_QUERY_TOOL,
   validateSuggestDiscoverQueryArgs,
@@ -2245,6 +2249,8 @@ export function registerChatRoutes(router: IRouter, logger: Logger): void {
           messages: schema.arrayOf(chatRequestMessageSchema, {
             maxSize: CHAT_REQUEST_MAX_MESSAGES,
           }),
+          conversationId: schema.maybe(schema.string({ minLength: 1 })),
+          expectedVersion: schema.maybe(schema.string({ minLength: 1 })),
           // Privacy mode (common/types.ts's
           // `ChatRequest['privacy']`): the pseudonym map is client-held and stateless
           // server-side — `map` reseeds this request's Pseudonymizer, `enabled` is honored only
@@ -2273,7 +2279,8 @@ export function registerChatRoutes(router: IRouter, logger: Logger): void {
       },
     },
     withInternalErrorHandling(async (context, request, response) => {
-      const { providerId, messages } = request.body;
+      const { providerId, messages, conversationId, expectedVersion } =
+        request.body;
 
       // Reads go through the internal user (server/settings/ai-providers-client.ts's `get`) — see
       // that class's doc comment for why: the underlying endpoint requires
@@ -2352,6 +2359,24 @@ export function registerChatRoutes(router: IRouter, logger: Logger): void {
         ? { pseudonymizer, fieldPolicy: assistantSettings.fieldPolicy }
         : undefined;
 
+      const attached = await attachOrCreateConversation({
+        context,
+        request,
+        response,
+        conversationId,
+        expectedVersion,
+        incomingMessages: messages,
+        provider: {
+          id: providerId,
+          name: providerConfig.name,
+          model: providerConfig.model,
+        },
+        privacyEnabled,
+      });
+      if (!attached.ok) {
+        return attached.response;
+      }
+
       const adapter = getProviderAdapter(providerConfig.type);
 
       // Concurrent-stream cap: acquired here,
@@ -2427,7 +2452,18 @@ export function registerChatRoutes(router: IRouter, logger: Logger): void {
         nodeStream = Readable.from(
           releaseStreamSlotWhenDone(
             // Keep-alive frames so idle-socket timeouts do not close a long silent turn.
-            withSseKeepalive(streamSseFrames(orchestrationEvents, logger)),
+            withSseKeepalive(
+              streamSseFrames(
+                persistChatEvents(
+                  orchestrationEvents,
+                  attached.session,
+                  context,
+                  controller.signal,
+                  logger,
+                ),
+                logger,
+              ),
+            ),
             releaseStreamSlot,
           ),
           { objectMode: false },
