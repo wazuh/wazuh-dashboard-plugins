@@ -8,8 +8,9 @@
 
 ### Changed
 
-| Issue | Comment |
-| ----- | ------- |
+| Issue                                                                 | Comment                                                                                                                                         |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| [#9925](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9925) | Changed the Docker page to show whether its integration is enabled and to link the group configuration when the endpoint has no Docker listener |
 
 ### Removed
 

@@ -24,6 +24,7 @@ describe('ButtonAboutDocker', () => {
       expect(flyout).toHaveTextContent(term),
     );
     expect(flyout).toHaveTextContent('How to start');
+    expect(flyout).toHaveTextContent('enable the docker integration');
     expect(screen.getByRole('link', { name: /documentation/ })).toHaveAttribute(
       'href',
       `https://docs.example/${DOCS_PATHS.docker}`,

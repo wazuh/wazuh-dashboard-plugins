@@ -70,7 +70,12 @@ const ReadOnlyNotice = ({ hasGroups }: { hasGroups: boolean }) => (
   </EuiCallOut>
 );
 
-const EditGroupConfigurationShortcuts = ({ groups }: { groups: string[] }) => (
+/** Links to the editor of the configuration of each group. */
+export const EditGroupConfigurationShortcuts = ({
+  groups,
+}: {
+  groups: string[];
+}) => (
   <RedirectAppLinks application={getCore().application}>
     <EuiFlexGroup
       gutterSize='s'

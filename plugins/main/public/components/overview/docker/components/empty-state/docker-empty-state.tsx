@@ -1,5 +1,5 @@
 import React from 'react';
-import { EuiLoadingSpinner } from '@elastic/eui';
+import { EuiLoadingSpinner, EuiSpacer } from '@elastic/eui';
 import { i18n } from '@osd/i18n';
 import { useSelector } from 'react-redux';
 import {
@@ -12,6 +12,9 @@ import {
   RulesetManagementLink,
   useRulesetManagementApplication,
 } from '../../../../common/ruleset-management/ruleset-management-link';
+import { CLOUD_INTEGRATIONS } from '../../../../common/ruleset-management/cloud-integrations';
+import { useIntegrationNotes } from '../../../../common/ruleset-management/integration-empty-state';
+import { EditGroupConfigurationShortcuts } from '../../../../../controllers/management/components/management/configuration/agent-configuration-source';
 import { DOCS_PATHS } from '../../../../../../common/services/docs-paths';
 import {
   DockerDataStatus,
@@ -19,11 +22,17 @@ import {
 } from './use-docker-data-ever-received';
 import { DockerListener, useDockerListener } from './use-docker-listener';
 
+interface PinnedAgent {
+  id?: string;
+  name?: string;
+  group?: string[];
+}
+
 interface DockerEmptyStateProps {
   /** Whether any Docker finding has ever reached the indexer. */
   dataStatus: DockerDataStatus;
   /** Pinned agent, an empty object when no agent is pinned. */
-  agent?: { id?: string; name?: string };
+  agent?: PinnedAgent;
   /** Unpins the agent so the tab shows all agents. */
   onUnpinAgent: () => void;
 }
@@ -57,17 +66,48 @@ const getListenerMessage = (
   }
 };
 
-const EndpointListener = ({ listener }: { listener: DockerListener }) =>
-  listener.status === 'loading' ? (
+/**
+ * Whether the Docker listener of the pinned endpoint is enabled. When it is not, it links the
+ * configuration of the groups of the endpoint, where the listener can be enabled.
+ */
+const EndpointListener = ({
+  listener,
+  groups = [],
+}: {
+  listener: DockerListener;
+  groups?: string[];
+}) => {
+  if (listener.status === 'loading') {
+    return (
+      <p>
+        <EuiLoadingSpinner size='s' />{' '}
+        {i18n.translate('wazuh.docker.emptyState.loadingListener', {
+          defaultMessage: 'Checking the Docker listener of this endpoint',
+        })}
+      </p>
+    );
+  }
+
+  const canBeEnabled =
+    listener.status === 'disabled' || listener.status === 'not-configured';
+
+  return (
     <>
-      <EuiLoadingSpinner size='s' />{' '}
-      {i18n.translate('wazuh.docker.emptyState.loadingListener', {
-        defaultMessage: 'Checking the Docker listener of this endpoint',
-      })}
+      <p>{getListenerMessage(listener.status)}</p>
+      {canBeEnabled && groups.length > 0 && (
+        <>
+          <EditGroupConfigurationShortcuts groups={groups} />
+          <EuiSpacer size='m' />
+        </>
+      )}
     </>
-  ) : (
-    <>{getListenerMessage(listener.status)}</>
   );
+};
+
+const getNoFindingsTitle = () =>
+  i18n.translate('wazuh.docker.emptyState.title', {
+    defaultMessage: 'No Docker findings found',
+  });
 
 const getPageIntro = () =>
   i18n.translate('wazuh.docker.emptyState.setUpIntro', {
@@ -81,6 +121,19 @@ const getEnableIntegrationStep = () =>
       'Check that the Docker integration is enabled, or that another integration generates Docker findings.',
   });
 
+const getEnableListenerStep = () =>
+  i18n.translate('wazuh.docker.emptyState.enableListener', {
+    defaultMessage:
+      'Enable the Docker listener on the agent of the Docker host.',
+  });
+
+/** The integration is on, so a missing finding can be due to a change that is not applied yet. */
+const getIntegrationEnabledNote = () =>
+  i18n.translate('wazuh.docker.emptyState.integrationEnabled', {
+    defaultMessage:
+      'The docker integration is enabled. Changes can take a few minutes to apply.',
+  });
+
 const SetUpSteps = () => (
   <>
     <p>
@@ -92,30 +145,35 @@ const SetUpSteps = () => (
     <ModuleEmptyStateList
       ordered
       data-test-subj='wzDockerEmptyStateSteps'
-      items={[
-        i18n.translate('wazuh.docker.emptyState.enableListener', {
-          defaultMessage:
-            'Enable the Docker listener on the agent of the Docker host.',
-        }),
-        getEnableIntegrationStep(),
-      ]}
+      items={[getEnableListenerStep(), getEnableIntegrationStep()]}
     />
   </>
 );
 
-/** The listener of the pinned agent is on: only the integration can be missing. */
-const AwaitingFindings = () => (
-  <>
-    <p>{getPageIntro()}</p>
-    <p>{getEnableIntegrationStep()}</p>
-  </>
+/** The notes already tell the state of the integration, so only the listener is a step. */
+const SetUpListener = () => (
+  <p>
+    {i18n.translate('wazuh.docker.emptyState.setUpListener', {
+      defaultMessage:
+        'To start monitoring, enable the Docker listener on the agent of the Docker host.',
+    })}
+  </p>
 );
 
+const getGuide = () => ({
+  path: DOCS_PATHS.docker,
+  label: i18n.translate('wazuh.docker.emptyState.guideLink', {
+    defaultMessage: 'How to monitor Docker environments',
+  }),
+  testSubj: 'wzDockerEmptyStateGuide',
+});
+
 /**
- * Shown instead of the default no results callout of the Docker tabs, with the same layout. When
- * no Docker finding has ever arrived it explains what to enable and links the guide; otherwise it
- * keeps the usual hint about the search. For a pinned agent it also says whether the Docker
- * listener is enabled, and offers to unpin the agent.
+ * Shown instead of the default no results callout of the Docker tabs, with the same layout. When no
+ * Docker finding has ever arrived it explains what to enable and links the guide, otherwise it keeps
+ * the usual hint about the search. In both cases, when the integration is disabled it adds the same
+ * notes as the other modules. For a pinned agent it also says whether the Docker listener is enabled
+ * and where to enable it, and offers to unpin the agent.
  */
 export const DockerEmptyStateView = ({
   dataStatus,
@@ -124,10 +182,21 @@ export const DockerEmptyStateView = ({
 }: DockerEmptyStateProps) => {
   const agentId = agent?.id;
   const listener = useDockerListener(agentId);
+  const {
+    integration,
+    notes: disabledNotes,
+    actions: disabledActions,
+  } = useIntegrationNotes(CLOUD_INTEGRATIONS.docker);
   const rulesetManagement = useRulesetManagementApplication();
   const notSetUp = dataStatus === 'never-received';
   /* The listener of the pinned agent is already on, so the first set-up step is done. */
   const awaitingFindings = notSetUp && listener?.status === 'enabled';
+
+  /* `undefined` when the state of the integration is not known. */
+  const integrationNotes =
+    notSetUp && integration?.enabled
+      ? [getIntegrationEnabledNote()]
+      : disabledNotes;
 
   return (
     <ModuleEmptyState
@@ -141,13 +210,12 @@ export const DockerEmptyStateView = ({
           ? i18n.translate('wazuh.docker.emptyState.setUpTitle', {
               defaultMessage: "Docker monitoring isn't set up yet",
             })
-          : i18n.translate('wazuh.docker.emptyState.title', {
-              defaultMessage: 'No Docker findings found',
-            })
+          : getNoFindingsTitle()
       }
       onUnpinAgent={agentId ? onUnpinAgent : undefined}
       actions={
-        notSetUp && rulesetManagement
+        disabledActions ??
+        (notSetUp && rulesetManagement && !integration
           ? [
               <RulesetManagementLink
                 key='ruleset-management'
@@ -155,15 +223,9 @@ export const DockerEmptyStateView = ({
                 data-test-subj='wzDockerEmptyStateRulesetManagement'
               />,
             ]
-          : []
+          : [])
       }
-      docs={{
-        path: DOCS_PATHS.docker,
-        label: i18n.translate('wazuh.docker.emptyState.guideLink', {
-          defaultMessage: 'How to monitor Docker environments',
-        }),
-        testSubj: 'wzDockerEmptyStateGuide',
-      }}
+      docs={getGuide()}
       hint={
         awaitingFindings
           ? i18n.translate('wazuh.docker.emptyState.listenerEnabledSetUp', {
@@ -176,21 +238,29 @@ export const DockerEmptyStateView = ({
       }
     >
       {awaitingFindings ? (
-        <AwaitingFindings />
+        <>
+          <p>{getPageIntro()}</p>
+          {!integrationNotes && <p>{getEnableIntegrationStep()}</p>}
+        </>
       ) : notSetUp ? (
-        <SetUpSteps />
+        integrationNotes ? (
+          <SetUpListener />
+        ) : (
+          <SetUpSteps />
+        )
       ) : null}
+      {integrationNotes?.map(note => (
+        <p key={note}>{note}</p>
+      ))}
       {listener && !awaitingFindings && (
-        <p>
-          <EndpointListener listener={listener} />
-        </p>
+        <EndpointListener listener={listener} groups={agent?.group} />
       )}
     </ModuleEmptyState>
   );
 };
 
 interface PinnedAgentState {
-  appStateReducers?: { currentAgentData?: { id?: string; name?: string } };
+  appStateReducers?: { currentAgentData?: PinnedAgent };
 }
 
 /** Empty state of the Docker tabs for the pinned agent, if any. */
