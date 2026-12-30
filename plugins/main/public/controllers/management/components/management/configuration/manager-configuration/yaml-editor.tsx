@@ -54,7 +54,14 @@ export const YamlEditor = ({
       wrapEnabled
       tabSize={2}
       isReadOnly={isReadOnly}
-      setOptions={EDITOR_OPTIONS}
+      setOptions={{
+        ...EDITOR_OPTIONS,
+        // `isReadOnly` sets these options, but doesn't take them back when the
+        // editor can be used again, such as after a save.
+        readOnly: isReadOnly,
+        highlightActiveLine: !isReadOnly,
+        highlightGutterLine: !isReadOnly,
+      }}
       annotations={toEditorAnnotations(issue)}
       onChange={onChange}
       aria-label={i18n.translate('wazuh.configuration.yamlEditor.ariaLabel', {
