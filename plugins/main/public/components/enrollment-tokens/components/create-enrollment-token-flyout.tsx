@@ -62,6 +62,8 @@ import { TruncatedValuePopover } from './truncated-value-popover';
 import { AddressComboBox } from './address-combo-box';
 import {
   AddressOutsideCertificateWarning,
+  isAddressOutsideCertificate,
+  getTokenRequestErrorMessage,
   useClearPrefilledAddressOutsideCertificate,
 } from './address-outside-certificate-warning';
 import { AddressCoveredByWildcardNotice } from './address-covered-by-wildcard-notice';
@@ -189,7 +191,12 @@ const CreateEnrollmentTokenFlyoutContent = ({
 
   const addressIsMissing =
     String(fields.address?.value ?? '').trim().length === 0;
-  const formIsInvalid = addressIsMissing || Object.keys(errors).length > 0;
+  /* The warning under the address says the token cannot be created, so the
+  button does not offer it. */
+  const formIsInvalid =
+    addressIsMissing ||
+    Object.keys(errors).length > 0 ||
+    isAddressOutsideCertificate(fields.address?.value, certificateNames);
 
   const onCreate = async () => {
     setIsMinting(true);
@@ -213,7 +220,7 @@ const CreateEnrollmentTokenFlyoutContent = ({
       certificate, and a second rule computed here would drift from the one it
       actually enforces. */
       setError(
-        requestError?.message ||
+        getTokenRequestErrorMessage(requestError, fields.address.value) ||
           i18n.translate(
             'wazuh.enrollmentTokens.createEnrollmentTokenFlyout.createError',
             {
@@ -500,7 +507,7 @@ const CreateEnrollmentTokenFlyoutContent = ({
                 'wazuh.enrollmentTokens.createEnrollmentTokenFlyout.embedCaHelp',
                 {
                   defaultMessage:
-                    'Carries the CA certificate inside the token instead of its pin, so the agent does not fetch it from the manager when it enrolls. It makes the token larger.',
+                    'Carries the CA certificate inside the token instead of its fingerprint, so the agent does not fetch it from the manager when it enrolls. It makes the token larger.',
                 },
               )}
               fullWidth
@@ -531,7 +538,7 @@ const CreateEnrollmentTokenFlyoutContent = ({
                 'wazuh.enrollmentTokens.createEnrollmentTokenFlyout.noCredentialHelp',
                 {
                   defaultMessage:
-                    'Mints a token carrying only the address and the pin. It can point an agent at the manager but cannot authenticate its enrollment.',
+                    'Creates a token carrying only the address and the certificate fingerprint. It can point an agent at the manager but cannot authenticate its enrollment.',
                 },
               )}
               fullWidth
@@ -540,7 +547,7 @@ const CreateEnrollmentTokenFlyoutContent = ({
                 label={i18n.translate(
                   'wazuh.enrollmentTokens.createEnrollmentTokenFlyout.noCredentialSwitch',
                   {
-                    defaultMessage: 'Mint the token without a credential',
+                    defaultMessage: 'Create the token without a credential',
                   },
                 )}
                 checked={noCredential}

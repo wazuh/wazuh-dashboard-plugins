@@ -117,7 +117,7 @@ export const getRPMLocalInstallCommand = (
 
 const getRPMInstallCommand = (props: tLinuxInstallCommand) => {
   const { optionals, urlPackage, packageName, gpgKeyUrl } = props;
-  return `sudo rpm --import ${gpgKeyUrl} && curl -o ${packageName} ${urlPackage} && ${getRPMVerifyCommand(
+  return `sudo rpm --import ${gpgKeyUrl} && curl -fo ${packageName} ${urlPackage} && ${getRPMVerifyCommand(
     packageName,
   )} && sudo ${
     optionals && getAllOptionals(optionals)

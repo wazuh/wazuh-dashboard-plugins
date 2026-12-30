@@ -29,6 +29,7 @@ jest.mock(
   () => () => null,
 );
 jest.mock('../../components/server-address/server-address', () => () => null);
+jest.mock('../../hooks/use-leave-guard', () => ({ useLeaveGuard: jest.fn() }));
 jest.mock(
   '../../components/optionals-inputs/optionals-inputs',
   () => () => null,
@@ -131,6 +132,11 @@ describe('Steps', () => {
     expect(installCommand.textContent).not.toMatch(
       /WAZUH_MANAGER_ENDPOINT|WAZUH_REGISTRATION_PASSWORD/,
     );
+    expect(
+      container.querySelector(
+        '[data-test-subj="registerAgentShellHistoryNote"]',
+      ),
+    ).toHaveTextContent('in its history');
     expect(
       screen.queryByText(/Deployment commands hidden/),
     ).not.toBeInTheDocument();

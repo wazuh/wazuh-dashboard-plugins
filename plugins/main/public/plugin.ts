@@ -16,6 +16,7 @@ import {
   setSavedObjects,
   setOverlays,
   setScopedHistory,
+  setOnAppLeave,
   getCore,
   setCore,
   setPlugins,
@@ -176,6 +177,7 @@ export class WazuhPlugin
             }
 
             setScopedHistory(params.history);
+            setOnAppLeave(params.onAppLeave);
             // This allows you to add the selectors to the navbar
             setHeaderActionMenuMounter(params.setHeaderActionMenu);
             NavigationService.getInstance(createHashHistory());

@@ -39,6 +39,10 @@ import { EnrollmentToken } from '../../interfaces/types';
 import { enrollmentTokens } from '../../../../../utils/applications';
 import NavigationService from '../../../../../react-services/navigation-service';
 import { formatUIDate } from '../../../../../react-services/time-service';
+import {
+  getTokenRequestErrorMessage,
+  isAddressOutsideCertificate,
+} from '../../../../enrollment-tokens/components/address-outside-certificate-warning';
 import { getEnrollmentTokenStatus } from '../../../../enrollment-tokens/utils/token-status';
 import { getEmbedCaSetting } from '../../../../enrollment-tokens/utils/embed-ca-setting';
 import { getOverriddenFieldProps } from '../../../../common/remember-server-endpoint';
@@ -51,6 +55,10 @@ interface EnrollmentTokenInputProps {
   onEnrollmentTokenChange: (enrollmentToken: EnrollmentToken | null) => void;
   /* Without `enrollment_token:create` only a stored token can be used. */
   canCreateEnrollmentToken?: boolean;
+  /* The names in the manager listener certificate; empty when unknown. */
+  certificateNames?: string[];
+  /* Called with the generated token once it is copied to the clipboard. */
+  onTokenCopied?: (token: string) => void;
 }
 
 const ENDPOINT_FIELDS = ['serverAddress', 'serverPort', 'serverPath'] as const;
@@ -139,6 +147,8 @@ const EnrollmentTokenInput = ({
   enrollmentToken,
   onEnrollmentTokenChange,
   canCreateEnrollmentToken = true,
+  certificateNames = [],
+  onTokenCopied,
 }: EnrollmentTokenInputProps) => {
   const { serverAddress, serverPort, serverPath } = formFields;
   const existingTokenField = formFields.existingEnrollmentToken;
@@ -272,6 +282,12 @@ const EnrollmentTokenInput = ({
   const endpointIsInvalid =
     !serverAddress?.value ||
     ENDPOINT_FIELDS.some(field => Boolean(formFields[field]?.error));
+  /* A valid address the manager will refuse: it has its own warning under the
+  address field, so only the button is turned off. */
+  const addressIsOutsideCertificate = isAddressOutsideCertificate(
+    serverAddress?.value,
+    certificateNames,
+  );
   const tokenRequestIsInvalid = TOKEN_REQUEST_FIELDS.some(field =>
     Boolean(formFields[field]?.error),
   );
@@ -382,7 +398,7 @@ const EnrollmentTokenInput = ({
       setGeneratedToken(null);
       onEnrollmentTokenChange(null);
       setError(
-        requestError?.message ||
+        getTokenRequestErrorMessage(requestError, serverAddress.value) ||
           i18n.translate(
             'wazuh.endpointsSummary.enrollmentTokenInput.generateErrorFallback',
             {
@@ -422,7 +438,7 @@ const EnrollmentTokenInput = ({
                   {i18n.translate(
                     'wazuh.endpointsSummary.enrollmentTokenInput.manageTokensLink',
                     {
-                      defaultMessage: 'Manage the minted tokens',
+                      defaultMessage: 'Manage the created tokens',
                     },
                   )}
                 </EuiLink>
@@ -665,7 +681,7 @@ const EnrollmentTokenInput = ({
                     'wazuh.endpointsSummary.enrollmentTokenInput.embedCaHelp',
                     {
                       defaultMessage:
-                        'Carries the CA certificate inside the token instead of its pin, so the agent does not fetch it from the manager when it enrolls. It makes the token larger.',
+                        'Carries the CA certificate inside the token instead of its fingerprint, so the agent does not fetch it from the manager when it enrolls. It makes the token larger.',
                     },
                   )}
                 >
@@ -697,7 +713,7 @@ const EnrollmentTokenInput = ({
                     'wazuh.endpointsSummary.enrollmentTokenInput.noCredentialHelp',
                     {
                       defaultMessage:
-                        'Mints a token carrying only the address and the pin. It can point an agent at the manager but cannot authenticate its enrollment. If you enable it, check that the Wazuh manager configuration has <use_password> set to "no".',
+                        'Creates a token carrying only the address and the certificate fingerprint. It can point an agent at the manager but cannot authenticate its enrollment. If you enable it, check that the Wazuh manager configuration has <use_password> set to "no".',
                     },
                   )}
                 >
@@ -705,7 +721,7 @@ const EnrollmentTokenInput = ({
                     label={i18n.translate(
                       'wazuh.endpointsSummary.enrollmentTokenInput.noCredentialSwitch',
                       {
-                        defaultMessage: 'Mint the token without a credential',
+                        defaultMessage: 'Create the token without a credential',
                       },
                     )}
                     checked={noCredential}
@@ -722,7 +738,10 @@ const EnrollmentTokenInput = ({
                 fill={!enrollmentToken}
                 isLoading={isGenerating}
                 isDisabled={
-                  endpointIsInvalid || tokenRequestIsInvalid || isRevoking
+                  endpointIsInvalid ||
+                  addressIsOutsideCertificate ||
+                  tokenRequestIsInvalid ||
+                  isRevoking
                 }
                 onClick={generateEnrollmentToken}
               >
@@ -826,7 +845,14 @@ const EnrollmentTokenInput = ({
                   )}
                 >
                   {copy => (
-                    <EuiButton size='s' iconType='copy' onClick={copy}>
+                    <EuiButton
+                      size='s'
+                      iconType='copy'
+                      onClick={() => {
+                        copy();
+                        onTokenCopied?.(enrollmentToken.token);
+                      }}
+                    >
                       {i18n.translate(
                         'wazuh.endpointsSummary.enrollmentTokenInput.copyTokenButton',
                         {

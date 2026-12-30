@@ -3,6 +3,7 @@ import { render } from '@testing-library/react';
 import { useForm } from '../../common/form/hooks';
 import {
   getCoveringWildcardName,
+  getTokenRequestErrorMessage,
   matchesCertificateName,
   useClearPrefilledAddressOutsideCertificate,
 } from './address-outside-certificate-warning';
@@ -128,5 +129,29 @@ describe('useClearPrefilledAddressOutsideCertificate', () => {
     );
     expect(address).toBe('typed.example');
     expect(onCleared).not.toHaveBeenCalled();
+  });
+});
+
+describe('getTokenRequestErrorMessage', () => {
+  it('words a refused address as the warning does', () => {
+    expect(
+      getTokenRequestErrorMessage(
+        new Error(
+          'API error: ERR_BAD_REQUEST - Enrollment token refused: address not in certificate SAN',
+        ),
+        ' 203.0.113.10 ',
+      ),
+    ).toBe(
+      "203.0.113.10 isn't in the manager's certificate. Agents can only connect through an address in that certificate, so the token can't be created.",
+    );
+  });
+
+  it('keeps any other error as the manager wrote it', () => {
+    expect(
+      getTokenRequestErrorMessage(new Error('403 Forbidden'), 'a.example.com'),
+    ).toBe('403 Forbidden');
+    expect(getTokenRequestErrorMessage(undefined, 'a.example.com')).toBe(
+      undefined,
+    );
   });
 });

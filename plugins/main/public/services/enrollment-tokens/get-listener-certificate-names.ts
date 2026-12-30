@@ -55,12 +55,22 @@ const getNodeNames = async (): Promise<string[]> => {
  * contribute. Wildcard names (`*.example.com`) are kept, so an address can be
  * matched against them; they are not an address an agent can connect to, so
  * callers must not suggest them.
+ *
+ * `onIncomplete` is called when a node failed: the names are then not all the
+ * manager accepts, so an address missing from them may still be valid.
  */
-export const getListenerCertificateNames = async (): Promise<string[]> => {
+export const getListenerCertificateNames = async (
+  onIncomplete?: () => void,
+): Promise<string[]> => {
   const nodes = await getNodeNames();
   const results = await Promise.allSettled(
     nodes.map(node => WzRequest.apiReq('GET', listenerTlsEndpoint(node), {})),
   );
+
+  if (results.some(result => result.status === 'rejected')) {
+    onIncomplete?.();
+  }
+
   const names = results.flatMap(result =>
     result.status === 'fulfilled'
       ? getListenerNames(toListenerTlsDocument(result.value))

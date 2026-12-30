@@ -12,6 +12,7 @@
 
 import { i18n } from '@osd/i18n';
 import React, { useState } from 'react';
+import { FormattedMessage } from '@osd/i18n/react';
 import {
   CriteriaWithPagination,
   EuiBasicTable,
@@ -19,6 +20,7 @@ import {
   EuiButtonEmpty,
   EuiButtonIcon,
   EuiCheckboxGroup,
+  EuiCode,
   EuiFieldSearch,
   EuiFlexGroup,
   EuiFlexItem,
@@ -26,6 +28,7 @@ import {
   EuiIcon,
   EuiSpacer,
   EuiTableSortingType,
+  EuiText,
   EuiToolTip,
 } from '@elastic/eui';
 import { WzButtonPermissionsModalConfirm } from '../../common/buttons';
@@ -333,9 +336,10 @@ export const EnrollmentTokensTable = ({
         // The exact expiry stays one hover away rather than gone: the relative
         // form answers "do I need to act on this", the tooltip answers "when,
         // exactly".
-        render: (expires?: string) => (
+        render: (expires?: string, token?: EnrollmentTokenSummary) => (
           <EuiToolTip content={formatUIDate(expires)}>
-            <span>{formatTimeRemaining(expires)}</span>
+            {/* A revoked token has no time left, whatever its expiry. */}
+            <span>{token?.revoked ? '-' : formatTimeRemaining(expires)}</span>
           </EuiToolTip>
         ),
       },
@@ -392,7 +396,26 @@ export const EnrollmentTokensTable = ({
                       'Do you want to revoke the enrollment token?',
                   },
                 )}
-                modalProps={{ buttonColor: 'danger' }}
+                modalProps={{
+                  buttonColor: 'danger',
+                  children: (
+                    <EuiText size='s' data-test-subj='revokeTokenModalBody'>
+                      <p>
+                        <FormattedMessage
+                          id='wazuh.enrollmentTokens.enrollmentTokensTable.revokeModalBody'
+                          defaultMessage='Token {id}{hasName, select, true {, {name},} other {}} will be revoked. Agents that have not enrolled yet with it will be refused. Agents already enrolled are not affected. Revoking cannot be undone.'
+                          values={{
+                            id: <EuiCode>{token.id}</EuiCode>,
+                            name: token.description || token.address,
+                            hasName: String(
+                              Boolean(token.description || token.address),
+                            ),
+                          }}
+                        />
+                      </p>
+                    </EuiText>
+                  ),
+                }}
                 onConfirm={onConfirmRevokeToken(token)}
                 iconType='cross'
                 color='danger'
@@ -411,7 +434,7 @@ export const EnrollmentTokensTable = ({
                 modalConfirmText={i18n.translate(
                   'wazuh.enrollmentTokens.enrollmentTokensTable.revokeModalConfirm',
                   {
-                    defaultMessage: 'Confirm',
+                    defaultMessage: 'Revoke',
                   },
                 )}
               />
@@ -503,7 +526,7 @@ export const EnrollmentTokensTable = ({
         noItemsMessage={i18n.translate(
           'wazuh.enrollmentTokens.enrollmentTokensTable.noItems',
           {
-            defaultMessage: 'No enrollment tokens were minted',
+            defaultMessage: 'No enrollment tokens were created',
           },
         )}
       />
