@@ -44,9 +44,13 @@ const formatValue = (value: unknown): string => {
 // Local because the platform's webpack cannot bundle json-2-csv 5.x for the
 // browser. The output matches json-2-csv 3.x, except that column names with
 // commas, quotes or line breaks are escaped once.
-export const buildCsv = (rows: object[], fields: string[]): string =>
+export const buildCsv = (
+  rows: object[],
+  fields: string[],
+  titles: string[] = fields,
+): string =>
   [
-    fields,
+    titles,
     ...rows.map(row => fields.map(field => formatValue(getValue(row, field)))),
   ]
     .map(cells => cells.map(escapeCell).join(','))

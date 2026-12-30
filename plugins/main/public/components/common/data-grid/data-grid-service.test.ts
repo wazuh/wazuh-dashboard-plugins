@@ -37,6 +37,43 @@ describe('describe-grid-test', () => {
     });
   });
 
+  describe('exportSearchToCSV formula values', () => {
+    it('neutralizes formula strings, also nested, but not numbers', async () => {
+      (FileSaver.saveAs as jest.Mock).mockClear();
+      (search as jest.Mock).mockResolvedValue({
+        hits: {
+          hits: [
+            {
+              _source: {
+                'agent.name': '=1+1',
+                groups: ['default', '@x'],
+                delta: -5,
+              },
+            },
+          ],
+        },
+      });
+
+      await exportSearchToCSV({
+        indexPattern: {
+          fields: { getByType: () => [] },
+          flattenHit: (hit: { _source: object }) => ({ ...hit._source }),
+        },
+        fields: ['agent.name', 'groups', 'delta'],
+      } as unknown as SearchParams);
+
+      const [blob] = (FileSaver.saveAs as jest.Mock).mock.calls[0];
+      const csv = await new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.readAsText(blob);
+      });
+      expect(csv).toBe(
+        `agent.name,groups,delta\n'=1+1,"[""default"",""'@x""]",-5`,
+      );
+    });
+  });
+
   describe('parseData', () => {
     it('should parse data extract source fields correctly', () => {
       const resultsHits: SearchResponse['hits']['hits'] = [

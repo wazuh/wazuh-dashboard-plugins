@@ -93,7 +93,8 @@ exports[`AgentStatTable component Renders correctly to match the snapshot 1`] = 
                    Start:
                    
                   -
-                   - End:
+                   
+                  - End:
                    
                   -
                 </div>

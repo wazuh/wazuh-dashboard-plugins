@@ -140,4 +140,30 @@ describe('WazuhApiCtrl.csv', () => {
 
     expect(response.ok.mock.calls[0][0].body).toBe('File,Size\n/etc/hosts,12');
   });
+
+  it('neutralizes formula values, also nested, but not numbers or titles', async () => {
+    const request = jest.fn(() =>
+      Promise.resolve({
+        data: {
+          data: {
+            total_affected_items: 1,
+            affected_items: [
+              { name: '=1+1', os: { name: '@x' }, tags: ['+y'], count: -5 },
+            ],
+          },
+        },
+      }),
+    );
+    const response = createResponse();
+
+    await new WazuhApiCtrl().csv(
+      createContext(request),
+      { body: { id: 'default', path: '/syscheck/001' } },
+      response,
+    );
+
+    expect(response.ok.mock.calls[0][0].body).toBe(
+      `Name,Operating system,tags,Count\n'=1+1,"{""name"":""'@x""}","[""'+y""]",-5`,
+    );
+  });
 });

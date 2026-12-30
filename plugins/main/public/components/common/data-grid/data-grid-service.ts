@@ -12,6 +12,7 @@ import { tDataGridColumn } from './use-data-grid';
 import { cellFilterActions } from './cell-filter-actions';
 import { onFilterCellActions } from './filter-cell-actions';
 import { buildCsv } from './data-grid-csv';
+import { neutralizeCsvFormulaValues } from '../../../../common/services/neutralize-csv-formula';
 
 type ParseData<T> =
   | {
@@ -160,7 +161,7 @@ export const exportSearchToCSV = async (
 
   if (!data || data.length === 0) return;
 
-  const csv = buildCsv(data, resultsFields);
+  const csv = buildCsv(neutralizeCsvFormulaValues(data), resultsFields);
 
   const blobData = new Blob([csv], {
     type: 'text/csv',
