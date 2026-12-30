@@ -17,9 +17,11 @@ export const agentsTableActions = (
     // TODO: consider moving the positional arguments to this to avoid bug related to position and allow to extend easily.
     setIsRemoveModalVisible,
     setIsScanVulnerabilitiesModalVisible,
+    pendingUpgradeAgentIds = new Set<string>(),
   }: {
     setIsRemoveModalVisible: SetModalIsVisible;
     setIsScanVulnerabilitiesModalVisible: SetModalIsVisible;
+    pendingUpgradeAgentIds?: Set<string>;
   },
 ) => [
   {
@@ -121,8 +123,13 @@ export const agentsTableActions = (
   {
     name: (agent: Agent) => {
       const isOutdated = isVersionLower(agent.version, apiVersion);
+      const isUpgrading = pendingUpgradeAgentIds.has(agent.id);
 
-      if (agent.status === API_NAME_AGENT_STATUS.ACTIVE && isOutdated) {
+      if (
+        agent.status === API_NAME_AGENT_STATUS.ACTIVE &&
+        isOutdated &&
+        !isUpgrading
+      ) {
         return i18n.translate('wazuh.endpointsSummary.agentActions.upgrade', {
           defaultMessage: 'Upgrade',
         });
@@ -131,7 +138,15 @@ export const agentsTableActions = (
       return (
         <EuiToolTip
           content={
-            agent.status !== API_NAME_AGENT_STATUS.ACTIVE
+            isUpgrading
+              ? i18n.translate(
+                  'wazuh.endpointsSummary.agentActions.upgradeInProgressTooltip',
+                  {
+                    defaultMessage:
+                      'The agent is being upgraded. Wait until it reports the new version.',
+                  },
+                )
+              : agent.status !== API_NAME_AGENT_STATUS.ACTIVE
               ? i18n.translate(
                   'wazuh.endpointsSummary.agentActions.upgradeNotActiveTooltip',
                   { defaultMessage: 'Agent is not active' },
@@ -164,7 +179,11 @@ export const agentsTableActions = (
     'data-test-subj': 'action-upgrade',
     enabled: (agent: Agent) => {
       const isOutdated = isVersionLower(agent.version, apiVersion);
-      return agent.status === API_NAME_AGENT_STATUS.ACTIVE && isOutdated;
+      return (
+        agent.status === API_NAME_AGENT_STATUS.ACTIVE &&
+        isOutdated &&
+        !pendingUpgradeAgentIds.has(agent.id)
+      );
     },
   },
   {

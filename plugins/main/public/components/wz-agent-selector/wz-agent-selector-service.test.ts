@@ -65,16 +65,39 @@ describe('PinnedAgentManager', () => {
       setUrl('?agentId=001');
     });
 
-    it('keeps the pin without re-pinning when the agent still exists', async () => {
+    it('keeps the pin without re-pinning when the agent did not change', async () => {
       const store = createStore({ id: '001', name: 'agent1' });
-      mockApiReq.mockResolvedValue(agentsResponse([{ id: '001' }]));
+      mockApiReq.mockResolvedValue(
+        agentsResponse([{ id: '001', name: 'agent1' }]),
+      );
 
       await new PinnedAgentManager(store).syncPinnedAgentSources();
 
       expect(mockApiReq).toHaveBeenCalledWith('GET', '/agents', {
-        params: { q: 'id=001', select: 'id' },
+        params: { q: 'id=001' },
       });
       expect(store.dispatch).not.toHaveBeenCalled();
+      expect(mockRenewURL).not.toHaveBeenCalled();
+    });
+
+    it('refreshes the pinned agent data when the agent changed (e.g. upgraded)', async () => {
+      const store = createStore({
+        id: '001',
+        name: 'agent1',
+        version: 'Wazuh v4.14.0',
+      });
+      const upgradedAgent = {
+        id: '001',
+        name: 'agent1',
+        version: 'Wazuh v5.0.0',
+      };
+      mockApiReq.mockResolvedValue(agentsResponse([upgradedAgent]));
+
+      await new PinnedAgentManager(store).syncPinnedAgentSources();
+
+      expect(store.getState().appStateReducers.currentAgentData).toEqual(
+        upgradedAgent,
+      );
       expect(mockRenewURL).not.toHaveBeenCalled();
     });
 

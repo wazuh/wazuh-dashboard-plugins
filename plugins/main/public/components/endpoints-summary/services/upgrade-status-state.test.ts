@@ -3,6 +3,7 @@ import { upgradeStatusState } from './upgrade-status-state';
 describe('upgradeStatusState', () => {
   afterEach(() => {
     upgradeStatusState.reset();
+    window.sessionStorage.clear();
   });
 
   it('has nothing pending by default', () => {
@@ -57,6 +58,40 @@ describe('upgradeStatusState', () => {
     upgradeStatusState.trackUpgrade([]);
 
     expect(upgradeStatusState.getPendingAgents()).toHaveLength(1);
+  });
+
+  it('stores the tracked agents in sessionStorage', () => {
+    upgradeStatusState.trackUpgrade([{ id: '001', version: '4.5.0' }]);
+
+    expect(
+      JSON.parse(
+        window.sessionStorage.getItem('wz-pending-agent-upgrades') || '[]',
+      ).map(agent => agent.id),
+    ).toEqual(['001']);
+  });
+
+  it('restores the tracked agents after a page reload', async () => {
+    const stored = [{ id: '001', version: '4.5.0', trackedAtMs: 1 }];
+    window.sessionStorage.setItem(
+      'wz-pending-agent-upgrades',
+      JSON.stringify(stored),
+    );
+
+    jest.resetModules();
+    const { upgradeStatusState: reloadedState } = await import(
+      './upgrade-status-state'
+    );
+    expect(reloadedState.getPendingAgents()).toEqual(stored);
+  });
+
+  it('ignores a malformed stored value', async () => {
+    window.sessionStorage.setItem('wz-pending-agent-upgrades', '{bad');
+
+    jest.resetModules();
+    const { upgradeStatusState: reloadedState } = await import(
+      './upgrade-status-state'
+    );
+    expect(reloadedState.hasPending()).toBe(false);
   });
 
   it('reset clears all tracked agents', () => {

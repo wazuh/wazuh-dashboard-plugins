@@ -136,7 +136,7 @@ export class PinnedAgentManager {
           this.unPinAgent();
         }
       } else if (pinnedAgentByStore) {
-        await this.unPinAgentIfRemoved(this.getPinnedAgent().id);
+        await this.refreshPinnedAgent(this.getPinnedAgent().id);
       }
     }
   }
@@ -150,21 +150,27 @@ export class PinnedAgentManager {
   }
 
   /**
-   * Unpin the pinned agent when the Wazuh API confirms it no longer exists.
+   * Refresh the stored data of the pinned agent (e.g. its version after an upgrade), or unpin it
+   * when the API confirms it no longer exists.
    * The pin is kept when the request fails (e.g. transient or permission errors)
    * and the result is ignored when the pinned agent changed during the request.
    * @param agentId - ID of the pinned agent
    */
-  private async unPinAgentIfRemoved(agentId: string) {
+  private async refreshPinnedAgent(agentId: string) {
     let agents: TAgentItem[] | undefined;
     try {
-      agents = await this.fetchAgents({ q: 'id=' + agentId, select: 'id' });
+      agents = await this.fetchAgents({ q: 'id=' + agentId });
     } catch {
       return;
     }
-    const agentWasRemoved = Array.isArray(agents) && agents.length === 0;
-    if (agentWasRemoved && this.getPinnedAgent()?.id === agentId) {
+    if (!Array.isArray(agents) || this.getPinnedAgent()?.id !== agentId) {
+      return;
+    }
+    if (agents.length === 0) {
       this.unPinAgent();
+    } else if (!this.equalToPinnedAgent(agents[0])) {
+      // Same agent, so the URL is already right: only the stored data changes.
+      this.store.dispatch(updateCurrentAgentData(agents[0]));
     }
   }
 
