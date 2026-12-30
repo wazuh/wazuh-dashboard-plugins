@@ -1,7 +1,7 @@
 export interface Role {
   id: number;
   name: string;
-  polices: number[];
+  policies: number[];
   users: number[];
   rules: number[];
 }

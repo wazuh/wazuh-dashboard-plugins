@@ -18,6 +18,7 @@ import {
 import { i18n } from '@osd/i18n';
 import { ErrorHandler } from '../../../../react-services/error-handler';
 import { RuleEditor } from './rule-editor';
+import { RolesIndexerPermissions } from './roles-indexer-permissions';
 import RulesServices from '../../rules/services';
 import RolesServices from '../../roles/services';
 import { UI_LOGGER_LEVELS } from '../../../../../common/constants';
@@ -210,6 +211,10 @@ export const RolesMappingCreate = ({
                 data-test-subj='demoComboBox'
               />
             </EuiFormRow>
+            <RolesIndexerPermissions
+              roles={roles}
+              selectedRoleIds={selectedRoles.map(({ id }) => id)}
+            />
             <EuiSpacer />
           </EuiForm>
           <EuiFlexGroup style={{ padding: '0px 24px 24px 24px' }}>

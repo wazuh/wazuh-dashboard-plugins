@@ -27,6 +27,7 @@ import { getErrorOrchestrator } from '../../../react-services/common-services';
 import _ from 'lodash';
 import { WzFlyout } from '../../common/flyouts';
 import { WzButtonPermissions } from '../../common/permissions/button';
+import { PolicyIndexerPermissions } from './policy-indexer-permissions';
 
 export const EditPolicyFlyout = ({ policy, closeFlyout }) => {
   const isReserved = WzAPIUtils.isReservedID(policy.id);
@@ -565,6 +566,11 @@ export const EditPolicyFlyout = ({ policy, closeFlyout }) => {
                 onChange={value => onEffectValueChange(value)}
               />
             </EuiFormRow>
+            <PolicyIndexerPermissions
+              actions={addedActions.map(({ action }) => action)}
+              resources={addedResources.map(({ resource }) => resource)}
+              effect={effectValue}
+            />
             <EuiSpacer />
             <WzButtonPermissions
               buttonType='default'

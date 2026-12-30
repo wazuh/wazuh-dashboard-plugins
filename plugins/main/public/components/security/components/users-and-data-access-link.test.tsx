@@ -34,6 +34,17 @@ describe('UsersAndDataAccessLink', () => {
     expect(navigateToApp).toHaveBeenCalledWith('security-dashboards-plugin');
   });
 
+  it('opens the app in a new tab from a form, to keep its unsaved changes', () => {
+    mockRegisteredApps(['security-dashboards-plugin']);
+    render(<UsersAndDataAccessLink openInNewTab />);
+
+    const link = screen.getByRole('link', { name: /Users and data access/ });
+    expect(link).toHaveAttribute('href', '/app/security-dashboards-plugin');
+    expect(link).toHaveAttribute('target', '_blank');
+    fireEvent.click(link);
+    expect(navigateToApp).not.toHaveBeenCalled();
+  });
+
   it('shows the name without a link when the user cannot open that app', () => {
     mockRegisteredApps([]);
     render(<UsersAndDataAccessLink />);

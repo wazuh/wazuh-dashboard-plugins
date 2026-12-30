@@ -24,6 +24,7 @@ import { UI_ERROR_SEVERITIES } from '../../../react-services/error-orchestrator/
 import { getErrorOrchestrator } from '../../../react-services/common-services';
 import { WzFlyout } from '../../common/flyouts';
 import { WzButtonPermissions } from '../../common/permissions/button';
+import { PolicyIndexerPermissions } from './policy-indexer-permissions';
 
 export const CreatePolicyFlyout = ({ closeFlyout }) => {
   const [isModalVisible, setIsModalVisible] = useState(false);
@@ -560,6 +561,11 @@ export const CreatePolicyFlyout = ({ closeFlyout }) => {
                 onChange={value => onEffectValueChange(value)}
               />
             </EuiFormRow>
+            <PolicyIndexerPermissions
+              actions={addedActions.map(({ action }) => action)}
+              resources={addedResources.map(({ resource }) => resource)}
+              effect={effectValue}
+            />
             <EuiSpacer />
             <WzButtonPermissions
               buttonType='default'
