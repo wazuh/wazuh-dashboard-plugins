@@ -127,7 +127,7 @@ In some cases, it searches by index pattern ID, and in others, this could be the
 
 ### The server API is not available. Check the connection, ensure the service is running, and verify the API host configuration.
 
-This means the dashboard can not connect with the server API host.
+This means the dashboard can not connect with the server API host. The Home page shows the same problem as _The server API [`<host ID>`] is not available_ followed by the cause, for example _Could not resolve hostname [...]_: it appears when the host name of a stopped server no longer resolves (for example a stopped container).
 
 This could be caused by:
 

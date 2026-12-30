@@ -291,3 +291,32 @@ describe('ServerAPIClient rate limit (429)', () => {
     },
   );
 });
+
+describe('ServerAPIClient._getConnectionErrorMessage', () => {
+  const getMessage = (code: string) => {
+    const { client } = createClient();
+
+    return (
+      client as unknown as {
+        _getConnectionErrorMessage: (
+          code: string,
+          originalMessage: string,
+          host: string,
+          hasCerts: boolean,
+        ) => string;
+      }
+    )._getConnectionErrorMessage(code, 'original', 'https://server-api', false);
+  };
+
+  it('does not blame only the URL when the host name does not resolve', () => {
+    expect(getMessage('ENOTFOUND')).toBe(
+      'Could not resolve hostname [https://server-api]. The server may be stopped or unreachable: verify it is running and that the URL is correct.',
+    );
+  });
+
+  it('names the server API when the connection is refused', () => {
+    expect(getMessage('ECONNREFUSED')).toBe(
+      'Could not connect to the server API [https://server-api]. Verify the server is running and the URL/port are correct.',
+    );
+  });
+});

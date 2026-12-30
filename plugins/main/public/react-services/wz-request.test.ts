@@ -73,6 +73,11 @@ describe('WzRequest.genericReq', () => {
         },
       );
       expect(mockToastAdd).toHaveBeenCalledTimes(1);
+      expect(mockToastAdd).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'The server API [mocked-api-id] is not available.',
+        }),
+      );
       expect(mockNavigate).not.toHaveBeenCalled();
     });
 
