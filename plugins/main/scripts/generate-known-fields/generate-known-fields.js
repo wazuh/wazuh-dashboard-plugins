@@ -11,7 +11,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const https = require('https');
+const { fetchWithRetry } = require('../lib/fetch-with-retry');
 
 // Load version from package.json
 const packageJsonPath = path.resolve(__dirname, '..', '..', 'package.json');
@@ -774,99 +774,14 @@ function extractFields(mappings, properties) {
 /**
  * Fetches template JSON from URL
  */
-function fetchTemplate(url) {
-  return new Promise((resolve, reject) => {
-    https
-      .get(url, res => {
-        // Handle rate limiting / retryable status codes
-        if (res.statusCode === 429 || res.statusCode === 403) {
-          // Drain the response so the socket can be reused, then reject with status info
-          res.resume();
-          const error = new Error(
-            `Rate limited fetching ${url} (status ${res.statusCode})`,
-          );
-          error.statusCode = res.statusCode;
-          error.headers = res.headers;
-          reject(error);
-          return;
-        }
-
-        if (res.statusCode < 200 || res.statusCode >= 300) {
-          res.resume();
-          reject(new Error(`Failed to fetch [${url}]: HTTP ${res.statusCode}`));
-          return;
-        }
-
-        let data = '';
-
-        res.on('data', chunk => {
-          data += chunk;
-        });
-
-        res.on('end', () => {
-          try {
-            const template = JSON.parse(data);
-            resolve(template);
-          } catch (error) {
-            reject(
-              new Error(
-                `Failed to parse template from [${url}]: ${error.message}`,
-              ),
-            );
-          }
-        });
-      })
-      .on('error', error => {
-        reject(new Error(`Failed to fetch [${url}]: ${error.message}`));
-      });
-  });
-}
-
-// The decorator: wraps any function that may reject with { statusCode, headers }
-function withRetryOn429(fn, { maxRetries = 5, baseDelay = 1000 } = {}) {
-  function sleep(ms) {
-    return new Promise(resolve => setTimeout(resolve, ms));
+async function fetchTemplate(url) {
+  const content = await fetchWithRetry(url);
+  try {
+    return JSON.parse(content);
+  } catch (error) {
+    throw new Error(`Failed to parse template from [${url}]: ${error.message}`);
   }
-
-  return async function (...args) {
-    let delay = baseDelay;
-
-    for (let attempt = 0; attempt <= maxRetries; attempt++) {
-      try {
-        return await fn(...args);
-      } catch (error) {
-        const isRateLimited =
-          error.statusCode === 429 || error.statusCode === 403;
-
-        if (!isRateLimited || attempt === maxRetries) {
-          throw error;
-        }
-
-        let waitTime = delay;
-        const retryAfter = error.headers?.['retry-after'];
-        const rateLimitReset = error.headers?.['x-ratelimit-reset'];
-
-        if (retryAfter) {
-          waitTime = parseInt(retryAfter, 10) * 1000;
-        } else if (rateLimitReset) {
-          const resetTime = parseInt(rateLimitReset, 10) * 1000;
-          waitTime = Math.max(resetTime - Date.now(), delay);
-        }
-
-        console.warn(
-          `Rate limited. Retrying in ${waitTime}ms (attempt ${
-            attempt + 1
-          }/${maxRetries})`,
-        );
-
-        await sleep(waitTime);
-        delay *= 2;
-      }
-    }
-  };
 }
-
-const fetchTemplateWithRetries = withRetryOn429(fetchTemplate);
 
 /**
  * Tries multiple URLs until one succeeds
@@ -876,7 +791,7 @@ async function fetchTemplateFromUrls(urls) {
 
   for (const url of urls) {
     try {
-      const template = await fetchTemplateWithRetries(url);
+      const template = await fetchTemplate(url);
       return { template, url };
     } catch (error) {
       lastError = error;
@@ -1046,6 +961,10 @@ async function main(config) {
       );
     } catch (error) {
       console.error(`Failed to process ${key}:`, error.message);
+      // The retries ran out, so the remaining downloads would fail as slowly
+      if (error.retryable) {
+        process.exit(1);
+      }
       results[key] = null;
     }
     console.log(''); // Add spacing between processing

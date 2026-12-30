@@ -1,5 +1,4 @@
 const fs = require('fs');
-const https = require('https');
 const os = require('os');
 const path = require('path');
 const {
@@ -8,6 +7,9 @@ const {
   mapIndexFieldType,
   processTemplate,
 } = require('./generate-known-fields');
+const { fetchWithRetry } = require('../lib/fetch-with-retry');
+
+jest.mock('../lib/fetch-with-retry', () => ({ fetchWithRetry: jest.fn() }));
 
 describe('mapIndexFieldType', () => {
   it.each([
@@ -48,14 +50,12 @@ describe('processTemplate', () => {
   });
 
   it('generates the security audit logs known fields from the inline template without fetching', async () => {
-    const httpsGetSpy = jest.spyOn(https, 'get');
-
     await processTemplate(
       { ...TEMPLATE_SOURCES['security-auditlogs'], name: 'security-auditlogs' },
       { destination },
     );
 
-    expect(httpsGetSpy).not.toHaveBeenCalled();
+    expect(fetchWithRetry).not.toHaveBeenCalled();
     const fields = JSON.parse(
       fs.readFileSync(
         path.join(destination, 'security-auditlogs.json'),

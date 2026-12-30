@@ -50,6 +50,34 @@ try_package_json() {
     return 1
 }
 
+# Tells whether a reference exists, retrying network errors so that they are not
+# mistaken for a missing reference
+ref_exists() {
+  local max_retries=5
+  local attempt exit_code
+
+  # Abort a stalled connection after 30 seconds
+  export GIT_HTTP_LOW_SPEED_LIMIT=1 GIT_HTTP_LOW_SPEED_TIME=30
+
+  for ((attempt = 0; attempt <= max_retries; attempt++)); do
+    if [ "$attempt" -gt 0 ]; then
+      echo "Could not reach $RESOURCE_REPO_URL. Retrying ($attempt/$max_retries)..." >&2
+      sleep $((2 ** (attempt - 1)))
+    fi
+
+    exit_code=0
+    git ls-remote --exit-code --heads --tags "$RESOURCE_REPO_URL" "$1" >/dev/null || exit_code=$?
+
+    # git exits with 2 when it reaches the repository but no reference matches
+    case "$exit_code" in
+      0) return 0 ;;
+      2) return 1 ;;
+    esac
+  done
+
+  echo "Error: Could not check the reference [$1] in $RESOURCE_REPO_URL" >&2
+  exit 1
+}
 
 get_candidate_ref(){
   echo 'Getting candidate git references...'
@@ -63,7 +91,7 @@ get_candidate_ref(){
 
   echo "Candidate git references: ${CANDIDATE_GIT_REFS[*]}"
   for ref in "${CANDIDATE_GIT_REFS[@]}"; do
-      if git ls-remote --exit-code --heads "$RESOURCE_REPO_URL" "$ref" >/dev/null 2>&1 || git ls-remote --exit-code --tags "$RESOURCE_REPO_URL" "$ref" >/dev/null 2>&1; then
+      if ref_exists "$ref"; then
           RESOLVED_CANDIDATE_REF=$ref
           return 0
       fi
