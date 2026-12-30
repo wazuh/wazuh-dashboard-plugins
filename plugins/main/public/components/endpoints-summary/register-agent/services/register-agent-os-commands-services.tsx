@@ -143,17 +143,19 @@ export const getLinuxStartCommand = (
 
 /* PowerShell does not wait for msiexec.exe, a GUI-subsystem executable, unless its output
 is piped. Waiting lets the start command find the service, and the exit code shows an
-install that failed silently because of /q. Start-Process is not used because it passes
-the arguments as a single string, so the quotes of the PROP='value' options would reach
-msiexec. */
-const WINDOWS_INSTALLER_WAIT =
-  '| Out-Null; if ($LASTEXITCODE -ne 0) { Write-Error "The installation failed with exit code $LASTEXITCODE." }';
+install that failed silently because of /q. The failure message gives the meaning of the
+code (net helpmsg) and the verbose log written by /l*v. Start-Process is not used because
+it passes the arguments as a single string, so the quotes of the PROP='value' options
+would reach msiexec. */
+const WINDOWS_INSTALLER_LOG = '$env:tmp\\wazuh-agent-install.log';
+const WINDOWS_INSTALLER_LOG_OPTION = `/l*v ${WINDOWS_INSTALLER_LOG}`;
+const WINDOWS_INSTALLER_WAIT = `| Out-Null; if ($LASTEXITCODE -ne 0) { Write-Error "The installation failed with exit code $LASTEXITCODE. Run 'net helpmsg $LASTEXITCODE' for its meaning. Log: ${WINDOWS_INSTALLER_LOG}" }`;
 
 export const getWindowsInstallCommand = (
   props: tOSEntryInstallCommand<tOptionalParameters>,
 ) => {
   const { optionals, urlPackage, packageName, name } = props;
-  return `Invoke-WebRequest -Uri ${urlPackage} -OutFile \$env:tmp\\${packageName}; msiexec.exe /i \$env:tmp\\${packageName} /q ${
+  return `Invoke-WebRequest -Uri ${urlPackage} -OutFile \$env:tmp\\${packageName}; msiexec.exe /i \$env:tmp\\${packageName} /q ${WINDOWS_INSTALLER_LOG_OPTION} ${
     optionals && getAllOptionals(optionals, name)
   }${WINDOWS_INSTALLER_WAIT}`;
 };
@@ -162,7 +164,7 @@ export const getWindowsLocalInstallCommand = (
   props: tOSEntryLocalInstallCommand<tOptionalParameters>,
 ) => {
   const { optionals, packageName, name } = props;
-  return `msiexec.exe /i .\\${packageName} /q ${
+  return `msiexec.exe /i .\\${packageName} /q ${WINDOWS_INSTALLER_LOG_OPTION} ${
     optionals && getAllOptionals(optionals, name)
   }${WINDOWS_INSTALLER_WAIT}`;
 };
@@ -170,7 +172,7 @@ export const getWindowsLocalInstallCommand = (
 export const getWindowsStartCommand = (
   _props: tOSEntryProps<tOptionalParameters>,
 ) => {
-  return `NET START Wazuh`;
+  return `NET START WazuhSvc`;
 };
 
 /******** MacOS ********/

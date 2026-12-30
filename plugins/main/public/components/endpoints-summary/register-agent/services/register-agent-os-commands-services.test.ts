@@ -22,7 +22,8 @@ let test: any;
 /* The Windows install command waits for msiexec and reports a failed exit code, so the
 start command that follows finds the service. */
 const windowsInstallerWait =
-  '| Out-Null; if ($LASTEXITCODE -ne 0) { Write-Error "The installation failed with exit code $LASTEXITCODE." }';
+  '| Out-Null; if ($LASTEXITCODE -ne 0) { Write-Error "The installation failed with exit code $LASTEXITCODE. Run \'net helpmsg $LASTEXITCODE\' for its meaning. Log: $env:tmp\\wazuh-agent-install.log" }';
+const windowsLogOption = '/l*v $env:tmp\\wazuh-agent-install.log';
 
 beforeEach(() => {
   test = {
@@ -209,14 +210,14 @@ describe('getLinuxStartCommand', () => {
 describe('getWindowsInstallCommand', () => {
   it('should return the correct install command', () => {
     test.packageName = `wazuh-agent-${test.wazuhVersion}-beta2.msi`;
-    let expected = `Invoke-WebRequest -Uri ${test.urlPackage} -OutFile $env:tmp\\${test.packageName}; msiexec.exe /i $env:tmp\\${test.packageName} /q ${test.optionals.enrollmentToken} ${test.optionals.agentGroups} ${test.optionals.agentName} ${test.optionals.sslVerification} ${windowsInstallerWait}`;
+    let expected = `Invoke-WebRequest -Uri ${test.urlPackage} -OutFile $env:tmp\\${test.packageName}; msiexec.exe /i $env:tmp\\${test.packageName} /q ${windowsLogOption} ${test.optionals.enrollmentToken} ${test.optionals.agentGroups} ${test.optionals.agentName} ${test.optionals.sslVerification} ${windowsInstallerWait}`;
 
     const withAllOptionals = getWindowsInstallCommand(test);
     expect(withAllOptionals).toEqual(expected);
     delete test.optionals.agentName;
     delete test.optionals.sslVerification;
 
-    expected = `Invoke-WebRequest -Uri ${test.urlPackage} -OutFile $env:tmp\\${test.packageName}; msiexec.exe /i $env:tmp\\${test.packageName} /q ${test.optionals.enrollmentToken} ${test.optionals.agentGroups} ${windowsInstallerWait}`;
+    expected = `Invoke-WebRequest -Uri ${test.urlPackage} -OutFile $env:tmp\\${test.packageName}; msiexec.exe /i $env:tmp\\${test.packageName} /q ${windowsLogOption} ${test.optionals.enrollmentToken} ${test.optionals.agentGroups} ${windowsInstallerWait}`;
     const withTokenAndAgentGroupsOptions = getWindowsInstallCommand(test);
 
     expect(withTokenAndAgentGroupsOptions).toEqual(expected);
@@ -225,7 +226,7 @@ describe('getWindowsInstallCommand', () => {
 
 describe('getWindowsStartCommand', () => {
   it('should return the correct start command', () => {
-    const expectedCommand = 'NET START Wazuh';
+    const expectedCommand = 'NET START WazuhSvc';
 
     const result = getWindowsStartCommand({});
 
@@ -382,7 +383,7 @@ describe('SSL verification states', () => {
       name: 'windows',
     });
     expect(result).toEqual(
-      `Invoke-WebRequest -Uri https://example.com/package.msi -OutFile $env:tmp\\wazuh-agent-5.0.0.msi; msiexec.exe /i $env:tmp\\wazuh-agent-5.0.0.msi /q ${enrollmentToken} ${expectedTail[state]}${windowsInstallerWait}`,
+      `Invoke-WebRequest -Uri https://example.com/package.msi -OutFile $env:tmp\\wazuh-agent-5.0.0.msi; msiexec.exe /i $env:tmp\\wazuh-agent-5.0.0.msi /q ${windowsLogOption} ${enrollmentToken} ${expectedTail[state]}${windowsInstallerWait}`,
     );
   });
 
@@ -444,7 +445,7 @@ describe('local package install commands', () => {
   it('installs an MSI package from the current folder', () => {
     test.packageName = 'wazuh-agent-5.0.0.msi';
     expect(getWindowsLocalInstallCommand(test)).toBe(
-      `msiexec.exe /i .\\wazuh-agent-5.0.0.msi /q WAZUH_ENROLLMENT_TOKEN='token' WAZUH_AGENT_NAME='test' ${windowsInstallerWait}`,
+      `msiexec.exe /i .\\wazuh-agent-5.0.0.msi /q ${windowsLogOption} WAZUH_ENROLLMENT_TOKEN='token' WAZUH_AGENT_NAME='test' ${windowsInstallerWait}`,
     );
   });
 

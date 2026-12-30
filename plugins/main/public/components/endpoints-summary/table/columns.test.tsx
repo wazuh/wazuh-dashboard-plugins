@@ -120,9 +120,9 @@ describe('agentsTableColumns status column', () => {
     );
 
     // Hovering the status text, not only the health icon, opens the tooltip
-    fireEvent.mouseOver(getByText('active'));
-    const status = await screen.findByText('active', { selector: 'strong' });
-    expect(status.closest('p')?.textContent).toBe('Connection status: active');
+    fireEvent.mouseOver(getByText('Active'));
+    const status = await screen.findByText('Active', { selector: 'strong' });
+    expect(status.closest('p')?.textContent).toBe('Connection status: Active');
     const lastKeepAliveValue = screen.getByText('12 minutes ago', {
       selector: 'strong',
     });

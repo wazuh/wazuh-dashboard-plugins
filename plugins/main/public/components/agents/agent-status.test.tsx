@@ -29,23 +29,18 @@ describe('AgentStatus component', () => {
       label: UI_LABEL_NAME_AGENT_STATUS[status],
       agent: { status_code: index },
     })),
-  )(
-    'Renders status indicator with the its color and the label in lower case - %j',
-    input => {
-      const wrapper = render(
-        <AgentStatus status={input.status} agent={input.agent} />,
-      );
+  )('Renders status indicator with the its color and the label - %j', input => {
+    const wrapper = render(
+      <AgentStatus status={input.status} agent={input.agent} />,
+    );
 
-      expect(wrapper).toMatchSnapshot();
-      expect(wrapper.find('[data-euiicon-type="dot"]').attr()).toHaveProperty(
-        'color',
-        input.color,
-      );
-      expect(wrapper.find('.hide-agent-status').text()).toEqual(
-        input.label.toLowerCase(),
-      );
-    },
-  );
+    expect(wrapper).toMatchSnapshot();
+    expect(wrapper.find('[data-euiicon-type="dot"]').attr()).toHaveProperty(
+      'color',
+      input.color,
+    );
+    expect(wrapper.find('.hide-agent-status').text()).toEqual(input.label);
+  });
 
   test.each(UI_ORDER_AGENT_STATUS)(
     'Explains the %s status in the focusable info tip',
@@ -123,7 +118,7 @@ describe('AgentStatus component', () => {
         />,
       );
 
-      const label = UI_LABEL_NAME_AGENT_STATUS[status].toLowerCase();
+      const label = UI_LABEL_NAME_AGENT_STATUS[status];
       fireEvent.mouseOver(screen.getByText(label));
       await screen.findByText(label, { selector: 'strong' });
       expect(getTooltipLine(label)).toBe(`Connection status: ${label}`);
@@ -163,9 +158,9 @@ describe('AgentStatus component', () => {
         />,
       );
 
-      fireEvent.mouseOver(screen.getByText('active'));
+      fireEvent.mouseOver(screen.getByText('Active'));
       await waitFor(() =>
-        expect(screen.getAllByText('active')).toHaveLength(2),
+        expect(screen.getAllByText('Active')).toHaveLength(2),
       );
       expect(screen.queryByText(/Connection status/)).toBeNull();
       expect(screen.queryByText(/Last keep alive/)).toBeNull();
