@@ -176,8 +176,9 @@ describe('local package install commands', () => {
       } as IOptionalParameters<tOptionalParameters>,
     } as never);
 
-    const localPaths = [`./${packageName}`, `.\\${packageName}`];
-    expect(localPaths.some(path => command.includes(path))).toBe(true);
+    const localPath =
+      name === 'WINDOWS' ? `/i ${packageName} ` : ` ./${packageName}`;
+    expect(command).toContain(localPath);
     expect(command).toContain("WAZUH_ENROLLMENT_TOKEN='token'");
     expect(command).not.toMatch(/https?:\/\//);
   });

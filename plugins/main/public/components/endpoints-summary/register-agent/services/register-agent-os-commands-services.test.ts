@@ -396,7 +396,7 @@ describe('local package install commands', () => {
   it('installs an MSI package from the current folder', () => {
     test.packageName = 'wazuh-agent-5.0.0.msi';
     expect(getWindowsLocalInstallCommand(test)).toBe(
-      `msiexec.exe /i .\\wazuh-agent-5.0.0.msi /q WAZUH_ENROLLMENT_TOKEN='token' WAZUH_AGENT_NAME='test' ${windowsInstallerWait}`,
+      `msiexec.exe /i wazuh-agent-5.0.0.msi /q WAZUH_ENROLLMENT_TOKEN='token' WAZUH_AGENT_NAME='test' ${windowsInstallerWait}`,
     );
   });
 
