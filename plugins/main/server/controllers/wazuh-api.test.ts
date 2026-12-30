@@ -99,6 +99,15 @@ const cellAt = (csv: string, title: string) => {
 describe('WazuhApiCtrl.csv', () => {
   beforeEach(() => jest.clearAllMocks());
 
+  it('writes the size field of a response under the Size title', async () => {
+    const { response } = await exportAgentsCsv(undefined, '/syscheck/001', {
+      file: '/etc/hosts',
+      size: 12,
+    });
+
+    expect(response.ok.mock.calls[0][0].body).toBe('File,Size\n/etc/hosts,12');
+  });
+
   it('neutralizes a nested os.name reported as a formula', async () => {
     const { response } = await exportAgentsCsv();
 

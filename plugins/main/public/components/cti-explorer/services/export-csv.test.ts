@@ -82,8 +82,8 @@ describe('buildCsv', () => {
     { field: 'score', title: 'Score', value: item => item.score },
   ];
 
-  it('writes the titles and one row per record, empty for missing values', async () => {
-    const csv = await buildCsv(
+  it('writes the titles and one row per record, empty for missing values', () => {
+    const csv = buildCsv(
       [
         { name: 'example.org', score: 80 },
         { name: 'a, b', score: null },
@@ -97,8 +97,8 @@ describe('buildCsv', () => {
     ]);
   });
 
-  it('neutralizes values a spreadsheet would run as formulas', async () => {
-    const csv = await buildCsv([{ name: '=cmd()', score: 1 }], columns);
+  it('neutralizes values a spreadsheet would run as formulas', () => {
+    const csv = buildCsv([{ name: '=cmd()', score: 1 }], columns);
     expect(csv.split('\n')[1]).toBe("'=cmd(),1");
   });
 });

@@ -5,7 +5,7 @@ import {
 } from './data-grid-service';
 import { SearchResponse } from '../../../../../../src/core/server';
 import { search, type SearchParams } from '../search-bar/search-bar-service';
-import converter from 'json-2-csv';
+import { json2csv } from 'json-2-csv';
 import * as FileSaver from '../../../services/file-saver';
 import type {
   IFieldType,
@@ -17,7 +17,7 @@ jest.mock('../search-bar/search-bar-service', () => ({
   search: jest.fn(),
 }));
 jest.mock('json-2-csv', () => ({
-  json2csvAsync: jest.fn().mockResolvedValue('csv-body'),
+  json2csv: jest.fn().mockReturnValue('csv-body'),
 }));
 jest.mock('../../../services/file-saver', () => ({
   saveAs: jest.fn(),
@@ -107,7 +107,7 @@ describe('describe-grid-test', () => {
 
       await exportSearchToCSV(buildParams() as unknown as SearchParams);
 
-      return (converter.json2csvAsync as jest.Mock).mock.calls[0];
+      return (json2csv as jest.Mock).mock.calls[0];
     };
 
     beforeEach(() => jest.clearAllMocks());
@@ -142,7 +142,7 @@ describe('describe-grid-test', () => {
       } as unknown as SearchParams);
 
       expect(convert).toHaveBeenCalledWith(timestamp);
-      const [data] = (converter.json2csvAsync as jest.Mock).mock.calls[0];
+      const [data] = (json2csv as jest.Mock).mock.calls[0];
       expect(data).toEqual([{ '@timestamp': 'formatted-date' }]);
     });
 

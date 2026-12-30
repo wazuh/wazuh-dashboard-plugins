@@ -1,4 +1,4 @@
-import converter from 'json-2-csv';
+import { json2csv } from 'json-2-csv';
 import * as FileSaver from '../../../services/file-saver';
 import { neutralizeCsvFormulaValues } from '../../../../common/services/neutralize-csv-formula';
 import {
@@ -51,13 +51,13 @@ export const fetchCsvRecords = async <T>(
 export const buildCsv = <T>(
   items: T[],
   columns: Array<CsvColumn<T>>,
-): Promise<string> => {
+): string => {
   const rows = items.map(item =>
     Object.fromEntries(
       columns.map(column => [column.field, column.value(item) ?? '']),
     ),
   );
-  return converter.json2csvAsync(neutralizeCsvFormulaValues(rows), {
+  return json2csv(neutralizeCsvFormulaValues(rows), {
     emptyFieldValue: '',
     keys: columns.map(({ field, title }) => ({ field, title })),
   });

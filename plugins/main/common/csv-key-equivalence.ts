@@ -11,9 +11,6 @@
  */
 import { i18n } from '@osd/i18n';
 
-// WORKAROUND: This defines an alternative name for the size property for some server API responses (FIM) that is incompatible with json2csvAsync
-export const UnsupportedKeysJson2CsvAsyncSize = '_____tmp_size_____';
-
 export const KeyEquivalence: { [key: string]: string } = {
   id: i18n.translate('wazuh.common.csvExport.columns.id', {
     defaultMessage: 'ID',
@@ -333,8 +330,4 @@ export const KeyEquivalence: { [key: string]: string } = {
   'scan.time': i18n.translate('wazuh.common.csvExport.columns.scanTimeNested', {
     defaultMessage: 'Registered at',
   }),
-  [UnsupportedKeysJson2CsvAsyncSize]: i18n.translate(
-    'wazuh.common.csvExport.columns.tmpSize',
-    { defaultMessage: 'Size' },
-  ), // WORKAROUND: This defines an alternative name for the size property for some server API responses (FIM) that is incompatible with json2csvAsync
 };

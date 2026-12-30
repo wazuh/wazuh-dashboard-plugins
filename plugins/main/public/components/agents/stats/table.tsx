@@ -23,7 +23,7 @@ import {
   EuiSpacer,
   EuiText,
 } from '@elastic/eui';
-import converter from 'json-2-csv';
+import { json2csv } from 'json-2-csv';
 import * as FileSaver from '../../../services/file-saver';
 import { formatUIDate } from '../../../react-services';
 import { neutralizeCsvFormulaValues } from '../../../../common/services/neutralize-csv-formula';
@@ -108,7 +108,7 @@ export function AgentStatTable({
   );
 }
 
-async function downloadCsv(columns: any[], data: any[], filename: string) {
+function downloadCsv(columns: any[], data: any[], filename: string) {
   try {
     const options = {
       emptyFieldValue: '',
@@ -118,7 +118,7 @@ async function downloadCsv(columns: any[], data: any[], filename: string) {
       })),
     };
     const rows = neutralizeCsvFormulaValues(data);
-    const result = await converter.json2csvAsync(rows, options);
+    const result = json2csv(rows, options);
     const blob = new Blob([result], { type: 'text/csv' }); // eslint-disable-line
     FileSaver.saveAs(blob, `${filename}.csv`);
   } catch (error) {

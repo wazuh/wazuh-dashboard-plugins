@@ -12,6 +12,7 @@
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | [#9594](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9594) | Renamed the Dev Tools browser tab title from "Server API console" to "Server Dev Tools"                         |
 | [#9361](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9361) | Named the `Configuration Assessment` score panel for screen readers, which announced it as "Vega visualization" |
+| [#9935](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9935) | Upgraded the `json-2-csv` library used by the CSV exports from 3.x to 5.x                                       |
 
 ## Prior versions
 

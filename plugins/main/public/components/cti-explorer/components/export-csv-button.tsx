@@ -45,7 +45,7 @@ export const ExportCsvButton = <T,>({
     setExporting(true);
     try {
       const items = await fetchCsvRecords(fetchPage, limit);
-      const csv = await buildCsv(items, columns);
+      const csv = buildCsv(items, columns);
       saveCsv(csv, `${filename}-${new Date().toISOString().slice(0, 10)}`);
     } catch (error) {
       getToasts().addDanger({

@@ -13,7 +13,7 @@ export const MAX_ENTRIES_PER_QUERY = 10000;
 import { tDataGridColumn } from './use-data-grid';
 import { cellFilterActions } from './cell-filter-actions';
 import { onFilterCellActions } from './filter-cell-actions';
-import converter from 'json-2-csv';
+import { json2csv } from 'json-2-csv';
 import { neutralizeCsvFormulaValues } from '../../../../common/services/neutralize-csv-formula';
 import { getToasts } from '../../../kibana-services';
 
@@ -161,7 +161,7 @@ export const exportSearchToCSV = async (
 
   const rows = neutralizeCsvFormulaValues(data);
 
-  let csv = await converter.json2csvAsync(rows, options);
+  const csv = json2csv(rows, options);
 
   const blobData = new Blob([csv], {
     type: 'text/csv',
