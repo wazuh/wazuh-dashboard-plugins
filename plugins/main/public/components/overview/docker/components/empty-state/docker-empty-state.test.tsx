@@ -250,12 +250,54 @@ describe('DockerEmptyStateView', () => {
       });
     });
 
-    it.each(['never-received', 'received', 'error'] as const)(
-      'keeps the search prompt with the notes of the other modules when the data status is %s',
+    const expectIntegrationNotes = () => {
+      expect(useIntegration).toHaveBeenCalledWith('docker', undefined);
+      expect(
+        screen.getByText(
+          'The docker integration is disabled, so Docker events are discarded unless another integration processes them.',
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'Findings from integrations with other names appear in Threat Hunting.',
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: 'Open the docker integration' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('link', { name: 'Ruleset management > Overview' }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('link', {
+          name: /How to monitor Docker environments/,
+        }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+    };
+
+    it('asks for the listener next to the notes when no finding has ever arrived', () => {
+      renderView('never-received');
+
+      expect(
+        screen.getByText("Docker monitoring isn't set up yet"),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'To start monitoring, enable the Docker listener on the agent of the Docker host.',
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText('Try changing the search or time range.'),
+      ).not.toBeInTheDocument();
+      expectIntegrationNotes();
+    });
+
+    it.each(['received', 'loading', 'error'] as const)(
+      'keeps the search prompt with the notes when the data status is %s',
       dataStatus => {
         renderView(dataStatus);
 
-        expect(useIntegration).toHaveBeenCalledWith('docker', undefined);
         expect(
           screen.getByText('No Docker findings found'),
         ).toBeInTheDocument();
@@ -263,26 +305,30 @@ describe('DockerEmptyStateView', () => {
           screen.getByText('Try changing the search or time range.'),
         ).toBeInTheDocument();
         expect(
-          screen.getByText(
-            'The docker integration is disabled, so Docker events are discarded unless another integration processes them.',
-          ),
-        ).toBeInTheDocument();
-        expect(
-          screen.getByText(
-            'Findings from integrations with other names appear in Threat Hunting.',
-          ),
-        ).toBeInTheDocument();
-        expect(
-          screen.getByRole('link', { name: 'Open the docker integration' }),
-        ).toBeInTheDocument();
-        expect(
-          screen.getByRole('link', {
-            name: /How to monitor Docker environments/,
-          }),
-        ).toBeInTheDocument();
-        expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+          screen.queryByText(/enable the Docker listener/),
+        ).not.toBeInTheDocument();
+        expectIntegrationNotes();
       },
     );
+
+    it('does not ask for the listener when the pinned agent has it enabled', async () => {
+      getReport.mockResolvedValue({
+        content: { 'docker-listener': { disabled: 'no' } },
+        modules: ['docker-listener'],
+      });
+      renderView('never-received', '003');
+
+      expect(
+        await screen.findByText("Docker findings haven't arrived yet"),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(/enable the Docker listener/),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/Check that the Docker integration is enabled/),
+      ).not.toBeInTheDocument();
+      expectIntegrationNotes();
+    });
 
     it('adds the listener of the pinned agent and unpins it', async () => {
       getReport.mockResolvedValue({ content: {}, modules: [] });
