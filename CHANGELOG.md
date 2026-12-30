@@ -25,6 +25,7 @@
 | [#9804](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9804) | Fixed the title of the PDF from Generate report, now the name of the app instead of "Dashboard reports"                                                                                                            |
 | [#9848](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9848) | Fixed the report saved in Reporting by Generate report ignoring the search bar query of the module dashboards                                                                                                      |
 | [#9859](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9859) | Fixed the AI Assistant queries failing with HTTP 400 on OpenAI reasoning models such as the GPT-6 family                                                                                                           |
+| [#9938](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9938) | Fixed the Windows command of Deploy new agent for a package already on the endpoint, which failed with exit code 1619                                                                                              |
 
 ## Prior versions
 

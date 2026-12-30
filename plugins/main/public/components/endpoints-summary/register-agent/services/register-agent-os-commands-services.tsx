@@ -169,7 +169,8 @@ export const getWindowsLocalInstallCommand = (
   props: tOSEntryLocalInstallCommand<tOptionalParameters>,
 ) => {
   const { optionals, packageName, name } = props;
-  return `msiexec.exe /i .\\${packageName} /q ${
+  // msiexec cannot open a package given as .\<file>
+  return `msiexec.exe /i ${packageName} /q ${
     optionals && getAllOptionals(optionals, name)
   }${WINDOWS_INSTALLER_WAIT}`;
 };
