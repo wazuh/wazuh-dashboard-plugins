@@ -11,7 +11,7 @@ export const MAX_ENTRIES_PER_QUERY = 10000;
 import { tDataGridColumn } from './use-data-grid';
 import { cellFilterActions } from './cell-filter-actions';
 import { onFilterCellActions } from './filter-cell-actions';
-import converter from 'json-2-csv';
+import { buildCsv } from './data-grid-csv';
 
 type ParseData<T> =
   | {
@@ -160,12 +160,7 @@ export const exportSearchToCSV = async (
 
   if (!data || data.length === 0) return;
 
-  const options = {
-    emptyFieldValue: '',
-    keys: resultsFields,
-  };
-
-  let csv = await converter.json2csvAsync(data, options);
+  const csv = buildCsv(data, resultsFields);
 
   const blobData = new Blob([csv], {
     type: 'text/csv',

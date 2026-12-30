@@ -8,6 +8,10 @@ All notable changes to the Wazuh app project will be documented in this file.
 
 - Support for Wazuh 4.14.14
 
+### Changed
+
+- Upgraded the `json-2-csv` dependency to 5.x [#9935](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9935)
+
 ### Fixed
 
 - Fixed the dashboard logging a `TypeError` instead of the error when a Wazuh API request gets no response [#9875](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9875)
