@@ -84,7 +84,7 @@ nvm use $(cat .nvmrc)
 cp -r plugins/* ../
 ```
 
-The plugin in the `main` directory needs a git reference to an existent branch or tag in the `wazuh-indexer-plugins` repository to download and generate some resources, ensure the provided git reference exists and it is compatible with the plugin.
+The plugin in the `main` directory needs a git reference to an existent branch or tag in the `wazuh-indexer-plugins` and `wazuh` repositories to download and generate some resources, ensure the provided git reference exists and it is compatible with the plugin.
 
 ```bash
 cd ../main

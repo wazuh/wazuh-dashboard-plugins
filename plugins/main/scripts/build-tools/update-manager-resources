@@ -1,0 +1,94 @@
+#!/bin/bash
+# This script updates the JSON schemas of the manager based on the specified
+# git reference.
+# Usage: bash update-manager-resources <git-ref>
+# Example: bash update-manager-resources main
+# Example: GIT_REF=main bash update-manager-resources
+# Note: Ensure Node.js is installed and accessible in your PATH.
+
+# Terminate script on any error
+set -e
+
+# Get the directory of the current script
+SCRIPT_PATH=$(dirname "$0")
+RESOURCE_REPO_URL=https://github.com/wazuh/wazuh.git
+
+# Tells whether a reference exists, retrying network errors so that they are not
+# mistaken for a missing reference
+ref_exists() {
+  local max_retries=5
+  local attempt exit_code
+
+  # Abort a stalled connection after 30 seconds
+  export GIT_HTTP_LOW_SPEED_LIMIT=1 GIT_HTTP_LOW_SPEED_TIME=30
+
+  for ((attempt = 0; attempt <= max_retries; attempt++)); do
+    if [ "$attempt" -gt 0 ]; then
+      echo "Could not reach $RESOURCE_REPO_URL. Retrying ($attempt/$max_retries)..." >&2
+      sleep $((2 ** (attempt - 1)))
+    fi
+
+    # The full names avoid matching the end of others: "5.1.0" and "fix/5.1.0"
+    exit_code=0
+    git ls-remote --exit-code "$RESOURCE_REPO_URL" "refs/heads/$1" "refs/tags/$1" >/dev/null || exit_code=$?
+
+    # git exits with 2 when it reaches the repository but no reference matches
+    case "$exit_code" in
+      0) return 0 ;;
+      2) return 1 ;;
+    esac
+  done
+
+  echo "Error: Could not check the reference [$1] in $RESOURCE_REPO_URL" >&2
+  exit 1
+}
+
+# Sets RESOLVED_REF to the first candidate that exists in the manager repository
+resolve_ref() {
+  local version branch ref
+  version=$(node -p "require('$(realpath "$SCRIPT_PATH/../../package.json")').version")
+  branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || true)
+
+  local candidates=("$1" "$version" "v$version")
+  if [ -n "$branch" ] && [ "$branch" != "HEAD" ]; then
+    candidates+=("$branch")
+  fi
+  if [ -n "$GITHUB_BASE_REF" ]; then
+    candidates+=("$GITHUB_BASE_REF")
+  fi
+  # The version in development has no branch with its name: it is in main
+  candidates+=("main")
+
+  echo "Candidate git references: ${candidates[*]}"
+  for ref in "${candidates[@]}"; do
+    if ref_exists "$ref"; then
+      RESOLVED_REF=$ref
+      echo "Resolved candidate: $RESOLVED_REF"
+      return 0
+    fi
+  done
+
+  echo "Error: No candidate git reference exists in $RESOURCE_REPO_URL" >&2
+  exit 1
+}
+
+if [ "$SKIP_DOWNLOAD_MANAGER_RESOURCES" = "true" ]; then
+  echo 'Skipping the download of manager resources'
+  exit 0
+fi
+
+for dependency in git node; do
+  if ! command -v "$dependency" >/dev/null 2>&1; then
+    echo "Error: $dependency is not installed or not found in PATH." >&2
+    exit 1
+  fi
+done
+
+INPUT_REF="${1:-$GIT_REF}"
+
+while [ -z "$INPUT_REF" ]; do
+  read -r -p "Enter the git reference (branch/tag) of the manager repository to get the schemas from (e.g., main, v5.1.0): " INPUT_REF
+done
+
+resolve_ref "$INPUT_REF"
+node "$SCRIPT_PATH/../manager-schemas/update-manager-schemas.js" --branch="$RESOLVED_REF"

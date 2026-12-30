@@ -22,11 +22,11 @@ If you haven't already installed dependencies (from [Set up environment](setup.m
 do so now:
 
 ```bash
-# Set GIT_REF to a compatible wazuh-indexer-plugins branch/tag.
-# Its branches are named after the product version, so use the plugin version.
+# Set GIT_REF to a compatible branch/tag of wazuh-indexer-plugins and wazuh.
+# Their branches are named after the product version, so use the plugin version.
 export GIT_REF=$(jq -r .version plugins/main/package.json)
 
-# Install dependencies for main plugin (downloads indexer resources)
+# Install dependencies for main plugin (downloads indexer and manager resources)
 cd plugins/main
 GIT_REF=$GIT_REF yarn
 cd ../..
@@ -38,7 +38,7 @@ done
 ```
 
 > **Important**: The `main` plugin requires `GIT_REF` during installation to
-> download resources from the wazuh-indexer-plugins repository. Ensure the
+> download resources from the wazuh-indexer-plugins and wazuh repositories. Ensure the
 > referenced branch or tag exists and is compatible with your plugin version.
 
 ## Build the plugins
