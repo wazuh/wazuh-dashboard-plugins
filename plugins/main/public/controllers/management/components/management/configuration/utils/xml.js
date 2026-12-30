@@ -11,9 +11,35 @@
  * Find more information about this on the LICENSE file.
  */
 import { i18n } from '@osd/i18n';
-import { readErrorPosition } from './xml-manager';
 
 const parser = new DOMParser();
+
+/**
+ * Where the parser stopped, read from the `parsererror` text. Every engine
+ * words it differently — `error on line 9 at column 19`, `Line Number 9,
+ * Column 19` and `9:19: unclosed tag` — so this reads the numbers rather than
+ * the sentence, and reports nothing when it recognises neither shape.
+ *
+ * @param {string} text The `parsererror` text content.
+ * @returns {{ line: number, column?: number } | undefined}
+ */
+export const readErrorPosition = text => {
+  const named = {
+    line: text.match(/line\s*(?:number)?\s*:?\s*(\d+)/i),
+    column: text.match(/column\s*:?\s*(\d+)/i),
+  };
+  if (named.line) {
+    return {
+      line: Number(named.line[1]),
+      column: named.column ? Number(named.column[1]) : undefined,
+    };
+  }
+
+  const prefixed = text.match(/^\s*(\d+):(\d+):/);
+  return prefixed
+    ? { line: Number(prefixed[1]), column: Number(prefixed[2]) }
+    : undefined;
+};
 
 /**
  * Replace string in a XML

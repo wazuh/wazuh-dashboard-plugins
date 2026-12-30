@@ -10,7 +10,7 @@ import {
 import { Provider } from 'react-redux';
 import configureMockStore from 'redux-mock-store';
 import { queryDataTestAttr } from '../../../../../../test/public/query-attr';
-import { XML_VALIDATION_DELAY_MS } from '../configuration/utils/xml-manager';
+import { EDITOR_VALIDATION_DELAY_MS } from '../configuration/utils/editor-issues';
 import WzGroupsEditor from './groups-editor';
 
 const mockCodeEditorProps = jest.fn();
@@ -111,7 +111,7 @@ describe('WzGroupsEditor', () => {
     expect(lastEditorProps().annotations).toEqual([]);
 
     act(() => {
-      jest.advanceTimersByTime(XML_VALIDATION_DELAY_MS);
+      jest.advanceTimersByTime(EDITOR_VALIDATION_DELAY_MS);
     });
     expect(lastEditorProps().annotations).toEqual([
       expect.objectContaining({ row: 2, type: 'error' }),

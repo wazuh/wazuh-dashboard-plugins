@@ -33,6 +33,7 @@ import WzRefreshAgentConfigButton from './util-components/refresh-agent-config-b
 import { AgentReportBadge } from './util-components/agent-report-badge';
 import WzConfigurationCategoryRail from './util-components/configuration-category-rail';
 import WzConfigurationFixedFields from './util-components/configuration-fixed-fields';
+import WzConfigurationSettingsHeader from './util-components/configuration-settings-header';
 import WzConfigurationDynamicList from './util-components/configuration-dynamic-list';
 import { itemMatchesQuery } from './util-components/configuration-list-utils';
 
@@ -47,12 +48,10 @@ import { getSearchableSettingsData } from './utils/settings-search-service';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
 import { isString, isFunction } from './utils/utils';
-import { WzButtonPermissions } from '../../../../../components/common/permissions/button';
 import { withRouterSearch } from '../../../../../components/common/hocs';
 import NavigationService from '../../../../../react-services/navigation-service';
 import { webDocumentationLink } from '../../../../../../common/services/web_documentation';
 import { SEARCH_BAR_DEBOUNCE_UPDATE_TIME } from '../../../../../../common/constants';
-import { updateWazuhNotReadyYet } from '../../../../../redux/actions/appStateActions';
 
 const helpLinks = [
   {
@@ -96,17 +95,7 @@ class WzConfigurationOverview extends Component {
     this.loadSearchData();
   }
   componentDidUpdate(prevProps) {
-    /* Unlike withWzConfig's sections (which only ever mount once a node is
-    already selected), this page mounts immediately, before cluster node
-    discovery has finished -- clusterNodeSelected starts `false` and becomes
-    the node name shortly after. That transition must trigger a reload too,
-    not just switching between two already-known nodes. */
-    const agentIdChanged =
-      (this.props.agent?.id || false) !== (prevProps.agent?.id || false);
-    const clusterNodeChanged =
-      this.props.clusterNodeSelected !== prevProps.clusterNodeSelected;
-    const refreshTimeChanged = this.props.refreshTime !== prevProps.refreshTime;
-    if (agentIdChanged || clusterNodeChanged || refreshTimeChanged) {
+    if (this.props.agent?.id !== prevProps.agent?.id) {
       this.loadSearchData();
     }
     // Keeps state in sync with the URL when it changes from outside this
@@ -123,20 +112,18 @@ class WzConfigurationOverview extends Component {
   componentWillUnmount() {
     clearTimeout(this.queryUrlSyncTimer);
   }
+  /** The settings of an agent. The ones of the manager come in its prop. */
   loadSearchData = async () => {
-    const agentId = this.props.agent?.id || this.props.clusterNodeSelected;
+    const agentId = this.props.agent?.id;
     if (!agentId) {
       this.setState({ searchLoading: false, searchData: null });
       return;
     }
-    const node = this.props.agent?.id ? false : this.props.clusterNodeSelected;
     this.setState({ searchLoading: true, searchError: false });
     try {
       const searchData = await getSearchableSettingsData(
         agentId,
-        node,
         searchableSettingsRegistry,
-        this.props.updateWazuhNotReadyYet,
       );
       this.setState({ searchData, searchLoading: false });
     } catch {
@@ -236,6 +223,10 @@ class WzConfigurationOverview extends Component {
     );
   }
   entryHasVisibleValue(entry, values) {
+    // Every setting of the manager can be edited, in the file or not.
+    if (entry.managerPath) {
+      return true;
+    }
     const rawValue = values?.[entry.id];
     if (entry.kind === 'list') {
       return Array.isArray(rawValue) && rawValue.length > 0;
@@ -250,13 +241,50 @@ class WzConfigurationOverview extends Component {
       ? agentPlatform === 'windows'
       : agentPlatform !== 'windows';
   }
-  getGroupedSettings() {
-    const { query, searchData } = this.state;
+  /**
+   * What the search matches, by the id of each setting: its name in the file
+   * and its value. With the saved value too, a setting found by its value stays
+   * in view while it is edited.
+   */
+  getValues() {
+    const { manager } = this.props;
+    if (!manager) {
+      return this.state.searchData?.values;
+    }
+    return Object.fromEntries(
+      searchableSettingsRegistry
+        .filter(entry => entry.managerPath)
+        .map(entry => {
+          const { value, savedValue, defaultValue } = manager.getField(
+            entry.managerPath,
+          );
+          return [
+            entry.id,
+            [entry.managerPath.join('.'), value, savedValue ?? defaultValue],
+          ];
+        }),
+    );
+  }
+  /** Whether a category of the manager has settings changed or with errors. */
+  getCategoryStatus(entries) {
+    const { manager } = this.props;
+    if (!manager) {
+      return undefined;
+    }
+    const changed = entries
+      .map(entry => manager.getField(entry.managerPath))
+      .filter(field => field.isChanged);
+    if (!changed.length) {
+      return undefined;
+    }
+    return changed.some(field => field.errors) ? 'invalid' : 'changed';
+  }
+  getGroupedSettings(values) {
+    const { query } = this.state;
     const isManager = !this.props.agent;
     const appliesTo = isManager ? 'manager' : 'agent';
     const agentPlatform = this.props.agent?.os?.platform;
     const q = query ? query.trim().toLowerCase() : '';
-    const values = searchData?.values;
 
     return this.filterSettings(configurationSettingsGroup)
       .map(group => ({
@@ -311,6 +339,7 @@ class WzConfigurationOverview extends Component {
                       title: header.title,
                       description: header.description,
                       help: header.help,
+                      entries: groupEntries,
                       fields: groupEntries.map(field => ({
                         id: field.id,
                         label: field.label,
@@ -331,6 +360,7 @@ class WzConfigurationOverview extends Component {
               entriesCount: (q ? matching : entries).filter(entry =>
                 this.entryHasVisibleValue(entry, values),
               ).length,
+              status: this.getCategoryStatus(entries),
               subsections,
             };
           })
@@ -344,8 +374,8 @@ class WzConfigurationOverview extends Component {
       for (const category of group.categories) {
         for (const subsection of category.subsections) {
           for (const fieldGroup of subsection.fieldGroups) {
-            count += fieldGroup.fields.filter(field =>
-              this.hasVisibleFieldValue(field.value, field.render),
+            count += fieldGroup.entries.filter(entry =>
+              this.entryHasVisibleValue(entry, values),
             ).length;
           }
           count += subsection.lists.filter(list =>
@@ -359,15 +389,28 @@ class WzConfigurationOverview extends Component {
   renderSubsections(subsections, query) {
     return subsections.map(subsection => (
       <Fragment key={subsection.tab || 'default'}>
-        {subsection.fieldGroups.map(fieldGroup => (
-          <WzConfigurationFixedFields
-            key={fieldGroup.key}
-            title={fieldGroup.title}
-            description={fieldGroup.description}
-            help={fieldGroup.help}
-            items={fieldGroup.fields}
-          />
-        ))}
+        {subsection.fieldGroups.map(fieldGroup =>
+          this.props.manager ? (
+            <Fragment key={fieldGroup.key}>
+              <WzConfigurationSettingsHeader
+                title={fieldGroup.title}
+                description={fieldGroup.description}
+                help={fieldGroup.help}
+              >
+                {fieldGroup.entries.map(this.props.manager.renderField)}
+              </WzConfigurationSettingsHeader>
+              <EuiSpacer size='l' />
+            </Fragment>
+          ) : (
+            <WzConfigurationFixedFields
+              key={fieldGroup.key}
+              title={fieldGroup.title}
+              description={fieldGroup.description}
+              help={fieldGroup.help}
+              items={fieldGroup.fields}
+            />
+          ),
+        )}
         {subsection.lists.map(list => (
           <WzConfigurationDynamicList
             key={list.id}
@@ -384,13 +427,15 @@ class WzConfigurationOverview extends Component {
   render() {
     const { query, searchLoading, searchError, selectedCategoryId } =
       this.state;
+    const { manager } = this.props;
     const isManager = !this.props.agent;
-    const groupedSettings = this.getGroupedSettings();
+    const values = this.getValues();
+    const groupedSettings = this.getGroupedSettings(values);
     const indexedCount = searchableSettingsRegistry.filter(entry =>
       isManager ? entry.appliesTo === 'manager' : entry.appliesTo === 'agent',
     ).length;
     const matchCount = query
-      ? this.countEntries(groupedSettings, this.state.searchData?.values)
+      ? this.countEntries(groupedSettings, values)
       : null;
     // groupedSettings already reflects every category (unfiltered) whenever
     // query is empty -- the branch that actually uses these two is only
@@ -439,55 +484,18 @@ class WzConfigurationOverview extends Component {
               {isManager && (
                 <>
                   <EuiFlexItem grow={false}>
-                    <WzRefreshClusterInfoButton />
+                    <WzRefreshClusterInfoButton
+                      confirmLeave={manager?.confirmLeave}
+                    />
                   </EuiFlexItem>
-                  <EuiFlexItem>
-                    <WzButtonPermissions
-                      buttonType='empty'
-                      // The node is unknown until the cluster nodes load, or when the user can't list them.
-                      permissions={[
-                        'cluster:read',
-                        'cluster:update_config',
-                      ].map(action => ({
-                        action,
-                        resource: `node:id:${
-                          this.props.clusterNodeSelected || '*'
-                        }`,
-                      }))}
-                      iconSide='left'
-                      iconType='pencil'
-                      onClick={() =>
-                        this.props.updateConfigurationSection(
-                          'edit-configuration',
-                          i18n.translate(
-                            'wazuh.configuration.overview.editConfigurationViewTitle',
-                            {
-                              defaultMessage: 'Cluster configuration',
-                            },
-                          ),
-                          '',
-                          i18n.translate(
-                            'wazuh.configuration.overview.editConfigurationViewDescription',
-                            {
-                              defaultMessage: 'Edit configuration',
-                            },
-                          ),
-                        )
-                      }
-                    >
-                      {i18n.translate(
-                        'wazuh.configuration.overview.editConfigurationButton',
-                        {
-                          defaultMessage: 'Edit configuration',
-                        },
-                      )}
-                    </WzButtonPermissions>
-                  </EuiFlexItem>
+                  {manager?.actions && (
+                    <EuiFlexItem grow={false}>{manager.actions}</EuiFlexItem>
+                  )}
                   {this.props.clusterNodes &&
                   this.props.clusterNodes.length &&
                   this.props.clusterNodeSelected ? (
                     <EuiFlexItem>
-                      <WzClusterSelect />
+                      <WzClusterSelect confirmLeave={manager?.confirmLeave} />
                     </EuiFlexItem>
                   ) : null}
                 </>
@@ -496,90 +504,97 @@ class WzConfigurationOverview extends Component {
           </EuiFlexItem>
         </EuiFlexGroup>
         <EuiSpacer size='m' />
-        <EuiFlexGroup>
-          <EuiFlexItem grow={false} className='wzConfigurationRail'>
-            <EuiFieldSearch
-              fullWidth
-              isClearable
-              isLoading={searchLoading}
-              disabled={searchLoading}
-              placeholder={i18n.translate(
-                'wazuh.configuration.overview.searchPlaceholder',
-                {
-                  defaultMessage: 'Search settings...',
-                },
+        {manager?.notices}
+        {manager?.content || (
+          <EuiFlexGroup>
+            <EuiFlexItem grow={false} className='wzConfigurationRail'>
+              <EuiFieldSearch
+                fullWidth
+                isClearable
+                isLoading={searchLoading}
+                disabled={searchLoading}
+                placeholder={i18n.translate(
+                  'wazuh.configuration.overview.searchPlaceholder',
+                  {
+                    defaultMessage: 'Search settings...',
+                  },
+                )}
+                value={query}
+                onChange={this.onChangeQuery}
+              />
+              {(searchError || query) && (
+                <Fragment>
+                  <EuiSpacer size='xs' />
+                  <EuiText size='xs' color={searchError ? 'danger' : 'subdued'}>
+                    {searchError
+                      ? i18n.translate(
+                          'wazuh.configuration.overview.searchLoadError',
+                          {
+                            defaultMessage:
+                              "Couldn't load settings to search. Try Refresh, or search again shortly.",
+                          },
+                        )
+                      : i18n.translate(
+                          'wazuh.configuration.overview.searchMatchCount',
+                          {
+                            defaultMessage:
+                              '{matchCount} of {indexedCount} settings',
+                            values: { matchCount, indexedCount },
+                          },
+                        )}
+                  </EuiText>
+                </Fragment>
               )}
-              value={query}
-              onChange={this.onChangeQuery}
-            />
-            {(searchError || query) && (
-              <Fragment>
-                <EuiSpacer size='xs' />
-                <EuiText size='xs' color={searchError ? 'danger' : 'subdued'}>
-                  {searchError
-                    ? i18n.translate(
-                        'wazuh.configuration.overview.searchLoadError',
+              {groupedSettings.length > 0 && (
+                <Fragment>
+                  <EuiSpacer size='m' />
+                  <WzConfigurationCategoryRail
+                    groups={groupedSettings}
+                    selectedCategoryId={effectiveSelectedId}
+                    onSelectCategory={this.selectCategory}
+                  />
+                </Fragment>
+              )}
+            </EuiFlexItem>
+            <EuiFlexItem grow={1}>
+              {groupedSettings.length === 0 && query ? (
+                <EuiEmptyPrompt
+                  titleSize='s'
+                  title={
+                    <h3>
+                      {i18n.translate(
+                        'wazuh.configuration.overview.noSettingsMatch',
                         {
-                          defaultMessage:
-                            "Couldn't load settings to search. Try Refresh, or search again shortly.",
-                        },
-                      )
-                    : i18n.translate(
-                        'wazuh.configuration.overview.searchMatchCount',
-                        {
-                          defaultMessage:
-                            '{matchCount} of {indexedCount} settings',
-                          values: { matchCount, indexedCount },
+                          defaultMessage: 'No settings match "{query}"',
+                          values: { query },
                         },
                       )}
-                </EuiText>
-              </Fragment>
-            )}
-            {groupedSettings.length > 0 && (
-              <Fragment>
-                <EuiSpacer size='m' />
-                <WzConfigurationCategoryRail
-                  groups={groupedSettings}
-                  selectedCategoryId={effectiveSelectedId}
-                  onSelectCategory={this.selectCategory}
+                    </h3>
+                  }
                 />
-              </Fragment>
-            )}
-          </EuiFlexItem>
-          <EuiFlexItem grow={1}>
-            {groupedSettings.length === 0 && query ? (
-              <EuiEmptyPrompt
-                titleSize='s'
-                title={
-                  <h3>
-                    {i18n.translate(
-                      'wazuh.configuration.overview.noSettingsMatch',
-                      {
-                        defaultMessage: 'No settings match "{query}"',
-                        values: { query },
-                      },
+              ) : (
+                selectedCategory && (
+                  <div id={`configuration-category-${selectedCategory.id}`}>
+                    <EuiTitle size='m'>
+                      <h3>{selectedCategory.title}</h3>
+                    </EuiTitle>
+                    {selectedCategory.description && (
+                      <EuiText color='subdued'>
+                        {selectedCategory.description}
+                      </EuiText>
                     )}
-                  </h3>
-                }
-              />
-            ) : (
-              selectedCategory && (
-                <div id={`configuration-category-${selectedCategory.id}`}>
-                  <EuiTitle size='m'>
-                    <h3>{selectedCategory.title}</h3>
-                  </EuiTitle>
-                  {selectedCategory.description && (
-                    <EuiText color='subdued'>
-                      {selectedCategory.description}
-                    </EuiText>
-                  )}
-                  <EuiSpacer size='m' />
-                  {this.renderSubsections(selectedCategory.subsections, query)}
-                </div>
-              )
-            )}
-          </EuiFlexItem>
-        </EuiFlexGroup>
+                    <EuiSpacer size='m' />
+                    {manager?.getSectionNotice(selectedCategory.id)}
+                    {this.renderSubsections(
+                      selectedCategory.subsections,
+                      query,
+                    )}
+                  </div>
+                )
+              )}
+            </EuiFlexItem>
+          </EuiFlexGroup>
+        )}
       </Fragment>
     );
   }
@@ -590,12 +605,17 @@ WzConfigurationOverview.propTypes = {
   report: PropTypes.object,
   clusterNodes: PropTypes.oneOfType([PropTypes.array, PropTypes.bool]),
   clusterNodeSelected: PropTypes.oneOfType([PropTypes.string, PropTypes.bool]),
-  refreshTime: PropTypes.oneOfType([
-    PropTypes.bool,
-    PropTypes.instanceOf(Date),
-  ]),
-  updateConfigurationSection: PropTypes.func,
-  updateWazuhNotReadyYet: PropTypes.func,
+  /** The configuration file of the manager, when there is no agent. */
+  manager: PropTypes.shape({
+    /** Takes the place of the settings. */
+    content: PropTypes.node,
+    notices: PropTypes.node,
+    actions: PropTypes.node,
+    getField: PropTypes.func.isRequired,
+    renderField: PropTypes.func.isRequired,
+    getSectionNotice: PropTypes.func.isRequired,
+    confirmLeave: PropTypes.func,
+  }),
   onRefreshAgentReport: PropTypes.func,
   search: PropTypes.shape({
     category: PropTypes.string,
@@ -606,14 +626,9 @@ WzConfigurationOverview.propTypes = {
 const mapStateToProps = state => ({
   clusterNodes: state.configurationReducers.clusterNodes,
   clusterNodeSelected: state.configurationReducers.clusterNodeSelected,
-  refreshTime: state.configurationReducers.refreshTime,
-});
-
-const mapDispatchToProps = dispatch => ({
-  updateWazuhNotReadyYet: value => dispatch(updateWazuhNotReadyYet(value)),
 });
 
 export default compose(
-  connect(mapStateToProps, mapDispatchToProps),
+  connect(mapStateToProps),
   withRouterSearch,
 )(WzConfigurationOverview);

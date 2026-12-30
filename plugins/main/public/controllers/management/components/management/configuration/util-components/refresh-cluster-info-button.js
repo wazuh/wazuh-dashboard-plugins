@@ -23,7 +23,6 @@ import {
   updateRefreshTime,
 } from '../../../../../../redux/actions/configurationActions';
 import { clusterNodes } from '../utils/wz-fetch';
-import { clearSettingsSearchDataCache } from '../utils/settings-search-service';
 import { UI_LOGGER_LEVELS } from '../../../../../../../common/constants';
 import { UI_ERROR_SEVERITIES } from '../../../../../../react-services/error-orchestrator/types';
 import { getErrorOrchestrator } from '../../../../../../react-services/common-services';
@@ -67,11 +66,6 @@ class WzRefreshClusterInfoButton extends Component {
       getErrorOrchestrator().handleError(options);
     }
     this.setState({ isLoading: false });
-    /* Search results are keyed by node, but a refresh means "reload this
-    node's data now" -- drop the cache before the refreshTime bump below
-    triggers the search feature's own reload, so it doesn't just replay a
-    stale cached read for the same node. */
-    clearSettingsSearchDataCache();
     this.props.updateRefreshTime();
   }
   render() {
@@ -79,7 +73,9 @@ class WzRefreshClusterInfoButton extends Component {
       <EuiButtonEmpty
         iconType='refresh'
         isLoading={this.state.isLoading}
-        onClick={() => this.refreshClusterNodes()}
+        onClick={() =>
+          this.props.confirmLeave(() => this.refreshClusterNodes())
+        }
         isDisabled={this.state.isLoading}
       >
         {i18n.translate('wazuh.configuration.refreshClusterInfo.button', {
@@ -89,6 +85,15 @@ class WzRefreshClusterInfoButton extends Component {
     );
   }
 }
+
+WzRefreshClusterInfoButton.propTypes = {
+  /** Runs the refresh, now or once the user agrees to it. */
+  confirmLeave: PropTypes.func,
+};
+
+WzRefreshClusterInfoButton.defaultProps = {
+  confirmLeave: proceed => proceed(),
+};
 
 const mapStateToProps = state => ({
   clusterNodeSelected: state.configurationReducers.clusterNodeSelected,

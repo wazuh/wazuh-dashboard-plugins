@@ -18,7 +18,17 @@ import {
   EuiSpacer,
   EuiFacetButton,
   EuiFacetGroup,
+  EuiIcon,
 } from '@elastic/eui';
+
+const statusTitles = {
+  changed: i18n.translate('wazuh.configuration.categoryRail.changed', {
+    defaultMessage: 'With unsaved changes',
+  }),
+  invalid: i18n.translate('wazuh.configuration.categoryRail.invalid', {
+    defaultMessage: 'With errors',
+  }),
+};
 
 /**
  * Persistent left-hand navigation for the Configuration page's default
@@ -54,6 +64,14 @@ const WzConfigurationCategoryRail = ({
                 onClick={() => onSelectCategory(category.id)}
               >
                 {category.title}
+                {category.status && (
+                  <EuiIcon
+                    type='dot'
+                    color={category.status === 'invalid' ? 'danger' : 'warning'}
+                    title={statusTitles[category.status]}
+                    className='wzConfigurationRail__status'
+                  />
+                )}
               </EuiFacetButton>
             );
           })}
@@ -73,6 +91,7 @@ WzConfigurationCategoryRail.propTypes = {
           id: PropTypes.string.isRequired,
           title: PropTypes.string.isRequired,
           entriesCount: PropTypes.number.isRequired,
+          status: PropTypes.oneOf(['changed', 'invalid']),
         }),
       ).isRequired,
     }),

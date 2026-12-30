@@ -1,0 +1,44 @@
+// The fields follow the style of the advanced settings.
+.wzManagerField {
+  + * {
+    margin-top: $ouiSize;
+  }
+}
+
+.wzManagerField__title {
+  margin-left: -$ouiSizeS;
+  padding-left: $ouiSizeS;
+
+  // Looks like a border on the left, without moving the text.
+  .wzManagerField--changed & {
+    box-shadow: -$ouiSizeXS 0 $ouiColorWarning;
+  }
+
+  .wzManagerField--invalid & {
+    box-shadow: -$ouiSizeXS 0 $ouiColorDanger;
+  }
+}
+
+.wzManagerField__changeIcon {
+  margin-left: $ouiSizeS;
+}
+
+.wzManagerField__checkboxes {
+  display: flex;
+  gap: $ouiSizeL;
+
+  .euiCheckboxGroup__item {
+    margin-top: 0;
+  }
+}
+
+.wzManagerField__item {
+  display: flex;
+  align-items: center;
+  gap: $ouiSizeS;
+  margin-bottom: $ouiSizeS;
+}
+
+.wzManagerField__itemInput {
+  flex: 1;
+}

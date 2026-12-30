@@ -10,11 +10,10 @@
  * Find more information about this on the LICENSE file.
  */
 
-import React, { Component } from 'react';
+import React, { Component, Suspense, lazy } from 'react';
 import PropTypes from 'prop-types';
 
 import WzConfigurationOverview from './configuration-overview';
-import WzConfigurationEditConfiguration from './edit-configuration/edit-configuration';
 import WzLoading from './util-components/loading';
 import { AgentConfigurationSource } from './agent-configuration-source';
 import { withRenderIfOrWrapped } from './util-hocs/render-if';
@@ -45,13 +44,14 @@ import { UI_ERROR_SEVERITIES } from '../../../../../react-services/error-orchest
 import { getErrorOrchestrator } from '../../../../../react-services/common-services';
 import { PromptNoActiveAgentWithoutSelect } from '../../../../../components/agents/prompts';
 
+// The YAML parser and the manager schema load only with the view that uses them.
+const ManagerConfiguration = lazy(() => import('./manager-configuration'));
+
 class WzConfigurationSwitch extends Component {
   constructor(props) {
     super(props);
     this.state = {
-      view: '',
-      viewProps: {},
-      loadingOverview: false,
+      nodesError: undefined,
       /* The agent's report is read here rather than in each section: whether
       one exists decides whether there is a configuration to show at all. The
       service caches it for the rest of the visit, so the sections opened
@@ -98,10 +98,6 @@ class WzConfigurationSwitch extends Component {
     clearSettingsSearchDataCache();
   }
 
-  updateConfigurationSection = (view, title, description) => {
-    this.setState({ view, viewProps: { title: title, description } });
-  };
-
   catchError = (error, context) => {
     const options = {
       context: `${WzConfigurationSwitch.name}.${context}`,
@@ -133,11 +129,13 @@ class WzConfigurationSwitch extends Component {
   };
 
   updateClusterInformation = async (/** @type {string} */ context) => {
+    this.setState({ nodesError: undefined });
     try {
       await this.handleClusterNodes();
     } catch (error) {
       // Handle cluster errors
       this.resetClusterState();
+      this.setState({ nodesError: error });
       this.catchError(error, context);
     }
   };
@@ -153,18 +151,20 @@ class WzConfigurationSwitch extends Component {
       clearSettingsSearchDataCache();
       this.updateClusterInformation('componentDidUpdate');
       this.readAgentReport();
+      return;
+    }
 
-      // Reset view if switching between manager/agent contexts
-      const wasManager = !prevProps.agent;
-      const isManager = !this.props.agent;
-      if (wasManager !== isManager && this.state.view !== '') {
-        this.setState({ view: '' });
-      }
+    // A refresh is the way out of not knowing the nodes.
+    if (
+      this.state.nodesError &&
+      this.props.refreshTime !== prevProps.refreshTime
+    ) {
+      this.updateClusterInformation('componentDidUpdate');
     }
   }
 
   render() {
-    const { view, agentReport, agentReportUnreadable, loadingAgentReport } =
+    const { agentReport, agentReportUnreadable, loadingAgentReport } =
       this.state;
     const { agent } = this.props;
 
@@ -187,21 +187,16 @@ class WzConfigurationSwitch extends Component {
             {agent?.id ? (
               <AgentConfigurationSource groups={agent.group} />
             ) : null}
-            {view === '' &&
-              ((!this.state.loadingOverview && (
-                <WzConfigurationOverview
-                  agent={agent}
-                  report={agentReport}
-                  updateConfigurationSection={this.updateConfigurationSection}
-                  onRefreshAgentReport={this.readAgentReport}
-                />
-              )) || <WzLoading />)}
-            {view === 'edit-configuration' && (
-              <WzConfigurationEditConfiguration
-                clusterNodeSelected={this.props.clusterNodeSelected}
+            {agent ? (
+              <WzConfigurationOverview
                 agent={agent}
-                updateConfigurationSection={this.updateConfigurationSection}
+                report={agentReport}
+                onRefreshAgentReport={this.readAgentReport}
               />
+            ) : (
+              <Suspense fallback={<WzLoading />}>
+                <ManagerConfiguration nodesError={this.state.nodesError} />
+              </Suspense>
             )}
           </EuiPanel>
         </EuiPageBody>
@@ -212,14 +207,16 @@ class WzConfigurationSwitch extends Component {
 
 WzConfigurationSwitch.propTypes = {
   agent: PropTypes.object,
-  clusterNodeSelected: PropTypes.oneOfType([PropTypes.string, PropTypes.bool]),
+  refreshTime: PropTypes.oneOfType([
+    PropTypes.bool,
+    PropTypes.instanceOf(Date),
+  ]),
   updateClusterNodes: PropTypes.func,
   updateClusterNodeSelected: PropTypes.func,
 };
 
 const mapStateToProps = state => ({
-  clusterNodes: state.configurationReducers.clusterNodes,
-  clusterNodeSelected: state.configurationReducers.clusterNodeSelected,
+  refreshTime: state.configurationReducers.refreshTime,
   wazuhNotReadyYet: state.appStateReducers.wazuhNotReadyYet,
 });
 

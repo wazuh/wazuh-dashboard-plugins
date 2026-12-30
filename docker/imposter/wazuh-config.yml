@@ -194,7 +194,9 @@ resources:
       raw: true
     response:
       statusCode: 200
-      staticFile: cluster/configuration_node.txt
+      staticFile: cluster/configuration_node.yml
+      headers:
+        Content-Type: application/yaml
 
   # Get node config (JSON)
   - method: GET

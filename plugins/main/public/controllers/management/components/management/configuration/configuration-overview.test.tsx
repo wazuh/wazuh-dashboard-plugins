@@ -1,5 +1,3 @@
-/* eslint-disable camelcase -- the store fixture reproduces the redux state
-field names verbatim. */
 /*
  * The report is read by the switch, which hands it down: whether one exists
  * decides whether this page is rendered at all, so the overview only says when
@@ -54,42 +52,37 @@ about the overview's own rendering/state. */
 jest.mock('./utils/settings-search-service', () => ({
   getSearchableSettingsData: jest.fn().mockResolvedValue({
     values: {},
-    sources: {},
   }),
   clearSettingsSearchDataCache: jest.fn(),
 }));
 
-const createStore = ({
-  clusterNodeSelected = false as string | false,
-  userPermissions = {} as Record<string, unknown>,
-} = {}) =>
-  configureMockStore()({
-    configurationReducers: {
-      clusterNodes: false,
-      clusterNodeSelected,
-      refreshTime: false,
-    },
-    // The manager branch renders the permissions-gated edit button.
-    appStateReducers: {
-      userPermissions,
-      userAccount: { administrator_requirements: null },
-      withUserLogged: true,
-    },
-  });
+const store = configureMockStore()({
+  configurationReducers: {
+    clusterNodes: false,
+    clusterNodeSelected: false,
+    refreshTime: false,
+  },
+});
 
-const store = createStore();
-const managerStore = createStore({ clusterNodeSelected: 'node01' });
+/** What the manager view hands down, with the given values in the file. */
+const createManager = (values: Record<string, unknown> = {}, props = {}) => ({
+  getField: (path: string[]) => ({
+    value: values[path.join('.')],
+    savedValue: values[path.join('.')],
+  }),
+  renderField: ({ id, label }: { id: string; label: string }) => (
+    <div key={id}>{label}</div>
+  ),
+  getSectionNotice: () => null,
+  ...props,
+});
 
 const agent = { id: '001', name: 'agent.deb.local', status: 'active' };
 
-const renderOverview = (props = {}, overviewStore = store) =>
+const renderOverview = (props = {}) =>
   render(
-    <Provider store={overviewStore}>
-      <WzConfigurationOverview
-        updateConfigurationSection={jest.fn()}
-        onRefreshAgentReport={jest.fn()}
-        {...props}
-      />
+    <Provider store={store}>
+      <WzConfigurationOverview onRefreshAgentReport={jest.fn()} {...props} />
     </Provider>,
   );
 
@@ -102,7 +95,6 @@ describe('WzConfigurationOverview', () => {
     NavigationService.getInstance(createMemoryHistory());
     (getSearchableSettingsData as jest.Mock).mockResolvedValue({
       values: {},
-      sources: {},
     });
   });
 
@@ -139,7 +131,6 @@ describe('WzConfigurationOverview', () => {
       values: {
         'integrity-monitoring.nodiff': ['/etc/passwd', '/etc/hosts'],
       },
-      sources: {},
     });
 
     renderOverview({ agent, report: { content: {}, modules: [] } });
@@ -208,7 +199,6 @@ describe('WzConfigurationOverview', () => {
           { tag: 'clear-cache', command: 'rm -rf /cache' },
         ],
       },
-      sources: {},
     });
 
     renderOverview({ agent, report: { content: {}, modules: [] } });
@@ -270,7 +260,7 @@ describe('WzConfigurationOverview', () => {
 
     rerender(
       <Provider store={store}>
-        <WzConfigurationOverview updateConfigurationSection={jest.fn()} />
+        <WzConfigurationOverview manager={createManager()} />
       </Provider>,
     );
 
@@ -334,7 +324,6 @@ describe('WzConfigurationOverview', () => {
     // truthy 'enabled'/'disabled' string), so only it should count.
     (getSearchableSettingsData as jest.Mock).mockResolvedValue({
       values: {},
-      sources: {},
     });
 
     renderOverview({ agent, report: { content: {}, modules: [] } });
@@ -348,7 +337,6 @@ describe('WzConfigurationOverview', () => {
   it('counts only settings with a visible value in the search summary', async () => {
     (getSearchableSettingsData as jest.Mock).mockResolvedValue({
       values: {},
-      sources: {},
     });
 
     renderOverview({ agent, report: { content: {}, modules: [] } });
@@ -362,7 +350,6 @@ describe('WzConfigurationOverview', () => {
   it('hides an unconfigured list entirely once a query does not match it', async () => {
     (getSearchableSettingsData as jest.Mock).mockResolvedValue({
       values: {},
-      sources: {},
     });
 
     renderOverview({ agent, report: { content: {}, modules: [] } });
@@ -378,40 +365,8 @@ describe('WzConfigurationOverview', () => {
     ).not.toBeInTheDocument();
   });
 
-  // White mode denies any action the user has no policy for.
-  const onNode = (resource: string, effect = 'allow') => ({
-    rbac_mode: 'white',
-    'cluster:read': { [resource]: effect },
-    'cluster:update_config': { [resource]: effect },
-  });
-
-  it.each`
-    node        | userPermissions                     | enabled
-    ${false}    | ${{ rbac_mode: 'white' }}           | ${false}
-    ${false}    | ${onNode('node:id:*')}              | ${true}
-    ${'node01'} | ${onNode('node:id:node01')}         | ${true}
-    ${'node01'} | ${onNode('node:id:node01', 'deny')} | ${false}
-  `(
-    'offers Edit configuration on node $node: $enabled',
-    async ({ node, userPermissions, enabled }) => {
-      renderOverview(
-        {},
-        createStore({ clusterNodeSelected: node, userPermissions }),
-      );
-
-      const button = await screen.findByRole('button', {
-        name: /Edit configuration/,
-      });
-      if (enabled) {
-        expect(button).toBeEnabled();
-      } else {
-        expect(button).toBeDisabled();
-      }
-    },
-  );
-
   it('says nothing about reporting for the manager', async () => {
-    renderOverview({});
+    renderOverview({ manager: createManager() });
 
     await screen.findByPlaceholderText(/Search settings/);
     expect(screen.queryByText(/Reported/)).not.toBeInTheDocument();
@@ -435,7 +390,6 @@ describe('WzConfigurationOverview', () => {
           'configuration-assessment.policies': [{ policy: 'cis_ubuntu.yml' }],
           'policy-monitoring.frequency': 43200,
         },
-        sources: {},
       });
       NavigationService.getInstance()
         .getHistory()
@@ -465,7 +419,6 @@ describe('WzConfigurationOverview', () => {
           'configuration-assessment.policies': [{ policy: 'cis_ubuntu.yml' }],
           'policy-monitoring.frequency': 43200,
         },
-        sources: {},
       });
       NavigationService.getInstance()
         .getHistory()
@@ -557,61 +510,22 @@ describe('WzConfigurationOverview', () => {
   });
 
   describe('search', () => {
-    const renderManagerOverview = (props = {}) =>
-      render(
-        <Provider store={managerStore}>
-          <WzConfigurationOverview
-            updateConfigurationSection={jest.fn()}
-            {...props}
-          />
-        </Provider>,
+    const renderManagerOverview = (values = {}, props = {}) =>
+      renderOverview({ manager: createManager(values, props) });
+
+    it('fetches the settings of an agent, and none for the manager', async () => {
+      const { unmount } = renderOverview({ agent });
+      await screen.findByPlaceholderText(/Search settings/);
+      expect(getSearchableSettingsData).toHaveBeenCalledWith(
+        '001',
+        expect.any(Array),
       );
+      unmount();
+      (getSearchableSettingsData as jest.Mock).mockClear();
 
-    it('fetches again once the cluster node becomes known after mount', async () => {
-      /* Regression: the overview mounts before cluster node discovery
-      finishes -- clusterNodeSelected starts `false` and becomes the node
-      name shortly after. That transition must trigger a fetch too, not
-      just switching between two already-known nodes (which is all
-      withWzConfig's own reload condition needs to handle, since its
-      sections never mount before a node is already selected). */
-      const noNodeYetStore = createStore();
-
-      const { rerender } = render(
-        <Provider store={noNodeYetStore}>
-          <WzConfigurationOverview updateConfigurationSection={jest.fn()} />
-        </Provider>,
-      );
-
+      renderManagerOverview();
       await screen.findByPlaceholderText(/Search settings/);
       expect(getSearchableSettingsData).not.toHaveBeenCalled();
-
-      rerender(
-        <Provider store={managerStore}>
-          <WzConfigurationOverview updateConfigurationSection={jest.fn()} />
-        </Provider>,
-      );
-
-      await waitFor(() =>
-        expect(getSearchableSettingsData).toHaveBeenCalledWith(
-          'node01',
-          'node01',
-          expect.any(Array),
-          expect.any(Function),
-        ),
-      );
-    });
-
-    it('fetches searchable settings data on mount', async () => {
-      renderManagerOverview();
-
-      await screen.findByPlaceholderText(/Search settings/);
-
-      expect(getSearchableSettingsData).toHaveBeenCalledWith(
-        'node01',
-        'node01',
-        expect.any(Array),
-        expect.any(Function),
-      );
     });
 
     it('shows the grouped table when the query is empty', async () => {
@@ -627,32 +541,16 @@ describe('WzConfigurationOverview', () => {
     });
 
     it('groups a section with tabs into subsections, each with its own fields', async () => {
-      (getSearchableSettingsData as jest.Mock).mockResolvedValue({
-        values: {
-          'global-configuration.logging.log_format': 'plain',
-          'global-configuration.remote.https.port': '1517',
-        },
-        sources: {},
-      });
-
       renderManagerOverview();
 
       // The Global tab splits into two separately-headed/helped groups.
       await screen.findByText('Logging settings');
+      expect(screen.getByText('Agent disconnection')).toBeInTheDocument();
       expect(screen.getByText('HTTPS settings')).toBeInTheDocument();
-      expect(screen.getByDisplayValue('plain')).toBeInTheDocument();
-      expect(screen.getByDisplayValue('1517')).toBeInTheDocument();
+      expect(screen.getByText('Log format')).toBeInTheDocument();
     });
 
     it('renders a help popover for a section/tab that has one but not one that has none', async () => {
-      (getSearchableSettingsData as jest.Mock).mockResolvedValue({
-        values: {
-          'registration-service.port': 1515,
-          'registration-service.ssl.ssl_manager_ca': '/path/to/ca',
-        },
-        sources: {},
-      });
-
       const { container } = renderManagerOverview();
 
       fireEvent.click(
@@ -683,47 +581,50 @@ describe('WzConfigurationOverview', () => {
       ).toBeFalsy();
     });
 
-    it('renders an info tooltip for a field that has one', async () => {
-      (getSearchableSettingsData as jest.Mock).mockResolvedValue({
-        values: { 'registration-service.force.key_mismatch': true },
-        sources: {},
-      });
-
-      renderManagerOverview();
-
-      fireEvent.click(
-        await screen.findByRole('button', {
-          name: /Agents Registration Service/,
-        }),
-      );
-
-      const label = await screen.findByText('Re-register only on key mismatch');
-      expect(
-        label
-          .closest('.euiTextAlign')
-          .querySelector('[data-euiicon-type="iInCircle"]'),
-      ).toBeTruthy();
-    });
-
     it('narrows the rail and detail pane to matching settings, keeping the same layout', async () => {
-      (getSearchableSettingsData as jest.Mock).mockResolvedValue({
-        values: { 'registration-service.port': 1515 },
-        sources: {},
-      });
-
       renderManagerOverview();
       const search = await screen.findByPlaceholderText(/Search settings/);
 
       fireEvent.change(search, { target: { value: 'Listen to connections' } });
 
       await screen.findByText('Listen to connections at port');
-      expect(screen.getByDisplayValue('1515')).toBeInTheDocument();
       // Same rail + detail layout, just narrowed -- not a different view.
       expect(screen.getByText('Main configurations')).toBeInTheDocument();
       expect(
         screen.getByRole('button', { name: /Agents Registration Service/ }),
       ).toBeInTheDocument();
       expect(screen.queryByText('Cluster')).not.toBeInTheDocument();
+    });
+
+    it.each(['auth.port', '2020', '1515'])(
+      'finds a manager setting by its name in the file or the value it has or had: %s',
+      async value => {
+        renderManagerOverview(
+          {},
+          {
+            getField: (path: string[]) =>
+              path.join('.') === 'auth.port'
+                ? { value: 2020, savedValue: 1515 }
+                : {},
+          },
+        );
+        const search = await screen.findByPlaceholderText(/Search settings/);
+
+        fireEvent.change(search, { target: { value } });
+
+        await screen.findByText('Listen to connections at port');
+        expect(screen.getByText(/^1 of \d+ settings$/)).toBeInTheDocument();
+      },
+    );
+
+    it('shows the content of the manager view in place of the settings', () => {
+      renderManagerOverview({}, { content: <p>Editor</p>, notices: 'Notice' });
+
+      expect(screen.getByText('Editor')).toBeInTheDocument();
+      expect(screen.getByText('Notice')).toBeInTheDocument();
+      expect(
+        screen.queryByPlaceholderText(/Search settings/),
+      ).not.toBeInTheDocument();
     });
 
     it('finds a dynamic list by an item value absent from the list title/description', async () => {
@@ -734,7 +635,6 @@ describe('WzConfigurationOverview', () => {
             { dir: '/var/log', opts: [] },
           ],
         },
-        sources: {},
       });
 
       renderOverview({ agent, report: { content: {}, modules: [] } });
@@ -757,7 +657,6 @@ describe('WzConfigurationOverview', () => {
             { dir: '/var/log', opts: [] },
           ],
         },
-        sources: {},
       });
 
       renderOverview({ agent, report: { content: {}, modules: [] } });
