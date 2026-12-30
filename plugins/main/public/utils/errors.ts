@@ -18,6 +18,13 @@ export class ErrorDataSourceAlertsSelect extends DetailsError {
   }
 }
 
+export class ErrorDataSourceIndexerUnavailable extends DetailsError {
+  static type = 'data_source_indexer_unavailable';
+  constructor(message: string, details?: any) {
+    super(message, ErrorDataSourceIndexerUnavailable.type, details);
+  }
+}
+
 export class ErrorDataSourceNotFound extends DetailsError {
   static type = 'data_source_not_found';
   constructor(message: string, details?: any) {

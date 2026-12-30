@@ -14,6 +14,7 @@ import {
 import { useAsyncActionRunOnStart } from '../hooks';
 import { useDataSourceWithSearchBar } from '../hooks/use-data-source-search-context';
 import {
+  ErrorDataSourceIndexerUnavailable,
   ErrorDataSourceNotFound,
   ErrorDataSourceAlertsSelect,
   ErrorDataSourceServerAPIContextFilter,
@@ -91,6 +92,25 @@ export const PromptErrorDataSourceAlertsSelect = ({
   );
 };
 
+export const PromptErrorDataSourceIndexerUnavailable = ({
+  error,
+}: {
+  error: ErrorDataSourceIndexerUnavailable;
+}) => (
+  <EuiEmptyPrompt
+    iconType='alert'
+    title={
+      <h2>
+        {i18n.translate(
+          'wazuh.common.withDataSource.indexerUnavailableError.title',
+          { defaultMessage: 'The dashboard cannot access the indexer' },
+        )}
+      </h2>
+    }
+    body={<p>{error.message}</p>}
+  />
+);
+
 export const PromptErrorDataSourceNotFound = ({
   error,
 }: {
@@ -143,6 +163,8 @@ const mapDataSourceErrors = {
     PromptErrorDataSourceServerAPIContextFilter,
   [ErrorDataSourceAlertsSelect.type]: PromptErrorDataSourceAlertsSelect,
   [ErrorDataSourceNotFound.type]: PromptErrorDataSourceNotFound,
+  [ErrorDataSourceIndexerUnavailable.type]:
+    PromptErrorDataSourceIndexerUnavailable,
 };
 
 function getErrorByType(error) {

@@ -42,7 +42,7 @@ The checks represents the unit to check and some could do some write actions suc
 
 ### Index pattern fields
 
-`saved-objects:index-patterns` creates missing index patterns. It does not refresh the fields of existing ones. After an indexer mapping change, refresh the fields in **Dashboards Management** > **Index patterns** > _pattern_ > **Refresh field list**.
+`saved-objects:index-patterns` creates missing index patterns. It does not refresh the fields of existing ones. After an indexer mapping change, refresh the fields in **Dashboard management** > **Dashboards Management** > **Index patterns** > _pattern_ > **Refresh field list**.
 
 For example, `@timestamp` is `date_nanos` in the events, events-raw, findings and metrics templates. An index pattern created before that change keeps `date` until its fields are refreshed:
 
@@ -77,9 +77,15 @@ For details about the default notification channels the Wazuh indexer provisions
 
 For details about the task that provisions dashboard and visualization saved objects from the repository definitions, see [Saved objects for dashboards and visualizations](./saved-objects-dashboards.md).
 
+### Indexer credentials rejected
+
+When the indexer rejects the credentials the dashboard uses (for example after the password of that indexer user changed), the checks that read or write saved objects fail and their detail says that the indexer rejected the credentials of the dashboard (HTTP status 401). Update the password in the dashboard keystore and restart the dashboard. The checks pass on their next scheduled run. A 403 is not reported as rejected credentials: it is an authorization or block error (a missing permission or a blocked index), so the detail keeps the message of the indexer that names it.
+
 ### Server API rate limiting
 
 When the server API answers `429 Too Many Requests`, the dashboard does not retry the request: the server API limits the requests of each client in a fixed window of one minute and does not send a `Retry-After` header. `server-api:connection-compatibility`, `server-api:run-as` and `server-api:certificate-validity` do not report an error. They log a `warning` that says that the server API is rate limiting the requests of the dashboard (status code 429) and turn yellow. The affected check runs again about a minute later, at most twice in a row, and then on the next scheduled run. The registry data of a rate limited API host, such as the `run_as` permission, is fetched again at most once per minute when the API hosts are read, so a rate limited start does not keep it unchecked until the dashboard restarts, and a known `run_as` state is kept while the requests are rate limited. Any other failure, such as an unreachable host or a `run_as` setting that is not enabled, keeps its own message.
+
+`saved-objects:index-patterns` also runs again about a minute later, at most twice in a row, after any failure (for example the indexer not answering), and then on the next scheduled run. Its failure detail names the failing index patterns and says when the check runs again.
 
 ### Server certificate validity
 

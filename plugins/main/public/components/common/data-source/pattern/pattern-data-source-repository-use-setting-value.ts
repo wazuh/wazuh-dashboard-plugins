@@ -1,9 +1,26 @@
+import { i18n } from '@osd/i18n';
 import { getDataPlugin } from '../../../../kibana-services';
-import { ErrorDataSourceNotFound } from '../../../../utils/errors';
+import { getHttpStatus } from '../../query-error/classify-query-error';
+import {
+  ErrorDataSourceIndexerUnavailable,
+  ErrorDataSourceNotFound,
+} from '../../../../utils/errors';
 import {
   PatternDataSourceRepository,
   tParsedIndexPattern,
 } from './pattern-data-source-repository';
+
+/**
+ * Returns the HTTP status when the indexer did not answer the read of the index pattern (server
+ * error), as opposed to the index pattern not existing. A 401 is not included: the security plugin
+ * intercepts it in the browser and reloads the page or logs the user out, as the session expired.
+ */
+export const getIndexerAccessErrorStatus = (
+  rawError: unknown,
+): number | undefined => {
+  const status = getHttpStatus(rawError);
+  return typeof status === 'number' && status >= 500 ? status : undefined;
+};
 
 export const createPatternDataSourceRepositoryUseValue = (
   indexPattern: string,
@@ -43,7 +60,22 @@ export const createPatternDataSourceRepositoryUseValue = (
           indexPattern,
         );
         return [compatibleIndexPattern];
-      } catch (e) {}
+      } catch (e) {
+        const status = getIndexerAccessErrorStatus(e);
+        if (status) {
+          throw new ErrorDataSourceIndexerUnavailable(
+            i18n.translate(
+              'wazuh.common.dataSource.indexerUnavailableError.message',
+              {
+                defaultMessage:
+                  'The dashboard could not read the index pattern [id: {id}] from the indexer (HTTP status {status}). Check that the indexer is reachable and that the dashboard can log in to it: after a password change of the indexer user the dashboard uses, update the password in the dashboard keystore and restart the dashboard.',
+                values: { id: indexPattern, status },
+              },
+            ),
+            { indexPatternId: indexPattern, status },
+          );
+        }
+      }
       return [];
     }
 
@@ -55,7 +87,14 @@ export const createPatternDataSourceRepositoryUseValue = (
 
       if (!dataSource) {
         throw new ErrorDataSourceNotFound(
-          `Index pattern [id: ${indexPattern}] not found. Check if it exists or create one in Dashboard Management. If no matching indices are available, data collection may be disabled or failing.`,
+          i18n.translate(
+            'wazuh.common.dataSource.indexPatternNotFoundError.message',
+            {
+              defaultMessage:
+                'Index pattern [id: {id}] not found. Check if it exists or create one in Dashboard management > Dashboards Management > Index patterns. If no matching indices are available, data collection may be disabled or failing.',
+              values: { id: indexPattern },
+            },
+          ),
           { indexPatternId: indexPattern },
         );
       }

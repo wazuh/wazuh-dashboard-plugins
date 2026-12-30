@@ -13,6 +13,7 @@ import {
   ctiRegistrationAccessError,
   getCtiRegistrationAccess,
 } from './registration-access';
+import { indexerErrorResponse, isIndexerError } from './registration-errors';
 
 type StatusWithoutSubscriptionFields = Omit<
   CtiRegistrationStatusApiBody,
@@ -144,6 +145,13 @@ export const getCtiRegistrationStatusRoute = (router: IRouter) => {
           }),
         });
       } catch (error) {
+        // Reading the environment identifier asks the indexer with the credentials of the
+        // dashboard. Its 401 or 403 is not the session of the user: forwarded as is, the
+        // browser would redirect to the login page and come back, over and over.
+        if (isIndexerError(error)) {
+          return indexerErrorResponse(response);
+        }
+
         const finalError =
           error instanceof Error
             ? error

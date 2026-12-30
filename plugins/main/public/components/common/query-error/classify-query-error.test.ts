@@ -4,7 +4,7 @@ import { ErrorDataSourceNotFound } from '../../../utils/errors';
 describe('classifyQueryError', () => {
   it('classifies a missing index pattern using its own remediation message', () => {
     const error = new ErrorDataSourceNotFound(
-      'Index pattern [id: wazuh-alerts-*] not found. Check if it exists or create one in Dashboard Management.',
+      'Index pattern [id: wazuh-alerts-*] not found. Check if it exists or create one in Dashboard management > Dashboards Management > Index patterns.',
       { indexPatternId: 'wazuh-alerts-*' },
     );
     expect(classifyQueryError(error)).toEqual({

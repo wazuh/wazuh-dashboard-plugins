@@ -1,4 +1,5 @@
 import type { MissingFieldsReport } from '../../../common/saved-objects-missing-fields';
+import { describeIndexerError } from '../describe-indexer-error';
 import { getSavedObjectsClient } from '../index-patterns';
 import type { InitializationTaskRunContext } from '../types';
 import { findScannedObjects, scanMissingFields } from './scan-missing-fields';
@@ -68,9 +69,9 @@ export const initializationTaskCreatorSavedObjectsMissingFields = ({
 
       return ctx.taskResult.warning(message, reports);
     } catch (error) {
-      const message = `Error checking the fields used by saved objects: ${
-        error instanceof Error ? error.message : String(error)
-      }`;
+      const message = `Error checking the fields used by saved objects: ${describeIndexerError(
+        error,
+      )}`;
 
       ctx.logger.error(message);
       throw new Error(message, { cause: error });
