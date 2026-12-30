@@ -13,6 +13,7 @@
 // Require some libraries
 import { ErrorResponse } from '../lib/error-response';
 import { json2csv } from 'json-2-csv';
+import { neutralizeCsvFormulaValues } from '../../common/services/neutralize-csv-formula';
 import { KeyEquivalence } from '../../common/csv-key-equivalence';
 import { ApiErrorEquivalence } from '../lib/api-errors-equivalence';
 import apiRequestList from '../../common/api-info/endpoints';
@@ -903,7 +904,7 @@ export class WazuhApiCtrl {
             title: KeyEquivalence[field] || field,
           })),
         };
-        const csv = json2csv(itemsArray, options);
+        const csv = json2csv(neutralizeCsvFormulaValues(itemsArray), options);
 
         return response.ok({
           headers: { 'Content-Type': 'text/csv' },

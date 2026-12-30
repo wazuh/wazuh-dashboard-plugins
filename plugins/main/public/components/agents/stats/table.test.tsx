@@ -15,6 +15,11 @@
 import React from 'react';
 import { mount } from 'enzyme';
 import { AgentStatTable } from './table';
+import * as FileSaver from '../../../services/file-saver';
+
+jest.mock('../../../services/file-saver', () => ({
+  saveAs: jest.fn(),
+}));
 
 jest.mock('../../../kibana-services', () => ({
   getHttp: () => ({
@@ -99,5 +104,39 @@ describe('AgentStatTable component', () => {
     // @ts-ignore
     wrapper.find('EuiButtonEmpty').props().onClick();
     expect(mockOnClick).toHaveBeenCalled();
+  });
+
+  it('exports quoted and neutralized values under the column titles', async () => {
+    const wrapper = mount(
+      <AgentStatTable
+        columns={tableColumns}
+        loading={false}
+        start={''}
+        end={''}
+        title='Test'
+        items={[
+          { location: '/var/log/a,b.log', events: -5, bytes: 10 },
+          { location: '=1+1', events: 'say "hi"' },
+        ]}
+        exportCSVFilename='agent-stats'
+      />,
+    );
+
+    const downloadButton = wrapper
+      .find('EuiButtonEmpty')
+      .filterWhere(node => node.text() === 'Download CSV')
+      .first();
+    (downloadButton.prop('onClick') as () => void)();
+
+    const [blob, filename] = (FileSaver.saveAs as jest.Mock).mock.calls[0];
+    const csv = await new Promise(resolve => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.readAsText(blob);
+    });
+    expect(csv).toBe(
+      'Location,Events,Bytes\n"/var/log/a,b.log",-5,10\n\'=1+1,"say ""hi""",',
+    );
+    expect(filename).toBe('agent-stats.csv');
   });
 });

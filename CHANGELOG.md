@@ -15,6 +15,7 @@ All notable changes to the Wazuh app project will be documented in this file.
 ### Fixed
 
 - Fixed the dashboard logging a `TypeError` instead of the error when a Wazuh API request gets no response [#9875](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9875)
+- Fixed CSV exports writing values that start with a formula character without a leading apostrophe, and the agent stats export not quoting its values [#9943](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9943)
 
 ## Wazuh v4.14.13 - OpenSearch Dashboards 2.19.7 - Revision 00
 
