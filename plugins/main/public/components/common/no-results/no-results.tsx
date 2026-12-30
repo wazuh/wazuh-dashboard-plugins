@@ -38,6 +38,8 @@ interface Props {
   message?: string;
   /** Explanation, shown under the title instead of the one of the module or the generic one. */
   description?: string;
+  /** Why it can be empty. Replaces those of the module and keeps its title and what to try. */
+  reasons?: string[];
   /**
    * Set it to `false` in flyouts and in views not filtered by the pinned agent: the prompt then
    * never offers to unpin the agent.
@@ -57,6 +59,7 @@ interface Props {
 export const DiscoverNoResults = ({
   message,
   description,
+  reasons,
   allowUnpinAgent,
   showLegacyAgentNotice,
   actions,
@@ -65,13 +68,14 @@ export const DiscoverNoResults = ({
     ? undefined
     : getModuleEmptyStateTexts(getCurrentAppId());
   /* The first paragraph of a module says what to try, the rest why it can be empty. */
-  const [hint, ...explanation] = description
+  const [hint, ...moduleReasons] = description
     ? [description]
     : moduleTexts?.description ?? [
         i18n.translate('wazuh.common.noResults.hint', {
           defaultMessage: 'Try widening the time range or removing filters.',
         }),
       ];
+  const explanation = reasons ?? moduleReasons;
 
   return (
     <ModuleEmptyState

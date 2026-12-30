@@ -9,6 +9,8 @@ import {
 } from '../../../../../../common/constants';
 import { DOCS_PATHS } from '../../../../../../common/services/docs-paths';
 import { AboutFlyoutButton } from '../../../../common/flyouts/about-flyout-button';
+import { CLOUD_INTEGRATIONS } from '../../../../common/ruleset-management/cloud-integrations';
+import { IntegrationHowToStart } from '../../../../common/ruleset-management/integration-how-to-start';
 
 export const ButtonAboutGitHub = () => (
   <AboutFlyoutButton
@@ -78,6 +80,7 @@ export const ButtonAboutGitHub = () => (
               'Start with the Dashboard to see the activity of your organizations, then open the Panel tab to inspect the events.',
           })}
         </p>
+        <IntegrationHowToStart {...CLOUD_INTEGRATIONS.github} />
         <p>
           {i18n.translate('wazuh.github.aboutFlyout.howToStart1', {
             defaultMessage:

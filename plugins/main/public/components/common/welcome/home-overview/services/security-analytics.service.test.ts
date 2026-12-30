@@ -3,6 +3,7 @@ import {
   fetchDecodersCount,
   fetchDetectorsCount,
   fetchFiltersCount,
+  fetchIntegrationByTitle,
   fetchIntegrationsCount,
   fetchKvdbsCount,
   fetchRulesCount,
@@ -211,6 +212,134 @@ describe('fetchIntegrationsCount', () => {
       size: 0,
       query: SPACES_AND_ENABLED,
     });
+  });
+});
+
+describe('fetchIntegrationByTitle', () => {
+  const hit = (
+    id: string | undefined,
+    space: string,
+    enabled?: boolean,
+    title = 'aws',
+  ) => ({
+    _source: {
+      document: { id, enabled, metadata: { title } },
+      space: { name: space },
+    },
+  });
+  const mockHits = (...hits: unknown[]) => {
+    const post = jest.fn().mockResolvedValue(ok({ hits: { hits } }));
+    asMock(getHttp).mockReturnValue({ post });
+    return post;
+  };
+
+  it('searches the title in both spaces, whether it is enabled or not', async () => {
+    const post = mockHits(hit('1', 'standard', false));
+
+    expect(await fetchIntegrationByTitle('aws')).toEqual({
+      id: '1',
+      space: 'standard',
+      enabled: false,
+    });
+    const [route, options] = post.mock.calls[0];
+    expect(route).toBe(SECURITY_ANALYTICS_ROUTES.integrationsSearch);
+    expect(JSON.parse(options.body).query).toEqual({
+      bool: {
+        filter: [
+          { terms: { 'space.name': ['standard', 'custom'] } },
+          { term: { 'document.metadata.title': 'aws' } },
+        ],
+      },
+    });
+  });
+
+  it('returns the enabled one when it is in both spaces', async () => {
+    mockHits(hit('1', 'standard', false), hit('2', 'custom', true));
+
+    expect(await fetchIntegrationByTitle('aws')).toEqual({
+      id: '2',
+      space: 'custom',
+      enabled: true,
+    });
+  });
+
+  it('returns the one of the standard space when both are disabled', async () => {
+    mockHits(hit('2', 'custom', false), hit('1', 'standard', false));
+
+    expect(await fetchIntegrationByTitle('aws')).toEqual({
+      id: '1',
+      space: 'standard',
+      enabled: false,
+    });
+  });
+
+  it.each([
+    ['enabled', hit('1', 'standard')],
+    ['id', hit(undefined, 'standard', false)],
+  ])('returns nothing when the document has no %s', async (_, incomplete) => {
+    mockHits(incomplete);
+
+    expect(await fetchIntegrationByTitle('aws')).toBeUndefined();
+  });
+
+  describe('with a title prefix', () => {
+    it('searches the integrations whose title starts like that', async () => {
+      const post = mockHits(
+        hit('2', 'standard', false, 'aws-fargate'),
+        hit('1', 'standard', false),
+      );
+
+      expect(await fetchIntegrationByTitle('aws', 'aws')).toEqual({
+        id: '1',
+        space: 'standard',
+        enabled: false,
+      });
+      expect(
+        JSON.parse(post.mock.calls[0][1].body).query.bool.filter,
+      ).toContainEqual({ prefix: { 'document.metadata.title': 'aws' } });
+    });
+
+    it('returns another one when it is the only enabled', async () => {
+      mockHits(
+        hit('1', 'standard', false),
+        hit('2', 'custom', true, 'aws-custom'),
+      );
+
+      expect(await fetchIntegrationByTitle('aws', 'aws')).toEqual({
+        id: '2',
+        space: 'custom',
+        enabled: true,
+      });
+    });
+
+    it('returns the one with the title when it is enabled', async () => {
+      mockHits(
+        hit('2', 'standard', true, 'aws-fargate'),
+        hit('1', 'standard', true),
+      );
+
+      expect(await fetchIntegrationByTitle('aws', 'aws')).toEqual({
+        id: '1',
+        space: 'standard',
+        enabled: true,
+      });
+    });
+  });
+
+  it('returns nothing when no integration has that title', async () => {
+    mockHits();
+
+    expect(await fetchIntegrationByTitle('aws')).toBeUndefined();
+  });
+
+  it('throws when the request is refused', async () => {
+    asMock(getHttp).mockReturnValue({
+      post: jest.fn().mockResolvedValue({ ok: false, error: 'no permissions' }),
+    });
+
+    await expect(fetchIntegrationByTitle('aws')).rejects.toThrow(
+      'no permissions',
+    );
   });
 });
 

@@ -9,6 +9,8 @@ import {
 } from '../../../../../../common/constants';
 import { DOCS_PATHS } from '../../../../../../common/services/docs-paths';
 import { AboutFlyoutButton } from '../../../../common/flyouts/about-flyout-button';
+import { CLOUD_INTEGRATIONS } from '../../../../common/ruleset-management/cloud-integrations';
+import { IntegrationHowToStart } from '../../../../common/ruleset-management/integration-how-to-start';
 
 export const ButtonAboutOffice365 = () => (
   <AboutFlyoutButton
@@ -78,6 +80,7 @@ export const ButtonAboutOffice365 = () => (
               'Start with the Dashboard to see the activity of your Office 365 services, then open the Panel tab to inspect the events.',
           })}
         </p>
+        <IntegrationHowToStart {...CLOUD_INTEGRATIONS.office365} />
         <p>
           {i18n.translate('wazuh.office365.aboutFlyout.howToStart1', {
             defaultMessage:

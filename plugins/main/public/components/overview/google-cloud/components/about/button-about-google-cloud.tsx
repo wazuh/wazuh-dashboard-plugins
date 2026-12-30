@@ -8,6 +8,8 @@ import {
 } from '../../../../../../common/constants';
 import { DOCS_PATHS } from '../../../../../../common/services/docs-paths';
 import { AboutFlyoutButton } from '../../../../common/flyouts/about-flyout-button';
+import { CLOUD_INTEGRATIONS } from '../../../../common/ruleset-management/cloud-integrations';
+import { IntegrationHowToStart } from '../../../../common/ruleset-management/integration-how-to-start';
 
 export const ButtonAboutGoogleCloud = () => (
   <AboutFlyoutButton
@@ -72,6 +74,7 @@ export const ButtonAboutGoogleCloud = () => (
               'Start with the Dashboard to see the activity of your Google Cloud services, then open the Findings tab to inspect the events.',
           })}
         </p>
+        <IntegrationHowToStart {...CLOUD_INTEGRATIONS['google-cloud']} />
         <p>
           {i18n.translate('wazuh.googleCloud.aboutFlyout.howToStart1', {
             defaultMessage:

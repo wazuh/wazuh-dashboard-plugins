@@ -193,6 +193,85 @@ export async function fetchIntegrationsCount(): Promise<number> {
   });
 }
 
+export interface IntegrationSummary {
+  id: string;
+  space: string;
+  enabled: boolean;
+}
+
+/**
+ * The integration with that title, `undefined` when there is none or its state is incomplete. An
+ * integration can be in both spaces: the enabled one is returned first, as it is enough to process
+ * the events, and then the one of the standard space.
+ *
+ * `titlePrefix` also reads the integrations whose title starts like that. When one of them is
+ * enabled and the one with the title is not, that one is returned: the module shows its findings.
+ */
+export async function fetchIntegrationByTitle(
+  title: string,
+  titlePrefix?: string,
+): Promise<IntegrationSummary | undefined> {
+  type IntegrationHit = {
+    _source?: {
+      document?: {
+        id?: string;
+        enabled?: boolean;
+        metadata?: { title?: string };
+      };
+      space?: { name?: string };
+    };
+  };
+  const envelope = (await getHttp().post(
+    SECURITY_ANALYTICS_ROUTES.integrationsSearch,
+    {
+      body: JSON.stringify({
+        size: MAX_INTEGRATIONS,
+        _source: [
+          'document.id',
+          'document.enabled',
+          'document.metadata.title',
+          'space.name',
+        ],
+        query: {
+          bool: {
+            filter: [
+              { terms: { 'space.name': CONTENT_SPACES } },
+              titlePrefix
+                ? { prefix: { 'document.metadata.title': titlePrefix } }
+                : { term: { 'document.metadata.title': title } },
+            ],
+          },
+        },
+      }),
+    },
+  )) as SecurityAnalyticsResponse<{ hits?: { hits?: IntegrationHit[] } }>;
+  if (!envelope?.ok) {
+    throwIfCapabilityAbsent(envelope?.error);
+  }
+  const found = (envelope.response?.hits?.hits ?? []).flatMap(({ _source }) => {
+    const id = _source?.document?.id;
+    const space = _source?.space?.name;
+    const enabled = _source?.document?.enabled;
+    return id && space && typeof enabled === 'boolean'
+      ? [
+          {
+            hasTitle: _source?.document?.metadata?.title === title,
+            summary: { id, space, enabled },
+          },
+        ]
+      : [];
+  });
+  const integrations = found.flatMap(({ hasTitle, summary }) =>
+    hasTitle ? [summary] : [],
+  );
+  return (
+    integrations.find(({ enabled }) => enabled) ??
+    found.find(({ summary }) => summary.enabled)?.summary ??
+    integrations.find(({ space }) => space === 'standard') ??
+    integrations[0]
+  );
+}
+
 export async function fetchDetectorsCount(): Promise<number> {
   return fetchSecurityAnalyticsSearchCount({
     route: SECURITY_ANALYTICS_ROUTES.detectorsSearch,
