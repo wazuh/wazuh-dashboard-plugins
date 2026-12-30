@@ -10,6 +10,9 @@ const createContext = (request: jest.Mock) => ({
   },
   wazuh_core: {
     manageHosts: { get: jest.fn(() => Promise.resolve({ id: 'default' })) },
+    configuration: {
+      get: jest.fn(() => Promise.resolve({ 'reports.csv.maxRows': 10 })),
+    },
   },
 });
 
@@ -111,5 +114,30 @@ describe('WazuhApiCtrl.makeRequest without a Server API response', () => {
     const { statusCode, body } = response.custom.mock.calls[0][0];
     expect(statusCode).toBe(500);
     expect(body.message).toContain(message);
+  });
+});
+
+describe('WazuhApiCtrl.csv', () => {
+  it('writes the size field of a response under the Size title', async () => {
+    const request = jest.fn(() =>
+      Promise.resolve({
+        data: {
+          data: {
+            total_affected_items: 1,
+            affected_items: [{ file: '/etc/hosts', size: 12 }],
+          },
+        },
+      }),
+    );
+    const context = createContext(request);
+    const response = createResponse();
+
+    await new WazuhApiCtrl().csv(
+      context,
+      { body: { id: 'default', path: '/syscheck/001' } },
+      response,
+    );
+
+    expect(response.ok.mock.calls[0][0].body).toBe('File,Size\n/etc/hosts,12');
   });
 });

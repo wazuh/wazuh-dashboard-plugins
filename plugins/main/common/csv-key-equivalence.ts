@@ -10,9 +10,6 @@
  * Find more information about this on the LICENSE file.
  */
 
-// WORKAROUND: This defines an alternative name for the size property for some server API responses (FIM) that is incompatible with json2csvAsync
-export const UnsupportedKeysJson2CsvAsyncSize = '_____tmp_size_____';
-
 export const KeyEquivalence: { [key: string]: string } = {
   id: 'ID',
   timestamp: 'Timestamp',
@@ -125,5 +122,4 @@ export const KeyEquivalence: { [key: string]: string } = {
   registerIP: 'Register IP',
   hotfix: 'Update code',
   'scan.time': 'Registered at',
-  [UnsupportedKeysJson2CsvAsyncSize]: 'Size', // WORKAROUND: This defines an alternative name for the size property for some server API responses (FIM) that is incompatible with json2csvAsync
 };
