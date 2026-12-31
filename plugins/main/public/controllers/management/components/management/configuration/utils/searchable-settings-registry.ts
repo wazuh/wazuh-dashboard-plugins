@@ -13,6 +13,7 @@
 import type { ComponentType } from 'react';
 import { get } from 'lodash';
 import { i18n } from '@osd/i18n';
+import { DOCS_PATHS } from '../../../../../../../common/services/docs-paths';
 import { webDocumentationLink } from '../../../../../../../common/services/web_documentation';
 
 import {
@@ -317,6 +318,17 @@ const CONFIGURATION_ASSESSMENT_HELP: HelpLink[] = [
       },
     ),
     href: webDocumentationLink('user-manual/reference/ossec-conf/sca.html'),
+  },
+  {
+    text: i18n.translate(
+      'wazuh.configuration.settingsHelpLinks.addYourOwnChecks',
+      {
+        defaultMessage: 'Add your own checks',
+      },
+    ),
+    href: webDocumentationLink(
+      DOCS_PATHS.configurationAssessmentCustomPolicies,
+    ),
   },
 ];
 

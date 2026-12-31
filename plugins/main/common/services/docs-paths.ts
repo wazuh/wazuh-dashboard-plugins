@@ -29,6 +29,11 @@ export const DOCS_PATHS = {
     'user-manual/capabilities/sec-config-assessment/index.html',
   /** Scan interval and scan on start settings of the agent. */
   configurationAssessmentSettings: 'user-manual/reference/ossec-conf/sca.html',
+  configurationAssessmentCustomPolicies:
+    'user-manual/capabilities/sec-config-assessment/how-to-configure.html#creating-custom-sca-policies',
+  /** Distribute the policy files to the agents of a group. */
+  configurationAssessmentGroupPolicies:
+    'user-manual/capabilities/sec-config-assessment/how-to-configure.html#managing-sca-policies-using-centralized-configuration',
   itHygiene: 'user-manual/capabilities/system-inventory/index.html',
   itHygieneFields:
     'user-manual/capabilities/system-inventory/available-inventory-fields.html',

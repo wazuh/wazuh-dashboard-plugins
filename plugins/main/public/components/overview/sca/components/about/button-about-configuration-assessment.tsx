@@ -1,7 +1,7 @@
 import React from 'react';
 import { i18n } from '@osd/i18n';
 import { FormattedMessage } from '@osd/i18n/react';
-import { EuiText } from '@elastic/eui';
+import { EuiCode, EuiText } from '@elastic/eui';
 import {
   TAB_NAMES,
   TAB_VIEW_NAME_DASHBOARD,
@@ -16,6 +16,86 @@ import {
   AboutFlyoutTerms,
 } from '../../../../common/flyouts/about-flyout-button';
 import { getScaResultDefinitions } from '../../utils/result-definitions';
+
+/** How to add custom policies. The policy files can't be created or uploaded from the dashboard. */
+const CustomChecksGuide = () => (
+  <EuiText size='s'>
+    <p>
+      <FormattedMessage
+        id='wazuh.configurationAssessment.aboutFlyout.customChecksDescription'
+        defaultMessage='To check your internal standards, write your own policy: a YAML file with the checks. See how to {link}. Then add it to:'
+        values={{
+          link: (
+            <AboutFlyoutDocsLink
+              path={DOCS_PATHS.configurationAssessmentCustomPolicies}
+            >
+              {i18n.translate(
+                'wazuh.configurationAssessment.aboutFlyout.customChecksLink',
+                { defaultMessage: 'create a custom policy' },
+              )}
+            </AboutFlyoutDocsLink>
+          ),
+        }}
+      />
+    </p>
+    <ul>
+      <li>
+        <FormattedMessage
+          id='wazuh.configurationAssessment.aboutFlyout.customChecksEndpoint'
+          defaultMessage='{target} copy the file to the endpoint, enable it in the {ossecConf} file of the agent and restart the agent.'
+          values={{
+            target: (
+              <strong>
+                {i18n.translate(
+                  'wazuh.configurationAssessment.aboutFlyout.customChecksEndpointTarget',
+                  { defaultMessage: 'One endpoint:' },
+                )}
+              </strong>
+            ),
+            ossecConf: <EuiCode>ossec.conf</EuiCode>,
+          }}
+        />
+      </li>
+      <li>
+        <FormattedMessage
+          id='wazuh.configurationAssessment.aboutFlyout.customChecksGroup'
+          defaultMessage='{target} copy the file to the folder of the group on the manager and enable it in the {agentConf} file of the group. See how to {link}.'
+          values={{
+            target: (
+              <strong>
+                {i18n.translate(
+                  'wazuh.configurationAssessment.aboutFlyout.customChecksGroupTarget',
+                  { defaultMessage: 'A group of endpoints:' },
+                )}
+              </strong>
+            ),
+            agentConf: <EuiCode>agent.conf</EuiCode>,
+            link: (
+              <AboutFlyoutDocsLink
+                path={DOCS_PATHS.configurationAssessmentGroupPolicies}
+              >
+                {i18n.translate(
+                  'wazuh.configurationAssessment.aboutFlyout.customChecksGroupLink',
+                  { defaultMessage: 'add a policy to a group' },
+                )}
+              </AboutFlyoutDocsLink>
+            ),
+          }}
+        />
+      </li>
+    </ul>
+    <p>
+      <FormattedMessage
+        id='wazuh.configurationAssessment.aboutFlyout.customChecksRemoteCommands'
+        defaultMessage='If the policy of a group runs commands, set {setting} in the {localInternalOptions} file of each agent. Without it, the checks that run commands show as Not applicable.'
+        values={{
+          setting: <EuiCode>sca.remote_commands=1</EuiCode>,
+          localInternalOptions: <EuiCode>local_internal_options.conf</EuiCode>,
+        }}
+      />
+    </p>
+  </EuiText>
+);
 
 export const ButtonAboutConfigurationAssessment = () => (
   <AboutFlyoutButton
@@ -116,6 +196,13 @@ export const ButtonAboutConfigurationAssessment = () => (
             </p>
           </EuiText>
         ),
+      },
+      {
+        title: i18n.translate(
+          'wazuh.configurationAssessment.aboutFlyout.customChecksTitle',
+          { defaultMessage: 'Add your own checks' },
+        ),
+        content: <CustomChecksGuide />,
       },
     ]}
     indices={[

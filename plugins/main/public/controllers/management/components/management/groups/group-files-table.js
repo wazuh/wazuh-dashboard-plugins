@@ -22,6 +22,7 @@ import {
   updateFileContent,
 } from '../../../../../redux/actions/groupsActions';
 import GroupsFilesColumns from './utils/columns-files';
+import { GroupFilesHelp } from './group-files-help';
 import { TableWzAPI } from '../../../../../components/common/tables';
 import { WzRequest } from '../../../../../react-services';
 import { SEARCH_BAR_WQL_VALUE_SUGGESTIONS_COUNT } from '../../../../../../common/constants';
@@ -75,6 +76,7 @@ class WzGroupFilesTable extends Component {
               'From here you can list and see your group files, also, you can edit the group configuration',
           },
         )}
+        extra={<GroupFilesHelp groupName={groupName} />}
         tableColumns={columns}
         tableInitialSortingField='filename'
         endpoint={`/groups/${groupName}/files`}
