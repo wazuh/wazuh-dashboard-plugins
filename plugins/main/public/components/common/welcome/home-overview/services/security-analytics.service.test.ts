@@ -409,10 +409,9 @@ describe('isIndexUnclassifiedEventsOn', () => {
     const [route, { body, query }] = post.mock.calls[0];
     expect(route).toBe(SECURITY_ANALYTICS_ROUTES.policiesSearch);
     expect(query).toEqual({ space: 'standard' });
-    expect(JSON.parse(body).query.bool.filter).toEqual([
-      { term: { 'document.enabled': true } },
-      { term: { 'document.index_unclassified_events': true } },
-    ]);
+    expect(JSON.parse(body).query).toEqual({
+      term: { 'document.index_unclassified_events': true },
+    });
   });
 
   it('rejects when the policies cannot be read', async () => {

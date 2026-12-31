@@ -95,29 +95,35 @@ const localfileBlock = `<localfile>
 const localfileContent = `<agent_config>\n  ${localfileBlock}\n</agent_config>`;
 const commentedLocalfileContent = `<!-- ${localfileBlock} -->\n${validContent}`;
 
-const renderEditor = (content = validContent, isEditable = true) =>
+const renderEditor = (content = validContent, isEditable = true) => {
+  const store = configureMockStore()({
+    groupsReducers: {
+      fileContent: {
+        name: 'agent.conf',
+        content,
+        isEditable,
+        groupName: 'default',
+      },
+    },
+  });
   render(
-    <Provider
-      store={configureMockStore()({
-        groupsReducers: {
-          fileContent: {
-            name: 'agent.conf',
-            content,
-            isEditable,
-            groupName: 'default',
-          },
-        },
-      })}
-    >
+    <Provider store={store}>
       <WzGroupsEditor />
     </Provider>,
   );
+  return store;
+};
 
 const lastEditorProps = () => mockCodeEditorProps.mock.lastCall[0];
 const typeContent = (value: string) =>
   fireEvent.change(screen.getByLabelText('Code Editor'), {
     target: { value },
   });
+
+const saveFile = async () => {
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await act(() => new Promise(resolve => setTimeout(resolve, 0)));
+};
 
 describe('WzGroupsEditor', () => {
   beforeEach(() => {
@@ -230,6 +236,23 @@ describe('WzGroupsEditor', () => {
     expect(screen.getByLabelText('Code Editor')).toHaveValue(editedContent);
   });
 
+  it('reports unsaved changes against the last saved content', async () => {
+    const store = renderEditor();
+    const lastHasChanges = () =>
+      store
+        .getActions()
+        .filter(({ hasChanges }) => hasChanges !== undefined)
+        .pop()?.hasChanges;
+    typeContent(commandContent);
+    expect(lastHasChanges()).toBe(true);
+
+    await saveFile();
+    expect(lastHasChanges()).toBe(false);
+
+    typeContent(validContent);
+    expect(lastHasChanges()).toBe(true);
+  });
+
   describe('dropped log lines warning', () => {
     const queryWarning = () =>
       document.querySelector(
@@ -302,15 +325,27 @@ describe('WzGroupsEditor', () => {
       await focusWindow();
       expect(mockIsIndexUnclassifiedEventsOn).toHaveBeenCalledTimes(1);
 
-      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-      await act(() => new Promise(resolve => setTimeout(resolve, 0)));
-      await focusWindow();
+      await saveFile();
       expect(mockIsIndexUnclassifiedEventsOn).toHaveBeenCalledTimes(2);
+      await focusWindow();
+      expect(mockIsIndexUnclassifiedEventsOn).toHaveBeenCalledTimes(3);
 
       // Back to the content the file had when it opened, which is not the saved one.
       typeContent(validContent);
       await focusWindow();
-      expect(mockIsIndexUnclassifiedEventsOn).toHaveBeenCalledTimes(2);
+      expect(mockIsIndexUnclassifiedEventsOn).toHaveBeenCalledTimes(3);
+    });
+
+    it('reads the setting again after saving', async () => {
+      mockIsIndexUnclassifiedEventsOn.mockResolvedValue(false);
+      await renderSettled(validContent);
+      typeContent(localfileContent);
+      expect(queryWarning()).toBeInTheDocument();
+
+      mockIsIndexUnclassifiedEventsOn.mockResolvedValue(true);
+      await saveFile();
+
+      expect(queryWarning()).not.toBeInTheDocument();
     });
 
     it('does not check the setting for a read-only file', async () => {

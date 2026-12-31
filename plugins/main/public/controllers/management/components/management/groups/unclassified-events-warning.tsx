@@ -15,7 +15,7 @@ export const UNCLASSIFIED_EVENTS_WARNING_HEIGHT = 72;
 
 /** Whether the file collects a log. Comments don't count: the default file has an example. */
 export const hasLocalfileBlock = (content: string): boolean =>
-  /<localfile[\s>]/.test(content.replace(/<!--[\s\S]*?-->/g, ''));
+  /<localfile[\s>]/.test(content.replace(/<!--[\s\S]*?(-->|$)/g, ''));
 
 /**
  * The engine drops the lines no enabled integration decodes while "Index unclassified events"

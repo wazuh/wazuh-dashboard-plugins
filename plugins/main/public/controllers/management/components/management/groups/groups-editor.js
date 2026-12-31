@@ -100,7 +100,6 @@ class WzGroupsEditor extends Component {
       xmlIssue: readXMLError(content),
       dropsUnclassifiedEvents: false,
     };
-    this.savedContent = content;
     // Parsing a large file on every keystroke blocks typing: check it once
     // the changes pause. Save checks the current content again.
     this.validateContentDebounced = debounce(
@@ -153,7 +152,7 @@ class WzGroupsEditor extends Component {
 
   onWindowFocus = () => {
     // With an expired session any request reloads the page: never risk unsaved edits.
-    if (this.state.content === this.savedContent) {
+    if (this.state.content === this.state.initContent) {
       this.checkUnclassifiedEvents();
     }
   };
@@ -188,8 +187,12 @@ class WzGroupsEditor extends Component {
       let saver = this.groupsHandler.sendGroupConfiguration;
       await saver(name, groupName, content);
       await validateConfigAfterSent();
-      this.savedContent = content;
-      this.setState({ isSaving: false, hasChanges: false });
+      this.setState(state => ({
+        isSaving: false,
+        initContent: content,
+        hasChanges: state.content !== content,
+      }));
+      this.checkUnclassifiedEvents();
       const textSuccess = i18n.translate(
         'wazuh.endpointGroups.editor.saveSuccessText',
         { defaultMessage: 'File successfully edited' },

@@ -308,14 +308,7 @@ export async function isIndexUnclassifiedEventsOn(): Promise<boolean> {
     route: SECURITY_ANALYTICS_ROUTES.policiesSearch,
     body: {
       size: 0,
-      query: {
-        bool: {
-          filter: [
-            ENABLED_ONLY,
-            { term: { 'document.index_unclassified_events': true } },
-          ],
-        },
-      },
+      query: { term: { 'document.index_unclassified_events': true } },
     },
     query: { space: 'standard' },
   });
