@@ -17,6 +17,7 @@ export const SECURITY_ANALYTICS_ROUTES = {
   detectorsSearch: `${SECURITY_ANALYTICS_BASE}/detectors/_search`,
   kvdbsSearch: `${SECURITY_ANALYTICS_BASE}/kvdbs/_search`,
   filtersSearch: `${SECURITY_ANALYTICS_BASE}/filters/_search`,
+  policiesSearch: `${SECURITY_ANALYTICS_BASE}/policies/_search`,
 };
 
 /**
@@ -296,4 +297,20 @@ export async function fetchFiltersCount(): Promise<number> {
     route: SECURITY_ANALYTICS_ROUTES.filtersSearch,
     body: { size: 0, query: SPACES_AND_ENABLED },
   });
+}
+
+/**
+ * Whether the engine indexes the events no enabled integration decodes. Only the standard
+ * space counts: a custom space may lack the decoder that catches them.
+ */
+export async function isIndexUnclassifiedEventsOn(): Promise<boolean> {
+  const policies = await fetchSecurityAnalyticsSearchCount({
+    route: SECURITY_ANALYTICS_ROUTES.policiesSearch,
+    body: {
+      size: 0,
+      query: { term: { 'document.index_unclassified_events': true } },
+    },
+    query: { space: 'standard' },
+  });
+  return policies > 0;
 }

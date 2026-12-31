@@ -74,6 +74,20 @@ describe('RulesetManagementLink', () => {
     expect(navigateToApp).toHaveBeenCalledWith('sa-integrations', { path });
   });
 
+  it('opens in a new tab without leaving the page', () => {
+    mockRegisteredApps(['sa-integrations']);
+    renderLink({ newTab: true });
+
+    const link = screen.getByRole('link', {
+      name: /Ruleset management > Overview/,
+    });
+    expect(link).toHaveAttribute('href', '/app/sa-integrations');
+    expect(link).toHaveAttribute('target', '_blank');
+
+    fireEvent.click(link);
+    expect(navigateToApp).not.toHaveBeenCalled();
+  });
+
   it('renders nothing when the app is not registered', () => {
     mockRegisteredApps(['rules']);
     renderLink();

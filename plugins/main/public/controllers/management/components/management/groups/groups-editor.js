@@ -52,6 +52,12 @@ import {
   RemoteCommandsWarning,
   REMOTE_COMMANDS_WARNING_HEIGHT,
 } from './remote-commands-warning';
+import {
+  hasLocalfileBlock,
+  UnclassifiedEventsWarning,
+  UNCLASSIFIED_EVENTS_WARNING_HEIGHT,
+} from './unclassified-events-warning';
+import { isIndexUnclassifiedEventsOn } from '../../../../../components/common/welcome/home-overview/services/security-analytics.service';
 import 'brace/theme/textmate';
 import 'brace/mode/xml';
 import 'brace/snippets/xml';
@@ -92,6 +98,7 @@ class WzGroupsEditor extends Component {
       groupName: groupName,
       // Checked right away so a broken file shows its error when it opens.
       xmlIssue: readXMLError(content),
+      dropsUnclassifiedEvents: false,
     };
     // Parsing a large file on every keystroke blocks typing: check it once
     // the changes pause. Save checks the current content again.
@@ -128,6 +135,7 @@ class WzGroupsEditor extends Component {
     this.props.updateFileEditorHasChanges(false);
     this.validateContentDebounced.cancel();
     window.removeEventListener('resize', this.updateHeight); //eslint-disable-line
+    window.removeEventListener('focus', this.onWindowFocus);
   }
 
   componentDidMount() {
@@ -135,7 +143,27 @@ class WzGroupsEditor extends Component {
     this.height = window.innerHeight - 275; //eslint-disable-line
     window.addEventListener('resize', this.updateHeight); //eslint-disable-line
     this.forceUpdate();
+    if (this.state.isEditable) {
+      this.checkUnclassifiedEvents();
+      // The warning links to the setting in another tab: read it again on return.
+      window.addEventListener('focus', this.onWindowFocus);
+    }
   }
+
+  onWindowFocus = () => {
+    // With an expired session any request reloads the page: never risk unsaved edits.
+    if (this.state.content === this.state.initContent) {
+      this.checkUnclassifiedEvents();
+    }
+  };
+
+  checkUnclassifiedEvents = async () => {
+    // Warn too when the setting can't be read, such as without permissions.
+    const isIndexed = await isIndexUnclassifiedEventsOn().catch(() => false);
+    if (this._isMounted) {
+      this.setState({ dropsUnclassifiedEvents: !isIndexed });
+    }
+  };
 
   /**
    * Save the new content
@@ -159,7 +187,12 @@ class WzGroupsEditor extends Component {
       let saver = this.groupsHandler.sendGroupConfiguration;
       await saver(name, groupName, content);
       await validateConfigAfterSent();
-      this.setState({ isSaving: false, hasChanges: false });
+      this.setState(state => ({
+        isSaving: false,
+        initContent: content,
+        hasChanges: state.content !== content,
+      }));
+      this.checkUnclassifiedEvents();
       const textSuccess = i18n.translate(
         'wazuh.endpointGroups.editor.saveSuccessText',
         { defaultMessage: 'File successfully edited' },
@@ -203,6 +236,8 @@ class WzGroupsEditor extends Component {
     const { name, content, isEditable, groupName, xmlIssue } = this.state;
 
     const xmlError = xmlIssue && xmlIssue.message;
+    const showUnclassifiedEventsWarning =
+      this.state.dropsUnclassifiedEvents && hasLocalfileBlock(content);
     const saveButton = (
       <WzButtonPermissions
         permissions={[
@@ -335,6 +370,7 @@ class WzGroupsEditor extends Component {
                 </EuiFlexGroup>
                 <EuiSpacer size='m' />
                 {isEditable && <RemoteCommandsWarning />}
+                {showUnclassifiedEventsWarning && <UnclassifiedEventsWarning />}
                 {xmlError && (
                   <Fragment>
                     <span style={{ color: 'red' }}> {xmlError}</span>
@@ -351,7 +387,10 @@ class WzGroupsEditor extends Component {
                             width='100%'
                             height={`calc(100vh - ${
                               (xmlError ? 250 : 230) +
-                              REMOTE_COMMANDS_WARNING_HEIGHT
+                              REMOTE_COMMANDS_WARNING_HEIGHT +
+                              (showUnclassifiedEventsWarning
+                                ? UNCLASSIFIED_EVENTS_WARNING_HEIGHT
+                                : 0)
                             }px)`}
                             value={content}
                             onChange={this.onContentChange}
