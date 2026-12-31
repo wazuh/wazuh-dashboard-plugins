@@ -1,7 +1,42 @@
-import { parseData } from './data-grid-service';
+import { exportSearchToCSV, parseData } from './data-grid-service';
+import { search, SearchParams } from '../search-bar/search-bar-service';
+import * as FileSaver from '../../../services/file-saver';
 import { SearchResponse } from '../../../../../../src/core/server';
 
+jest.mock('../search-bar/search-bar-service', () => ({
+  search: jest.fn(),
+}));
+jest.mock('../../../services/file-saver', () => ({
+  saveAs: jest.fn(),
+}));
+
 describe('describe-grid-test', () => {
+  describe('exportSearchToCSV', () => {
+    it('saves the selected fields of the hits as CSV', async () => {
+      (search as jest.Mock).mockResolvedValue({
+        hits: { hits: [{ _source: { id: 1, name: 'a, b' } }] },
+      });
+
+      await exportSearchToCSV({
+        indexPattern: {
+          fields: { getByType: () => [] },
+          flattenHit: (hit: { _source: object }) => ({ ...hit._source }),
+        },
+        fields: ['name', 'id'],
+      } as unknown as SearchParams);
+
+      const [blob, filename] = (FileSaver.saveAs as jest.Mock).mock.calls[0];
+      const csv = await new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.readAsText(blob);
+      });
+      expect(csv).toBe('name,id\n"a, b",1');
+      expect(blob.type).toBe('text/csv');
+      expect(filename).toMatch(/^events-.*\.csv$/);
+    });
+  });
+
   describe('parseData', () => {
     it('should parse data extract source fields correctly', () => {
       const resultsHits: SearchResponse['hits']['hits'] = [

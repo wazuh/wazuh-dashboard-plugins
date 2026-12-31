@@ -8,6 +8,10 @@ All notable changes to the Wazuh app project will be documented in this file.
 
 - Support for Wazuh 4.10.7
 
+### Changed
+
+- Upgraded the `json-2-csv` dependency to 5.x [#9935](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9935)
+
 ## Wazuh v4.10.6 - OpenSearch Dashboards 2.19.7 - Revision 02
 
 ### Added
