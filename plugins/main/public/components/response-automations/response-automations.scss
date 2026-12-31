@@ -1,0 +1,37 @@
+// The summary stays in view while the steps scroll, so the effect of each change is visible.
+.responseAutomations__summaryColumn {
+  position: sticky;
+  top: 64px;
+  min-width: 280px;
+}
+
+.responseAutomations__conditionText {
+  overflow-wrap: anywhere;
+}
+
+.responseAutomations__pending {
+  font-style: italic;
+  opacity: 0.7;
+}
+
+.euiText ul.responseAutomations__latest {
+  margin-left: 0;
+  list-style: none;
+}
+
+.responseAutomations__recipes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+
+  .euiFlexItem {
+    flex-basis: auto;
+  }
+}
+
+.responseAutomations__recipe--selected {
+  outline: 2px solid $euiColorPrimary;
+}
+
+.responseAutomations__step:focus {
+  outline-offset: 6px;
+}

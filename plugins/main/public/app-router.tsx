@@ -19,6 +19,7 @@ import { RegisterAgent } from './components/endpoints-summary/register-agent';
 import { MainEndpointsSummary } from './components/endpoints-summary';
 import { MainEnrollmentTokens } from './components/enrollment-tokens';
 import { MainCtiExplorer } from './components/cti-explorer';
+import { MainResponseAutomations } from './components/response-automations';
 import { AgentView } from './components/endpoints-summary/agent';
 import WzManagement from './controllers/management/components/management/management-provider';
 import { Overview } from './components/overview/overview';
@@ -126,6 +127,11 @@ export const Application = withGuardAsync(
             path={`/${SECTIONS.CTI_EXPLORER}/`}
             exact
             render={MainCtiExplorer}
+          ></Route>
+          <Route
+            path={`/${SECTIONS.RESPONSE_AUTOMATIONS}/`}
+            exact
+            render={MainResponseAutomations}
           ></Route>
           <Route
             path={`/${SECTIONS.MANAGER}`}

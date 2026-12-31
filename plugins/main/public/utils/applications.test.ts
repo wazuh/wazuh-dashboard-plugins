@@ -18,6 +18,7 @@ describe('applications', () => {
     ['configurationAssessment', 'configurationAssessment'],
     ['ITHygiene', 'itHygiene'],
     ['activeResponses', 'incidentResponse'],
+    ['responseAutomations', 'incidentResponse'],
     ['regulatoryCompliance', 'regulatoryCompliance'],
     ['docker', 'docker'],
     ['amazonWebServices', 'amazonWebServices'],

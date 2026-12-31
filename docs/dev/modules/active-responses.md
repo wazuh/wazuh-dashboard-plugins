@@ -6,7 +6,21 @@ Active responses are a powerful feature of Wazuh that allow you to automate acti
 
 - `wazuh-dashboard-notifications`: This plugin adds the **Active Responses** app into the **Explore** section of the Wazuh dashboard that allows users to manage the active responses.
 - `wazuh-dashboard-alerting`: This plugin adds the ability to configure active response channels in alerting triggers when the monitor is an **Active Response monitor** (`MONITOR_TYPE.ACTIVE_RESPONSE`, a dedicated Wazuh-added monitor type — not the **Per document monitor** type).
-- `wazuh-dashboard-plugins` (this repository): This plugin adds the health check task to create the index pattern related to active responses: `wazuh-active-responses*`.
+- `wazuh-dashboard-plugins` (this repository): This plugin adds the health check task to create the index pattern related to active responses: `wazuh-active-responses*`. It also provides the **Response Automations** app.
+
+### wazuh-dashboard-plugins
+
+#### Response Automations app
+
+- id: `response-automations`
+- route: `/app/response-automations`
+- source: `plugins/main/public/components/response-automations`
+
+The app creates and edits an active response and the monitor that runs it as one item. It adds no route or storage: `services/automations-api.ts` calls the existing routes of the alerting (`/api/alerting`) and notifications (`/api/notifications`) plugins, with the permissions of the user. If the monitor cannot be saved, the change to the active response is undone.
+
+`utils/automation.ts` converts the form to both objects and back. A monitor that cannot be converted without losing part of it is listed, but it is edited in Alerting.
+
+The conditions are saved as **one** query, such as `(A) AND (NOT (B))`. Do not split them into several queries joined in the trigger (`query[name=a] && query[name=b]`): with many indices in a monitor, a query that only contains a negation is not evaluated correctly, and the response runs on findings that it must skip.
 
 ### wazuh-dashboard-notifications
 

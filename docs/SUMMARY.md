@@ -46,6 +46,7 @@
   - [Enrollment tokens](ref/modules/enrollment-tokens/README.md)
   - [Saved objects for dashboards and visualizations](ref/modules/saved-objects-dashboards.md)
   - [Active Response](ref/modules/active-response/README.md)
+    - [Response Automations](ref/modules/active-response/response-automations.md)
     - [Create an active response](ref/modules/active-response/create.md)
     - [Attach to an Alerting trigger](ref/modules/active-response/alerting-integration.md)
     - [Monitor executions](ref/modules/active-response/monitor-executions.md)

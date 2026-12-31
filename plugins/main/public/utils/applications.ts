@@ -337,6 +337,29 @@ export const activeResponses = {
     }`,
 };
 
+export const responseAutomations = {
+  category: 'wz-category-security-operations',
+  id: 'response-automations',
+  title: i18n.translate('wazuh.responseAutomations.app.title', {
+    defaultMessage: 'Response Automations',
+  }),
+  breadcrumbLabel: i18n.translate(
+    'wazuh.responseAutomations.app.breadcrumbLabel',
+    { defaultMessage: 'Response Automations' },
+  ),
+  description: i18n.translate('wazuh.responseAutomations.app.description', {
+    defaultMessage:
+      'Run an action on your agents when a finding matches your conditions.',
+  }),
+  docsUrl: webDocumentationLink(DOCS_PATHS.incidentResponse),
+  euiIconType: 'bolt',
+  // Right after Case Management (403), with the apps that react to the findings.
+  order: 404,
+  showInOverviewApp: false,
+  showInAgentMenu: false,
+  redirectTo: () => '/response-automations/',
+};
+
 export const regulatoryCompliance = {
   category: 'wz-category-security-operations',
   id: 'regulatory-compliance',
@@ -856,6 +879,7 @@ export const Applications = [
   // sampleData,
   ITHygiene,
   activeResponses,
+  responseAutomations,
 ].sort((a, b) => {
   // Sort applications by order
   if (a.order < b.order) {

@@ -6,6 +6,7 @@ The feature is fully integrated with the Wazuh dashboard: each active response i
 
 This module exposes the following views:
 
+- **Response Automations** — Configures an active response and the monitor that starts it from a single view. It is the recommended way to start.
 - **Active responses** — Lists the active responses available, with filters by status, location, and type.
 - **Create / Edit active response** — Form used to define an active response (executable, type, location, timeout).
 - **Active response details** — Per-entry view that shows the configuration in read-only mode, the current status (`Active` / `Muted`), a **Mute active response** / **Unmute active response** button, and an **Actions** menu with **Edit** and **Delete**.
@@ -25,6 +26,7 @@ An active response never runs on its own: it must be attached to an Active Respo
 
 ## Use cases
 
+- [Response Automations](./response-automations.md) — Choose which findings start a response, what it runs, and where, in one view.
 - [Create an active response](./create.md) — Define an executable, type, timeout, and target location from the Active Responses view.
 - [Attach to an Alerting trigger](./alerting-integration.md) — Connect an active response to an Active Response monitor.
 - [Monitor executions](./monitor-executions.md) — Audit fired actions from Discover and on the agent.

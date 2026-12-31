@@ -6,6 +6,7 @@ export enum SECTIONS {
   HEALTH_CHECK = 'health-check',
   MANAGER = 'manager',
   OVERVIEW = 'overview',
+  RESPONSE_AUTOMATIONS = 'response-automations',
   SECURITY = 'security',
   SETTINGS = 'settings',
   WAZUH_DEV = 'wazuh-dev',
