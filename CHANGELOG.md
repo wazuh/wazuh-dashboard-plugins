@@ -5,6 +5,7 @@
 | Issue                                                                 | Comment                                                                                                                                                                                                                                                 |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [#9915](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9915) | Added a warning to the policy and role mapping forms of `Server management` > `API access control` when they limit a user to some agents or agent groups, with the document-level security query that applies the same limit to the data in the indexer |
+| [#9921](https://github.com/wazuh/wazuh-dashboard-plugins/issues/9921) | Added how to add your own checks to `About Configuration Assessment`, to the help of the `Configuration Assessment` settings of an endpoint and to the `Files` tab of the agent groups                                                                  |
 
 ### Changed
 

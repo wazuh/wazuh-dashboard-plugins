@@ -343,6 +343,29 @@ describe('searchableSettingsRegistry', () => {
     expect(logs.help).toEqual(windowsEvents.help);
   });
 
+  it('links how to add custom checks from the Configuration Assessment settings and policies', () => {
+    const policies = searchableSettingsRegistry.find(
+      entry => entry.id === 'configuration-assessment.policies',
+    );
+    if (!policies || policies.kind !== 'list') {
+      throw new Error(
+        'Missing registry list: configuration-assessment.policies',
+      );
+    }
+    const mainSettings =
+      configurationHeaders[
+        configurationHeaderKey('configuration-assessment', 'Main settings')
+      ];
+    for (const help of [mainSettings.help, policies.help]) {
+      expect(help).toContainEqual({
+        text: 'Add your own checks',
+        href: webDocumentationLink(
+          'user-manual/capabilities/sec-config-assessment/how-to-configure.html#creating-custom-sca-policies',
+        ),
+      });
+    }
+  });
+
   it('points every help link to the web documentation', () => {
     const links = [
       ...Object.values(configurationHeaders).flatMap(h => h.help ?? []),

@@ -49,6 +49,32 @@ describe('ButtonAboutConfigurationAssessment', () => {
     );
   });
 
+  it('explains how to add custom checks and links the documentation', () => {
+    render(<ButtonAboutConfigurationAssessment />);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'About Configuration Assessment' }),
+    );
+
+    const flyout = screen.getByRole('dialog');
+    [
+      'Add your own checks',
+      'One endpoint:',
+      'A group of endpoints:',
+      'sca.remote_commands=1',
+    ].forEach(text => expect(flyout).toHaveTextContent(text));
+    const page =
+      'https://docs.example/user-manual/capabilities/sec-config-assessment/how-to-configure.html';
+    expect(
+      screen.getByRole('link', { name: /create a custom policy/ }),
+    ).toHaveAttribute('href', `${page}#creating-custom-sca-policies`);
+    expect(
+      screen.getByRole('link', { name: /add a policy to a group/ }),
+    ).toHaveAttribute(
+      'href',
+      `${page}#managing-sca-policies-using-centralized-configuration`,
+    );
+  });
+
   it('closes the flyout', () => {
     render(<ButtonAboutConfigurationAssessment />);
     fireEvent.click(
