@@ -1,13 +1,19 @@
 import { WazuhApiCtrl } from './wazuh-api';
 
 describe('WazuhApiCtrl.csv', () => {
-  it('writes the size field of a response under the Size title', async () => {
+  it('writes the column titles without changing the values', async () => {
     const request = jest.fn(() =>
       Promise.resolve({
         data: {
           data: {
             total_affected_items: 1,
-            affected_items: [{ file: '/etc/hosts', size: 12 }],
+            affected_items: [
+              {
+                file: '/etc/update-motd.d/00-header',
+                date: '2026-12-30T10:00:00Z',
+                size: 12,
+              },
+            ],
           },
         },
       }),
@@ -34,6 +40,8 @@ describe('WazuhApiCtrl.csv', () => {
       response,
     );
 
-    expect(response.ok.mock.calls[0][0].body).toBe('File,Size\n/etc/hosts,12');
+    expect(response.ok.mock.calls[0][0].body).toBe(
+      'File,Date,Size\n/etc/update-motd.d/00-header,2026-12-30T10:00:00Z,12',
+    );
   });
 });

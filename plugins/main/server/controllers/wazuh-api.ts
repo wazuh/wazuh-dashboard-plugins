@@ -856,13 +856,7 @@ export class WazuhApiCtrl {
             title: KeyEquivalence[field] || field,
           })),
         };
-        let csv = json2csv(itemsArray, options);
-
-        for (const field of fields) {
-          if (csv.includes(field)) {
-            csv = csv.replace(field, KeyEquivalence[field] || field);
-          }
-        }
+        const csv = json2csv(itemsArray, options);
 
         return response.ok({
           headers: { 'Content-Type': 'text/csv' },
